@@ -1,4 +1,5 @@
 ---
+import { destinations, destinationPath } from '../../lib/destinations.mjs';
 import Storefront from '../../layouts/Storefront.astro';
 import { publishedTours } from '../../lib/publication.mjs';
 import { localeSchema, tourImageSet, tourPath } from '../../lib/tours.mjs';
@@ -46,6 +47,7 @@ const copy = {
   <section id="tours" class="section">
     <div class="wrap">
       <h2>{copy.tours}</h2>
+      <ul>{destinations(publishedTours).map(group => <li><a href={destinationPath(locale, group.key)}>{group.names[locale]}</a></li>)}</ul>
       {publishedTours.length === 0 && <p>{copy.empty}</p>}
       <div class="tours">
         {publishedTours.map(({ slug, published }) => (

@@ -1,0 +1,21 @@
+---
+import Storefront from '../../../layouts/Storefront.astro';
+import { publishedTours } from '../../../lib/publication.mjs';
+import { destinations, destinationPath } from '../../../lib/destinations.mjs';
+import { localeSchema, tourPath } from '../../../lib/tours.mjs';
+
+export function getStaticPaths() {
+  return destinations(publishedTours).flatMap(group => localeSchema.options.map(locale => ({
+    params: { locale, key: group.key }, props: { group, locale },
+  })));
+}
+const { group, locale } = Astro.props;
+const title = locale === 'th' ? `ทัวร์${group.names.th}` : `Tours in ${group.names.en}`;
+const paths = { th: destinationPath('th', group.key), en: destinationPath('en', group.key) };
+---
+<Storefront locale={locale} title={title} description={title} paths={paths}>
+  <section class="wrap section">
+    <h1>{title}</h1>
+    <ul>{group.tours.map((tour: typeof publishedTours[number]) => <li><a href={tourPath(locale, tour.slug)}>{tour.published[locale].title}</a></li>)}</ul>
+  </section>
+</Storefront>

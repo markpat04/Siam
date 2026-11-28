@@ -46,6 +46,7 @@ jobs:
       group: siam-tour-staging
       cancel-in-progress: false
     env:
+      SIAM_LINE_OA_ID: ${{ vars.SIAM_LINE_OA_ID }}
       SIAM_SITE_URL: ${{ vars.SIAM_STAGING_URL }}
       SIAM_RELEASE_ID: ${{ github.run_id }}-${{ github.run_attempt }}
     steps:

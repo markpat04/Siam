@@ -1,4 +1,5 @@
 ---
+import { inquiryLink } from '../../../../lib/destinations.mjs';
 import Storefront from '../../../../layouts/Storefront.astro';
 import { publishedTours } from '../../../../lib/publication.mjs';
 import { localeSchema, tourImageSet, tourPath } from '../../../../lib/tours.mjs';
@@ -8,6 +9,7 @@ export function getStaticPaths() {
     localeSchema.options.map(locale => ({ params: { locale, slug }, props: { id, published, locale, slug } })));
 }
 const { id, published, locale, slug } = Astro.props;
+const inquiry = inquiryLink(process.env.SIAM_LINE_OA_ID, locale, { id, published });
 const tour = published[locale];
 const paths = { th: tourPath('th', slug), en: tourPath('en', slug) };
 const headings = {
@@ -32,6 +34,7 @@ const structured = JSON.stringify({
         <p>{tour.destination}</p>
         <h1>{tour.title}</h1>
         <p>{tour.description}</p>
+        {inquiry && <a class="button" href={inquiry}>{locale === 'th' ? 'สอบถามทาง LINE' : 'Ask on LINE'}</a>}
       </div>
       <figure class="hero-photo">
         <img src={published.photos[0].url} srcset={tourImageSet(published.photos[0])} sizes="(max-width: 650px) 90vw, 55vw" alt={published.photos[0].alt[locale]} width="900" height="600" fetchpriority="high" />
