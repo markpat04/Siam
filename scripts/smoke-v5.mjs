@@ -30,6 +30,11 @@ try {
         const response = await page.goto(url.href, { waitUntil: 'networkidle' });
         assert.equal(response.status(), 200, path);
         assert.equal(await page.locator('html').getAttribute('lang'), 'th', path);
+        if (name === 'home') {
+          const hero = page.locator('section[aria-label="ปลายทางแนะนำ"] img[fetchpriority="high"]');
+          await hero.first().waitFor();
+          assert.match(await hero.first().evaluate(image => image.currentSrc), /\.webp$/);
+        }
         for (const link of await page.locator('link[rel="stylesheet"], script[src], img[src]').evaluateAll(elements =>
           elements.map(element => element.src || element.href))) {
           if (new URL(link).origin !== site.origin) continue;

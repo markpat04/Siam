@@ -18,17 +18,36 @@ async function read(path) {
   return readFile(join(SIAM_ARTIFACT_DIR, local), 'utf8');
 }
 
-for (const page of ['index', 'tours', 'tour', 'booking', 'booking-status', 'outing', 'outing-detail', 'about']) {
-  const source = await readFile(`siamburi-v5/${page}.html`, 'utf8');
-  assert.equal(await read(page === 'index' ? '/' : `/${page}.html`), source, `V5 page: ${page}`);
+const site = SIAM_SITE_URL ?? 'http://localhost:8787';
+const pages = [
+  ['index', '/', true], ['tours', '/tours', true], ['tour', '/tour', false],
+  ['booking', '/booking', false], ['booking-status', '/booking-status', false],
+  ['outing', '/outing', true], ['outing-detail', '/outing-detail', true], ['about', '/about', true],
+];
+const sitemap = await read('/sitemap.xml');
+for (const [name, path, indexable] of pages) {
+  const source = await readFile(`siamburi-v5/${name}.html`, 'utf8');
+  const html = await read(name === 'index' ? '/' : `/${name}.html`);
+  assert.ok(html.includes(source.match(/<title>[^<]+<\/title>/)[0]), `Preserves V5 title on ${path}`);
+  const canonical = new URL(path, site).href;
+  assert.ok(html.includes(`rel="canonical" href="${canonical}"`));
+  assert.equal(sitemap.includes(`<loc>${canonical}</loc>`), indexable);
+  if (!indexable) assert.match(html, /name="robots" content="noindex,follow"/);
 }
+const home = await read('/');
+assert.match(home, /"@type":"WebSite"/);
+assert.match(home, /fetchpriority="high" srcset="[^"]+\.webp[^"]+" sizes="100vw" src="assets\/img\/tour-fuji.jpg"/);
 assert.match(await read('/assets/css/site.css'), /@media/);
 
 const expected = SIAM_TOURS_FILE ? releasedTours.parse(JSON.parse(await readFile(SIAM_TOURS_FILE, 'utf8'))) : [];
 const release = JSON.parse(await read('/release.json'));
 assert.equal(release.release, SIAM_RELEASE_ID ?? 'local');
 assert.deepEqual(release.tours, expected.map(({ slug }) => slug));
-const sitemap = await read('/sitemap.xml');
+if (expected.length) {
+  assert.ok(home.includes('href="/th/#tours"'));
+  const catalogue = await read('/tours.html');
+  for (const { slug } of expected) assert.ok(catalogue.includes(tourPath('th', slug)));
+}
 for (const locale of ['th', 'en']) {
   const catalogue = await read(`/${locale}/`);
   assert.match(catalogue, new RegExp(`<html lang="${locale}"`));

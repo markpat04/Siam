@@ -1,0 +1,11 @@
+---
+import SiamburiV5 from '../layouts/SiamburiV5.astro';
+import { storefrontPages } from '../lib/storefront-pages';
+
+export function getStaticPaths() {
+  return storefrontPages.slice(1).map(page => ({ params: { page: page.id }, props: { page } }));
+}
+
+const { page } = Astro.props;
+---
+<SiamburiV5 page={page} />

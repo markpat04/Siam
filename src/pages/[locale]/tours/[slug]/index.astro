@@ -1,7 +1,7 @@
 ---
-import Storefront from '../../../layouts/Storefront.astro';
-import { publishedTours } from '../../../lib/publication.mjs';
-import { localeSchema, tourImageSet, tourPath } from '../../../lib/tours.mjs';
+import Storefront from '../../../../layouts/Storefront.astro';
+import { publishedTours } from '../../../../lib/publication.mjs';
+import { localeSchema, tourImageSet, tourPath } from '../../../../lib/tours.mjs';
 
 export function getStaticPaths() {
   return publishedTours.flatMap(({ id, slug, published }) =>

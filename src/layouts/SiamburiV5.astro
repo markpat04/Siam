@@ -1,0 +1,73 @@
+---
+import { getImage } from 'astro:assets';
+import PublishedTourCards from '../components/PublishedTourCards.astro';
+import fuji from '../../siamburi-v5/assets/img/tour-fuji.jpg';
+import { siteUrl, publishedTours } from '../lib/publication.mjs';
+import { storefrontPages } from '../lib/storefront-pages';
+
+interface Props {
+  page: typeof storefrontPages[number];
+}
+const { page } = Astro.props;
+const sources = import.meta.glob('../../siamburi-v5/*.html', { query: '?raw', import: 'default', eager: true });
+const source = sources[`../../siamburi-v5/${page.id}.html`];
+if (typeof source !== 'string') throw new Error(`Missing Siamburi V5 template for ${page.id}`);
+const head = source.match(/<head>([\s\S]*?)<\/head>/i)?.[1];
+const originalBody = source.match(/<body>([\s\S]*?)<\/body>/i)?.[1];
+if (!head || !originalBody) throw new Error(`Incomplete Siamburi V5 template for ${page.id}`);
+
+const canonical = new URL(page.path, siteUrl).href;
+const metadata = page.id === 'index' ? JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: 'Siamburi Travel Tour',
+  url: canonical,
+  inLanguage: 'th',
+}).replaceAll('<', '\\u003c') : undefined;
+
+const aboveFold = page.id !== 'booking' && page.id !== 'booking-status';
+let imageCount = 0;
+let body = originalBody.replace(/<img\b[^>]*\bsrc="assets\/img\/[^"]+\.(?:jpg|png)"[^>]*>/gi, element => {
+  const first = imageCount++ === 0;
+  if (first && aboveFold) return element.replace('<img', '<img fetchpriority="high"');
+  if (page.id === 'index' && imageCount <= 4) {
+    return element.replace('<img', '<img fetchpriority="low" loading="lazy" decoding="async"');
+  }
+  return element.replace('<img', '<img loading="lazy" decoding="async"');
+});
+if (page.id === 'index') {
+  const mobile = await getImage({ src: fuji, width: 640, format: 'webp', quality: 82 });
+  const desktop = await getImage({ src: fuji, width: fuji.width, format: 'webp', quality: 82 });
+  const srcset = `${mobile.src} 640w, ${desktop.src} ${fuji.width}w`;
+  body = body
+    .replace('fetchpriority="high" src="assets/img/tour-fuji.jpg"',
+      `fetchpriority="high" srcset="${srcset}" sizes="100vw" src="assets/img/tour-fuji.jpg"`)
+    .replace('src="{{s.img}}" alt="{{s.place}}"',
+      'src="{{s.img}}" srcset="{{s.srcset}}" sizes="100vw" fetchpriority="{{s.priority}}" loading="{{s.loading}}" alt="{{s.place}}"')
+    .replace("img: x.img, pressed:",
+      `img: x.img, srcset: i === 0 ? ${JSON.stringify(srcset)} : null, priority: on ? 'high' : 'low', loading: on ? 'eager' : 'lazy', pressed:`);
+}
+if (page.id === 'index' && publishedTours.length > 0) {
+  body = body.replaceAll(/(<header\b[^>]*>[\s\S]*?<nav\b[^>]*>[\s\S]*?)(<\/nav>)/g,
+    '$1<a href="/th/#tours" style="color: inherit">ทัวร์ที่เปิดให้บริการ</a>$2');
+}
+const grid = '<div class="grid">';
+const bodyParts = page.id === 'tours' && publishedTours.length > 0 ? body.split(grid) : [body];
+---
+<!doctype html>
+<html lang="th">
+  <head>
+    <Fragment set:html={head} />
+    <link rel="canonical" href={canonical} />
+    {!page.indexable && <meta name="robots" content="noindex,follow" />}
+    {metadata && <script type="application/ld+json" set:html={metadata} />}
+  </head>
+  <body>
+    {bodyParts.map((part, i) => (
+      <>
+        {i > 0 && <><PublishedTourCards /><Fragment set:html={grid} /></>}
+        <Fragment set:html={part} />
+      </>
+    ))}
+  </body>
+</html>
