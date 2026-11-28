@@ -15,10 +15,6 @@ export function destinationPath(locale, key) {
   return `/${locale}/destinations/${key}/`;
 }
 
-export function inquiryLink(account, locale, tour) {
-  if (!account) return undefined;
-  if (!/^@[a-z0-9._-]+$/i.test(account)) throw new Error('Invalid SIAM_LINE_OA_ID');
-  const label = locale === 'th' ? 'สอบถามทัวร์' : 'Tour inquiry';
-  const message = `${label}: ${tour.published[locale].title} (${tour.id})`;
-  return `https://line.me/R/oaMessage/${encodeURIComponent(account)}/?${encodeURIComponent(message)}`;
+export function inquiryLink(tourId) {
+  return `https://m.me/SIAMBURITRAVELTOUR?ref=${encodeURIComponent(tourId)}`;
 }
