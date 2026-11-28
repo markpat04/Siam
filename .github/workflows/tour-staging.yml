@@ -47,7 +47,6 @@ jobs:
       cancel-in-progress: false
     env:
       SIAM_SITE_URL: ${{ vars.SIAM_STAGING_URL }}
-      SIAM_TOURS_FILE: ${{ runner.temp }}/siam-tours.json
       SIAM_RELEASE_ID: ${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v6
@@ -66,6 +65,7 @@ jobs:
           SIAM_RELEASE_REF: ${{ vars.SIAM_RELEASE_REF }}
           SIAM_RELEASE_TOKEN: ${{ secrets.SIAM_RELEASE_TOKEN }}
         run: |
+          echo "SIAM_TOURS_FILE=$RUNNER_TEMP/siam-tours.json" >> "$GITHUB_ENV"
           test -n "$SIAM_SITE_URL"
           node scripts/worker-secrets.mjs "$RUNNER_TEMP/siam-worker-secrets.json"
       - name: Apply staging migrations
