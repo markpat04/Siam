@@ -105,6 +105,13 @@ try {
   const published = (await exportSnapshot()).find(tour => tour.slug === slug);
   assert.deepEqual(published.published.en, details.en);
   assert.equal(published.published.th.title, details.th.title);
+  await page.getByLabel('Travel date').fill('2099-06-15');
+  await page.getByLabel('Seat capacity').fill('6');
+  await page.getByLabel('Adult price (THB)').fill('1500.50');
+  await page.getByLabel('Child price (THB)').fill('750.25');
+  await page.getByLabel('Open for booking').check();
+  await page.getByRole('button', { name: 'Save departure' }).click();
+  await status('Departure saved.');
   await checkRoutes(200);
 
   await page.getByRole('button', { name: 'Hide tour' }).click();
@@ -168,11 +175,20 @@ async function checkRoutes(status) {
   run(['scripts/smoke-storefront.mjs']);
   const storefront = worker(artifactDirectory);
   try {
-    await storefront.listen();
+    const address = (await storefront.listen()).url;
     for (const locale of ['th', 'en']) {
       const path = `/${locale}/tours/${slug}/`;
       const detail = await storefront.fetch(path);
       assert.equal(detail.status, status, path);
+      if (status === 200) {
+        const buyer = await context.newPage();
+        await buyer.goto(new URL(path, address).href);
+        await buyer.locator('[name="adults"]').fill('2');
+        await buyer.locator('[name="children"]').fill('1');
+        await buyer.getByRole('button', { name: locale === 'th' ? 'เช็กราคา' : 'Check price' }).click();
+        await buyer.getByText(/3,751\.25/).waitFor();
+        await buyer.close();
+      }
     }
   } finally {
     await storefront.close();

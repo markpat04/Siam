@@ -1,6 +1,7 @@
 ---
 import { inquiryLink } from '../../../../lib/destinations.mjs';
 import Storefront from '../../../../layouts/Storefront.astro';
+import DepartureQuotes from '../../../../components/DepartureQuotes.astro';
 import { publishedTours } from '../../../../lib/publication.mjs';
 import { localeSchema, tourImageSet, tourPath } from '../../../../lib/tours.mjs';
 
@@ -42,6 +43,7 @@ const structured = JSON.stringify({
     </div>
   </section>
   <div class="wrap section tour-details">
+    <DepartureQuotes id={id} locale={locale} />
     {Object.entries(headings).map(([key, heading]) => (
       <section>
         <h2>{heading}</h2>

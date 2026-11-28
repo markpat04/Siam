@@ -5,6 +5,29 @@ export default {
     const { pathname } = new URL(request.url);
     const supabaseUrl = env.SIAM_SUPABASE_URL;
     const publishableKey = env.SIAM_SUPABASE_PUBLISHABLE_KEY;
+    if (pathname === '/api/departures') {
+      if (request.method !== 'GET') return new Response(null, { status: 405, headers: { ...noStore, Allow: 'GET' } });
+      const params = new URL(request.url).searchParams;
+      const tour = params.get('tour') ?? '';
+      const adults = params.get('adults') ?? '1';
+      const children = params.get('children') ?? '0';
+      if (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(tour)
+        || !/^\d{1,5}$/.test(adults) || !/^\d{1,5}$/.test(children)
+        || Number(adults) + Number(children) < 1 || Number(adults) + Number(children) > 10000) {
+        return new Response(null, { status: 400, headers: noStore });
+      }
+      if (!supabaseUrl || !publishableKey) return new Response(null, { status: 503, headers: noStore });
+      try {
+        const quotes = await fetch(new URL('/rest/v1/rpc/departure_quotes', supabaseUrl), {
+          method: 'POST', headers: { apikey: publishableKey, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ p_tour: tour, p_adults: Number(adults), p_children: Number(children) }),
+        });
+        if (!quotes.ok) return new Response(null, { status: 502, headers: noStore });
+        return Response.json(await quotes.json(), { headers: noStore });
+      } catch {
+        return new Response(null, { status: 502, headers: noStore });
+      }
+    }
     if (pathname === '/api/admin/config' && request.method === 'GET') {
       if (!supabaseUrl || !publishableKey) return new Response(null, { status: 503, headers: noStore });
       return Response.json({ url: supabaseUrl, key: publishableKey }, { headers: noStore });
