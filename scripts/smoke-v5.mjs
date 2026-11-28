@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { chromium } from 'playwright';
+
+const site = new URL(process.env.SIAM_SITE_URL);
+const destination = process.env.SIAM_DESIGN_EVIDENCE_DIR;
+const pages = [
+  ['home', '/'], ['tours', '/tours.html'], ['tour', '/tour.html'],
+  ['booking', '/booking.html'], ['booking-status', '/booking-status.html'],
+  ['outing', '/outing.html'], ['outing-detail', '/outing-detail.html'], ['about', '/about.html'],
+];
+
+await mkdir(destination, { recursive: true });
+const browser = await chromium.launch();
+try {
+  for (const [device, viewport] of Object.entries({
+    desktop: { width: 1440, height: 900 },
+    mobile: { width: 390, height: 844 },
+  })) {
+    const context = await browser.newContext({
+      viewport,
+      reducedMotion: 'reduce',
+      ...(device === 'desktop' ? { recordVideo: { dir: destination, size: { width: 1280, height: 800 } } } : {}),
+    });
+    const page = await context.newPage();
+    try {
+      for (const [name, path] of pages) {
+        const url = new URL(path, site);
+        const response = await page.goto(url.href, { waitUntil: 'networkidle' });
+        assert.equal(response.status(), 200, path);
+        assert.equal(await page.locator('html').getAttribute('lang'), 'th', path);
+        for (const link of await page.locator('link[rel="stylesheet"], script[src], img[src]').evaluateAll(elements =>
+          elements.map(element => element.src || element.href))) {
+          if (new URL(link).origin !== site.origin) continue;
+          const asset = await page.request.get(link);
+          assert.ok(asset.ok(), `Could not load ${new URL(link).pathname} on ${path}`);
+        }
+        await page.screenshot({ path: join(destination, `${device}-${name}.png`), animations: 'disabled', fullPage: true });
+      }
+      if (device === 'desktop') {
+        await page.goto(site.href);
+        await page.locator('a[href="tours.html"]:visible').first().click();
+        await page.waitForURL(url => /^\/tours(?:\.html)?\/?$/.test(url.pathname));
+        await page.locator('a[href^="tour.html"]:visible').first().click();
+        await page.waitForURL(url => /^\/tour(?:\.html)?\/?$/.test(url.pathname));
+        await page.locator('a[href^="booking.html"]:visible').first().click();
+        await page.waitForURL(url => /^\/booking(?:\.html)?\/?$/.test(url.pathname));
+        await page.screenshot({ path: join(destination, 'desktop-booking-from-tour.png'), animations: 'disabled' });
+      }
+    } finally {
+      await context.close();
+    }
+  }
+} finally {
+  await browser.close();
+}

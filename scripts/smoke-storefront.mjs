@@ -18,6 +18,12 @@ async function read(path) {
   return readFile(join(SIAM_ARTIFACT_DIR, local), 'utf8');
 }
 
+for (const page of ['index', 'tours', 'tour', 'booking', 'booking-status', 'outing', 'outing-detail', 'about']) {
+  const source = await readFile(`siamburi-v5/${page}.html`, 'utf8');
+  assert.equal(await read(page === 'index' ? '/' : `/${page}.html`), source, `V5 page: ${page}`);
+}
+assert.match(await read('/assets/css/site.css'), /@media/);
+
 const expected = SIAM_TOURS_FILE ? releasedTours.parse(JSON.parse(await readFile(SIAM_TOURS_FILE, 'utf8'))) : [];
 const release = JSON.parse(await read('/release.json'));
 assert.equal(release.release, SIAM_RELEASE_ID ?? 'local');
