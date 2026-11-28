@@ -20,11 +20,13 @@ const translation = z.object({
   pickup: text, inclusions: text, cancellation: text, seoTitle: text, seoDescription: text,
 });
 
-export const imageUrl = z.url({ protocol: /^https$/ }).refine(value => {
-  const url = new URL(value);
-  return !url.username && !url.password;
-}, 'Use a public HTTPS image URL.');
-const photo = z.object({ url: imageUrl, alt: z.object({ th: text, en: text }) });
+const publicImage = /^https:\/\/[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?(?:[/?#][^\s,]*)?$/i;
+export const imageUrl = z.url({ protocol: /^https$/ }).regex(publicImage, 'Use a public HTTPS image URL.');
+const photo = z.object({
+  url: imageUrl,
+  smallUrl: imageUrl.optional(),
+  alt: z.object({ th: text, en: text }),
+});
 export const tourContent = z.object({
   th: translation,
   en: translation,
@@ -35,6 +37,11 @@ export const releasedTours = z.array(z.object({
   slug: tourSlug,
   published: tourContent,
 }));
+
+/** @param {{ url: string, smallUrl?: string }} photo */
+export function tourImageSet(photo) {
+  return photo.smallUrl ? `${photo.smallUrl} 500w, ${photo.url} 1200w` : undefined;
+}
 
 export function tourPath(locale, slug) {
   return `/${locale}/tours/${slug}/`;

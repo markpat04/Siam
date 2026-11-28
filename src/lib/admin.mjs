@@ -19,12 +19,16 @@ let busy = false;
 async function run(action) {
   if (busy) return;
   busy = true;
+  workspace.inert = true;
+  workspace.setAttribute('aria-busy', 'true');
   status.textContent = '';
   try {
     await action();
   } catch (error) {
     status.textContent = error instanceof Error ? error.message : 'The request failed. Try again.';
   } finally {
+    workspace.inert = false;
+    workspace.removeAttribute('aria-busy');
     busy = false;
   }
 }
@@ -102,7 +106,8 @@ function addPhoto(photo = {}) {
   if (photos.childElementCount >= 6) return;
   const image = element('photo-template').content.firstElementChild.cloneNode(true);
   for (const [key, value] of Object.entries({
-    'image-url': photo.url, 'image-th': photo.alt?.th, 'image-en': photo.alt?.en,
+    'image-url': photo.url, 'image-small-url': photo.smallUrl,
+    'image-th': photo.alt?.th, 'image-en': photo.alt?.en,
   })) {
     const input = image.querySelector(`[name="${key}"]`);
     input.value = value ?? '';
@@ -143,10 +148,12 @@ function readDraft(fields) {
     [key, String(fields.get(`${locale}-${key}`) ?? '').trim()]));
   const th = fields.getAll('image-th');
   const en = fields.getAll('image-en');
+  const smallUrls = fields.getAll('image-small-url');
   const images = fields.getAll('image-url').map((url, index) => ({
     url: String(url).trim(),
+    smallUrl: String(smallUrls[index]).trim() || undefined,
     alt: { th: String(th[index]).trim(), en: String(en[index]).trim() },
-  })).filter(photo => photo.url || photo.alt.th || photo.alt.en);
+  })).filter(photo => photo.url || photo.smallUrl || photo.alt.th || photo.alt.en);
   return { th: translation('th'), en: translation('en'), photos: images };
 }
 

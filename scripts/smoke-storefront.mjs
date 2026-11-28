@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { releasedTours, tourPath } from '../src/lib/tours.mjs';
 
-const { SIAM_TOURS_FILE, SIAM_RELEASE_ID, SIAM_SITE_URL } = process.env;
+const { SIAM_TOURS_FILE, SIAM_RELEASE_ID, SIAM_SITE_URL, SIAM_ARTIFACT_DIR = 'dist' } = process.env;
 const live = process.argv.includes('--live');
 
 async function read(path) {
@@ -14,7 +15,7 @@ async function read(path) {
     return response.text();
   }
   const local = path.endsWith('/') ? `${path}index.html` : path;
-  return readFile(`dist${local}`, 'utf8');
+  return readFile(join(SIAM_ARTIFACT_DIR, local), 'utf8');
 }
 
 const expected = SIAM_TOURS_FILE ? releasedTours.parse(JSON.parse(await readFile(SIAM_TOURS_FILE, 'utf8'))) : [];
@@ -34,7 +35,8 @@ for (const locale of ['th', 'en']) {
     assert.ok(detail.includes('hreflang="th"'));
     assert.ok(detail.includes('hreflang="en"'));
     assert.ok(detail.includes(escapeText(published[locale].title)), `Tour title appears on ${path}`);
-    assert.ok(detail.includes(escapeText(published.photos[0].alt[locale])), `Tour image description appears on ${path}`);
+    if (published.photos[0].smallUrl) assert.ok(detail.includes('srcset='));
+    assert.ok(detail.includes(`alt="${escapeAttribute(published.photos[0].alt[locale])}"`), `Tour image description appears on ${path}`);
   }
 }
 assert.match(await read('/admin/'), /Siam tour Admin/);
@@ -46,7 +48,11 @@ if (live) {
   assert.ok((await config.json()).key);
 }
 
+function escapeAttribute(value) {
+  return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
+}
+
 function escapeText(value) {
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
+    .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 }

@@ -25,6 +25,7 @@ declare
   locale text;
   field text;
   photo jsonb;
+  image_url_pattern constant text := '^https://[a-z0-9]([a-z0-9.-]*[a-z0-9])?([/?#][^[:space:],]*)?$';
 begin
   foreach locale in array array['th', 'en'] loop
     foreach field in array array[
@@ -45,7 +46,13 @@ begin
   end if;
   for photo in select value from jsonb_array_elements(content->'photos') loop
     if jsonb_typeof(photo->'url') is distinct from 'string'
-      or photo->>'url' !~ '^https://[^/?#[:space:]]+[^[:space:]]*$' then
+      or photo->>'url' !~* image_url_pattern then
+      return false;
+    end if;
+    if photo ? 'smallUrl' and (
+      jsonb_typeof(photo->'smallUrl') is distinct from 'string'
+      or photo->>'smallUrl' !~* image_url_pattern
+    ) then
       return false;
     end if;
     foreach locale in array array['th', 'en'] loop

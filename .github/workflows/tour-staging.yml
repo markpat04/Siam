@@ -35,15 +35,6 @@ jobs:
           export SIAM_SUPABASE_URL="$(jq -r .API_URL <<< "$settings")"
           export SIAM_SUPABASE_PUBLISHABLE_KEY="$(jq -r .PUBLISHABLE_KEY <<< "$settings")"
           export SIAM_SUPABASE_SECRET_KEY="$(jq -r .SECRET_KEY <<< "$settings")"
-          printf 'SIAM_SUPABASE_URL=%s\nSIAM_SUPABASE_PUBLISHABLE_KEY=%s\n' "$SIAM_SUPABASE_URL" "$SIAM_SUPABASE_PUBLISHABLE_KEY" > .dev.vars
-          npx wrangler dev --ip 127.0.0.1 > "$RUNNER_TEMP/siam-wrangler.log" 2>&1 &
-          server_pid=$!
-          trap 'kill "$server_pid" 2>/dev/null || true; rm -f .dev.vars' EXIT
-          for attempt in {1..30}; do
-            if curl -fs http://127.0.0.1:8787/api/admin/config >/dev/null; then break; fi
-            sleep 1
-          done
-          curl -fs http://127.0.0.1:8787/api/admin/config >/dev/null
           node scripts/smoke-admin.mjs
 
   staging:
@@ -91,17 +82,49 @@ jobs:
       - run: npm run build
       - run: node scripts/smoke-storefront.mjs
       - name: Deploy staging
+        id: deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx wrangler deploy --secrets-file "$RUNNER_TEMP/siam-worker-secrets.json"
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          test -n "$CLOUDFLARE_API_TOKEN"
+          deployments="$RUNNER_TEMP/siam-deployments.json"
+          status="$(curl --silent --show-error --max-time 20 --retry 2 \
+            --output "$deployments" --write-out '%{http_code}' \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/siam-staging/deployments")"
+          case "$status" in
+            200)
+              previous="$(jq -r '
+                .result.deployments | sort_by(.created_on) | last
+                | if . == null then ""
+                  elif (.versions | length) == 1 and .versions[0].percentage == 100 then .versions[0].version_id
+                  else error("Expected one active staging version")
+                  end
+              ' "$deployments")"
+              echo "previous=$previous" >> "$GITHUB_OUTPUT"
+              ;;
+            404) ;;
+            *) echo "Could not inspect the staging deployment (HTTP $status)."; exit 1 ;;
+          esac
+          npx wrangler deploy --secrets-file "$RUNNER_TEMP/siam-worker-secrets.json"
       - name: Smoke test staging
+        id: live-smoke
         run: |
           for attempt in 1 2 3; do
             if node scripts/smoke-storefront.mjs --live; then exit 0; fi
             sleep 5
           done
           exit 1
+      - name: Restore the previous staging version
+        if: failure() && steps.live-smoke.outcome == 'failure' && steps.deploy.outputs.previous != ''
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          PREVIOUS_VERSION: ${{ steps.deploy.outputs.previous }}
+        run: npx wrangler rollback "$PREVIOUS_VERSION" --yes --message "Restore staging after failed storefront smoke test."
       - name: Remove temporary deployment settings
         if: always()
         run: rm -f "$RUNNER_TEMP/siam-worker-secrets.json"

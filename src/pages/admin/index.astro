@@ -52,12 +52,13 @@ const short = ['title', 'destination', 'seoTitle'];
             ))}
           </div>
           <h3>Images</h3>
-          <p>Add up to six public HTTPS image URLs. Both languages need image descriptions before publication.</p>
+          <p>Add up to six public HTTPS image URLs. Both languages need image descriptions before publication. For a responsive set, use 1200-pixel and 500-pixel versions of the same image.</p>
           <div id="photos"></div>
           <template id="photo-template">
             <fieldset>
               <legend>Tour image</legend>
               <label>Image URL<input name="image-url" type="url" /></label>
+              <label>Mobile image URL (optional)<input name="image-small-url" type="url" /></label>
               <label>Thai image description<input name="image-th" /></label>
               <label>English image description<input name="image-en" /></label>
               <button type="button" data-remove>Remove image</button>

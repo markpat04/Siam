@@ -1,7 +1,7 @@
 ---
 import Storefront from '../../../layouts/Storefront.astro';
 import { publishedTours } from '../../../lib/publication.mjs';
-import { localeSchema, tourPath } from '../../../lib/tours.mjs';
+import { localeSchema, tourImageSet, tourPath } from '../../../lib/tours.mjs';
 
 export function getStaticPaths() {
   return publishedTours.flatMap(({ id, slug, published }) =>
@@ -34,7 +34,7 @@ const structured = JSON.stringify({
         <p>{tour.description}</p>
       </div>
       <figure class="hero-photo">
-        <img src={published.photos[0].url} alt={published.photos[0].alt[locale]} width="900" height="600" fetchpriority="high" />
+        <img src={published.photos[0].url} srcset={tourImageSet(published.photos[0])} sizes="(max-width: 650px) 90vw, 55vw" alt={published.photos[0].alt[locale]} width="900" height="600" fetchpriority="high" />
       </figure>
     </div>
   </section>
@@ -46,7 +46,7 @@ const structured = JSON.stringify({
       </section>
     ))}
     {published.photos.length > 1 && <div class="tours">
-      {published.photos.slice(1).map(photo => <figure><img src={photo.url} alt={photo.alt[locale]} width="900" height="600" loading="lazy" /></figure>)}
+      {published.photos.slice(1).map(photo => <figure><img src={photo.url} srcset={tourImageSet(photo)} sizes="(max-width: 650px) 90vw, 33vw" alt={photo.alt[locale]} width="900" height="600" loading="lazy" /></figure>)}
     </div>}
   </div>
 </Storefront>

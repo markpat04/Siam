@@ -1,7 +1,7 @@
 ---
 import Storefront from '../../layouts/Storefront.astro';
 import { publishedTours } from '../../lib/publication.mjs';
-import { localeSchema, tourPath } from '../../lib/tours.mjs';
+import { localeSchema, tourImageSet, tourPath } from '../../lib/tours.mjs';
 import baySmall from '../../../prototypes/assets/img/photo-f111793521-500.webp?url';
 import bayLarge from '../../../prototypes/assets/img/photo-f111793521-1280.webp?url';
 
@@ -51,7 +51,7 @@ const copy = {
         {publishedTours.map(({ slug, published }) => (
           <article class="tour">
             <a class="tour-link" href={tourPath(locale, slug)}>
-              <figure><img src={published.photos[0].url} alt={published.photos[0].alt[locale]} width="900" height="600" loading="lazy" /></figure>
+              <figure><img src={published.photos[0].url} srcset={tourImageSet(published.photos[0])} sizes="(max-width: 650px) 90vw, 33vw" alt={published.photos[0].alt[locale]} width="900" height="600" loading="lazy" /></figure>
               <h3>{published[locale].title} <span aria-hidden="true">↗</span></h3>
             </a>
             <p>{published[locale].destination}</p>

@@ -46,6 +46,8 @@ try {
   await assert.rejects(db.query("insert into public.tours(slug, draft, published) values ('invalid', '{}', '{}')"), /violates check constraint/);
   await db.query("insert into public.tours(slug, draft) values ('sea-trip', $1)", [draft]);
   await assert.rejects(db.query("update public.tours set published = '{\"th\":{}}' where slug = 'sea-trip'"), /violates check constraint/);
+  const malformed = { ...draft, photos: [{ ...photos[0], url: 'https://user:pass@example.com/photo.webp' }] };
+  await assert.rejects(db.query("update public.tours set published = $1 where slug = 'sea-trip'", [malformed]), /violates check constraint/);
   await db.query("update public.tours set published = draft where slug = 'sea-trip'");
   await db.query("update public.tours set draft = '{}' where slug = 'sea-trip'");
   await db.exec('reset role; set role service_role');

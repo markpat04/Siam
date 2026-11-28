@@ -27,15 +27,15 @@ Use the trusted release branch to run **Tour staging** once from Actions. The de
 
 ## Staff workflow
 
-1. Provision verified staff in Supabase Auth using trusted provisioning. Set `app_metadata.siam_role` to `staff` and enroll and verify a TOTP authenticator using Supabase Auth.
+1. Enable TOTP enrollment and verification in the hosted Supabase Auth settings. Provision verified staff in Supabase Auth using trusted provisioning. Set `app_metadata.siam_role` to `staff` and enroll and verify a TOTP authenticator using Supabase Auth.
 2. Open `/admin/` and sign in with the staff password and an authenticator code.
-3. Create a draft with a durable slug. Fill out Thai and English details and SEO, add the public HTTPS image links and translated alternative text, then preview both versions.
+3. Create a draft with a durable slug. Fill out Thai and English details and SEO, add the public HTTPS image links and translated alternative text, then preview both versions. You can supply two widths for each image.
 4. Publish and watch **Tour staging** finish. Check the tour in each language and in `/sitemap.xml`. Check `/release.json` for the deployed run ID and tour slugs.
 5. Use **Hide tour** and check that the subsequent release removes the tour routes and sitemap entries. The draft stays editable.
-6. If GitHub dispatch fails, use **Rebuild storefront**. A build or pre-deploy smoke failure leaves the current Worker deployment serving. If the deployed release fails its live smoke check, use Cloudflare Worker version rollback.
+6. If GitHub dispatch fails, use **Rebuild storefront**. A build or pre-deploy smoke failure leaves the current Worker deployment serving. A failed live smoke test restores the previous staging version when one is available.
 
 ## Local checks
 
 With Node 24 and Docker, run `npm ci`, `npm run check`, `npm test`, and `npm run build`. Start Supabase with `npx supabase@3.4.0 start` and set `SIAM_SUPABASE_URL`, `SIAM_SUPABASE_PUBLISHABLE_KEY`, and `SIAM_SUPABASE_SECRET_KEY` in your shell from its local output. Set the first two also in a local `.dev.vars` file for Wrangler. Run `npm run serve -- --ip 127.0.0.1` and use `http://127.0.0.1:8787/admin/`.
 
-To run the real Admin browser smoke test, install Chromium with `npx playwright install chromium` or set `SIAM_BROWSER_CHANNEL` to `chrome` for an installed Chrome. With Wrangler and Supabase running locally, run `node scripts/smoke-admin.mjs`. The test provisions its own staff user, enrolls a TOTP factor and signs in through Admin. The test rebuilds the local storefront directly after each publication change because dispatch only runs in staging. The local error message confirms changes saved even when no deploy was queued.
+To run the real Admin browser smoke test, install Chromium with `npx playwright install chromium` or set `SIAM_BROWSER_CHANNEL` to `chrome` for an installed Chrome. With Supabase running locally and the default storefront build present, run `node scripts/smoke-admin.mjs`. The test starts its own local Worker instances. The test provisions its own staff user, enrolls a TOTP factor and signs in through Admin. The test rebuilds the local storefront directly after each publication change because dispatch only runs in staging. The local error message confirms changes saved even when no deploy was queued.
