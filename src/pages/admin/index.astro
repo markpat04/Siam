@@ -73,6 +73,17 @@ const short = ['title', 'destination', 'seoTitle'];
             <button id="retry-build" type="button">Rebuild storefront</button>
           </div>
         </form>
+        <form id="departure-editor" hidden>
+          <h2>Departures</h2>
+          <label>Departure<select name="departure"><option value="">New departure</option></select></label>
+          <label>Travel date<input name="travel_date" type="date" required /></label>
+          <label>Seat capacity<input name="capacity" type="number" min="0" required /></label>
+          <p id="committed-seats"></p>
+          <label>Adult price (THB)<input name="adult" type="number" min="0.01" step="0.01" required /></label>
+          <label>Child price (THB)<input name="child" type="number" min="0" step="0.01" required /></label>
+          <label><input type="checkbox" name="is_open" />Open for booking</label>
+          <button>Save departure</button>
+        </form>
         <section id="preview" aria-labelledby="preview-title" hidden>
           <h2 id="preview-title" tabindex="-1">Draft preview</h2>
           <div id="preview-content" class="translations"></div>

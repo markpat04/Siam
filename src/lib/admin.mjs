@@ -58,7 +58,7 @@ async function openWorkspace() {
     throw new Error('An MFA-verified staff account is required.');
   }
   await refreshTours();
-  loadEditor();
+  await loadEditor();
   verify.hidden = true;
   workspace.hidden = false;
 }
@@ -93,7 +93,7 @@ signOut.addEventListener('click', () => void run(async () => {
 }));
 
 async function refreshTours(slug = '') {
-  tours = checked(await client.from('tours').select('slug,draft,published,revision').order('slug'));
+  tours = checked(await client.from('tours').select('id,slug,draft,published,revision').order('slug'));
   selection.replaceChildren(new Option('New tour', ''));
   for (const row of tours) {
     const name = row.draft.en?.title || row.draft.th?.title || row.slug;
@@ -122,7 +122,7 @@ function addPhoto(photo = {}) {
   element('add-photo').disabled = photos.childElementCount >= 6;
 }
 
-function loadEditor() {
+async function loadEditor() {
   const row = tours.find(tour => tour.slug === selection.value);
   editor.reset();
   const slug = element('slug');
@@ -138,9 +138,48 @@ function loadEditor() {
   photos.replaceChildren();
   element('add-photo').disabled = false;
   for (const photo of row?.draft.photos ?? []) addPhoto(photo);
+  await loadDepartures(row);
+
 }
 
-selection.addEventListener('change', loadEditor);
+const departureForm = element('departure-editor');
+const inputs = departureForm.elements;
+let departures = [];
+async function loadDepartures(tour, selected = '') {
+  departureForm.hidden = true;
+  if (!tour) return;
+  departures = checked(await client.from('departures').select('*').eq('tour_id',tour.id).order('travel_date'));
+  inputs.departure.replaceChildren(new Option('New departure',''));
+  for (const row of departures) inputs.departure.add(new Option(row.travel_date,row.id));
+  inputs.departure.value = selected;
+  displayDeparture();
+  departureForm.hidden = false;
+}
+function displayDeparture() {
+  const row = departures.find(entry => entry.id === inputs.departure.value);
+  inputs.travel_date.value = row?.travel_date ?? '';
+  inputs.travel_date.readOnly = Boolean(row);
+  inputs.capacity.min = row?.committed_seats ?? 0;
+  inputs.capacity.value = row?.capacity ?? '';
+  element('committed-seats').textContent = 'Seats held or booked: ' + (row?.committed_seats ?? 0);
+  inputs.adult.value = row ? row.adult_satang / 100 : '';
+  inputs.child.value = row ? row.child_satang / 100 : '';
+  inputs.is_open.checked = row?.is_open ?? false;
+}
+inputs.departure.addEventListener('change', displayDeparture);
+onSubmit(departureForm, async fields => {
+  const tour = tours.find(row => row.slug === selection.value);
+  const settings = { capacity: Number(fields.get('capacity')), is_open: fields.has('is_open'),
+    adult_satang: Math.round(Number(fields.get('adult'))*100), child_satang: Math.round(Number(fields.get('child'))*100) };
+  const id = fields.get('departure');
+  const table = client.from('departures');
+  const query = id ? table.update(settings).eq('id',id).eq('tour_id',tour.id)
+    : table.insert({ ...settings, tour_id: tour.id, travel_date: fields.get('travel_date') });
+  const saved = checked(await query.select('id').single());
+  await loadDepartures(tour, saved.id);
+  status.textContent = 'Departure saved.';
+});
+selection.addEventListener('change', () => void run(loadEditor));
 element('add-photo').addEventListener('click', () => addPhoto());
 
 function readDraft(fields) {
@@ -227,7 +266,7 @@ onSubmit(editor, async (fields, action) => {
     checked(await client.from('tours').insert({ slug, ...changes }));
   }
   await refreshTours(slug);
-  loadEditor();
+  await loadEditor();
   if (action === 'publish' || action === 'hide') await queueBuild();
   else status.textContent = 'Draft saved.';
 });

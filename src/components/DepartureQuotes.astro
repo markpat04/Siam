@@ -1,0 +1,64 @@
+---
+const { locale, id } = Astro.props;
+const th = locale === 'th';
+---
+<section class="quotes" data-tour={id} data-locale={locale}>
+  <h2>{th ? 'รอบเดินทางและราคา' : 'Departures and prices'}</h2>
+  <form>
+    <label>{th ? 'ผู้ใหญ่' : 'Adults'} <input name="adults" type="number" min="0" max="10000" value="1" required /></label>
+    <label>{th ? 'เด็ก' : 'Children'} <input name="children" type="number" min="0" max="10000" value="0" required /></label>
+    <button>{th ? 'เช็กราคา' : 'Check price'}</button>
+  </form>
+  <p role="status"></p>
+  <ul></ul>
+</section>
+<script>
+  for (const section of document.querySelectorAll<HTMLElement>('.quotes')) {
+    const th = section.dataset.locale === 'th';
+    const form = section.querySelector('form')!;
+    const status = section.querySelector('p')!;
+    const list = section.querySelector('ul')!;
+    const money = new Intl.NumberFormat(th ? 'th-TH' : 'en-GB', { style: 'currency', currency: 'THB', currencyDisplay: 'code' });
+    let version = 0;
+    async function refresh() {
+      const request = ++version;
+      const fields = new FormData(form);
+      const params = new URLSearchParams({tour: section.dataset.tour!, adults: String(fields.get('adults')), children: String(fields.get('children'))});
+      list.replaceChildren();
+      if (Number(params.get('adults')) + Number(params.get('children')) < 1) {
+        status.textContent = th ? 'กรุณาเลือกผู้เดินทางอย่างน้อยหนึ่งคน' : 'Choose at least one passenger.';
+        return;
+      }
+      status.textContent = th ? 'กำลังเช็กราคา…' : 'Checking prices…';
+      try {
+        const response = await fetch('/api/departures?' + params);
+        if (!response.ok) throw new Error();
+        const rows = await response.json();
+        if (request !== version) return;
+        status.textContent = rows.length ? '' : (th ? 'ยังไม่มีรอบเปิดจอง' : 'No open departures.');
+        for (const row of rows) {
+          const item = document.createElement('li');
+          const amount = (satang: number) => money.format(satang / 100);
+          const seats = th ? 'ที่นั่งว่าง' : 'seats available';
+          const availability = row.bookable ? '' : (th ? ' · ที่นั่งไม่พอ' : ' · Insufficient seats');
+          item.dataset.departureId = row.id;
+          item.textContent = [row.travel_date, row.available_seats + ' ' + seats,
+            (th ? 'ผู้ใหญ่ ' : 'Adult ') + amount(row.adult_satang), (th ? 'เด็ก ' : 'Child ') + amount(row.child_satang),
+            (th ? 'รวม ' : 'Total ') + amount(row.total_satang) + availability].join(' · ');
+          list.append(item);
+        }
+      } catch {
+        if (request === version) status.textContent = th ? 'เช็กราคาไม่สำเร็จ กรุณาลองอีกครั้ง' : 'Prices are unavailable. Please try again.';
+      }
+    }
+    form.addEventListener('input', () => { version++; list.replaceChildren(); status.textContent = ''; });
+    form.addEventListener('submit', event => { event.preventDefault(); void refresh(); });
+    void refresh();
+  }
+</script>
+<style>
+  .quotes form {display:flex; flex-wrap:wrap; gap:1rem; align-items:center; margin-block:1rem}
+  .quotes input {width:5rem}
+  .quotes input,.quotes button {font:inherit; padding:.5rem}
+  .quotes li {margin-block:.6rem}
+</style>
