@@ -1,0 +1,88 @@
+{
+ "url": "http://127.0.0.1:5300/reference.html",
+ "views": {
+  "mobile": {
+   "width": 390,
+   "height": 844,
+   "navH": 0,
+   "scrollHeight": 2766,
+   "screens": 3.28,
+   "sections": [
+    {
+     "n": 1,
+     "tag": "section",
+     "id": "",
+     "cls": "hero",
+     "top": 66,
+     "h": 751,
+     "hScreens": 0.89,
+     "offGrid": 751,
+     "tiles": [
+      {
+       "file": "mobile-sec-01-a.jpg",
+       "scrollY": 66
+      }
+     ]
+    },
+    {
+     "n": 2,
+     "tag": "section",
+     "id": "tours",
+     "cls": "section",
+     "top": 817,
+     "h": 1276,
+     "hScreens": 1.51,
+     "offGrid": 432,
+     "tiles": [
+      {
+       "file": "mobile-sec-02-a.jpg",
+       "scrollY": 817
+      },
+      {
+       "file": "mobile-sec-02-b.jpg",
+       "scrollY": 1249
+      }
+     ]
+    },
+    {
+     "n": 3,
+     "tag": "section",
+     "id": "private",
+     "cls": "section closing",
+     "top": 2093,
+     "h": 532,
+     "hScreens": 0.63,
+     "offGrid": 532,
+     "tiles": [
+      {
+       "file": "mobile-sec-03-a.jpg",
+       "scrollY": 1922,
+       "cutTop": 171,
+       "height": 532
+      }
+     ]
+    },
+    {
+     "n": 4,
+     "tag": "footer",
+     "id": "",
+     "cls": "closing-footer",
+     "top": 2625,
+     "h": 142,
+     "hScreens": 0.17,
+     "offGrid": 142,
+     "tiles": [
+      {
+       "file": "mobile-sec-04-a.jpg",
+       "scrollY": 1922,
+       "cutTop": 703,
+       "height": 141
+      }
+     ]
+    }
+   ],
+   "consoleErrors": []
+  }
+ },
+ "at": "2026-11-28T09:28:13.714Z"
+}

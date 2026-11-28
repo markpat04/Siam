@@ -1,0 +1,780 @@
+{
+ "start": "2026-11-28T09:21:15.125Z",
+ "round": 3,
+ "idle": 0,
+ "errors": 0,
+ "status": "open",
+ "history": [
+  {
+   "at": "2026-11-28T09:25:30.457Z",
+   "mode": "manual",
+   "status": "fail",
+   "fails": 25,
+   "round": 1,
+   "reused": false,
+   "stopHookActive": false
+  },
+  {
+   "at": "2026-11-28T09:29:58.303Z",
+   "mode": "manual",
+   "status": "fail",
+   "fails": 22,
+   "round": 2,
+   "reused": false,
+   "stopHookActive": false
+  },
+  {
+   "at": "2026-11-28T09:31:37.191Z",
+   "mode": "manual",
+   "status": "open",
+   "fails": 16,
+   "round": 3,
+   "reused": false,
+   "stopHookActive": false
+  }
+ ],
+ "max": 3,
+ "marker": {
+  "page": "index.html",
+  "url": null,
+  "root": null,
+  "kind": "service",
+  "category": "Thailand tours",
+  "primary": "Find tours",
+  "rounds": 3,
+  "start": "2026-11-28T09:21:15.125Z",
+  "by": "gate.mjs --start"
+ },
+ "manual": true,
+ "roundKey": "e2fac7fad053db5e:da39a3ee",
+ "roundFree": false,
+ "idleFree": false,
+ "blockKey": null,
+ "fp": "e2fac7fad053db5e",
+ "page": "index.html",
+ "found": {
+  "fails": [
+   {
+    "check": "copy-headline",
+    "where": "section.hero > div.wrap.hero-grid > div.hero-copy.hero-text > h1 \"ทัวร์อ่าวพังงา\"",
+    "msg": "\"ทัวร์อ่าวพังงา\" does not name what is sold (thailand tours, thailand, tours, from flags)",
+    "fix": "put the category noun in the h1 (and who it is for, or where), in 2 to 8 words",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "copy-headline"
+    ],
+    "wheres": [
+     "section.hero > div.wrap.hero-grid > div.hero-copy.hero-text > h1 \"ทัวร์อ่าวพังงา\""
+    ]
+   },
+   {
+    "check": "copy-fact",
+    "where": "section.hero > div.wrap.hero-grid > div.hero-copy.hero-text > h1 \"ทัวร์อ่าวพังงา\"",
+    "msg": "the first screen holds no number, price, date, place, platform or genre",
+    "fix": "put one hard fact from the brief on the first screen: a number, a price, a date, the place, the platforms it runs on or a game's genre; take it from the brief or remove the claim",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "copy-fact"
+    ],
+    "wheres": [
+     "section.hero > div.wrap.hero-grid > div.hero-copy.hero-text > h1 \"ทัวร์อ่าวพังงา\""
+    ]
+   },
+   {
+    "check": "hero-screen",
+    "where": "main#main > section.hero > div.wrap.hero-grid > figure.hero-photo",
+    "msg": "a strip docked in the hero is 585px tall: at most 96px on a desktop (SR-1)",
+    "fix": "keep the hero's content between the nav and 24px above the fold (and the action bar): shorten the picture or the text; a docked strip 96px at most",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "hero-screen"
+    ],
+    "wheres": [
+     "main#main > section.hero > div.wrap.hero-grid > figure.hero-photo"
+    ]
+   },
+   {
+    "check": "section-height",
+    "where": "footer.closing-footer \"siam.เปรียบเทียบแบบเว็บPhotographs via W\"",
+    "msg": "the section is 108px tall (0.1 screens), 792px short of one screen (900px): every section after the hero is one screen or two, 2px either way (SR-2)",
+    "fix": "set the section to one screen or two (height: calc(var(--h,1) * 100vh), --h 1 or 2) and cut or split its content to fit",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "section-height"
+    ],
+    "wheres": [
+     "footer.closing-footer \"siam.เปรียบเทียบแบบเว็บPhotographs via W\""
+    ]
+   },
+   {
+    "check": "section-height",
+    "where": "main#main > section.hero \"ทัวร์อ่าวพังงาเลือกปลายทาง ดูรอบเดินทาง \"",
+    "msg": "the section starts at 77px, 77px below the screen grid (0 x 900px): sections start on whole screens (SR-2)",
+    "fix": "make every section above it exactly one or two screens tall, so this one starts on a whole screen",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "section-height"
+    ],
+    "wheres": [
+     "main#main > section.hero \"ทัวร์อ่าวพังงาเลือกปลายทาง ดูรอบเดินทาง \""
+    ]
+   },
+   {
+    "check": "one-section",
+    "where": "footer.closing-footer \"siam.เปรียบเทียบแบบเว็บPhotographs via W\"",
+    "msg": "the screen at scroll 1908px (the top of section 4) shows 108px of section 4 and the content of 2 sections, over 24px each beside section 3: a screen shows one section (another may peek 8px, 24px WARN) (SR-4)",
+    "fix": "make each section exactly one screen or two, so a screen shows one section and no neighbour peeks",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "one-section"
+    ],
+    "wheres": [
+     "footer.closing-footer \"siam.เปรียบเทียบแบบเว็บPhotographs via W\""
+    ]
+   },
+   {
+    "check": "one-section",
+    "where": "section#tours \"ปลายทางและทัวร์อ่าวพังงา ↗ดูรายละเอียดกา\"",
+    "msg": "the screen at scroll 77px (the top of section 1) shows 77px of section 2 beside section 1: a screen shows one section (another may peek 8px, 24px WARN) (SR-4)",
+    "fix": "make each section exactly one screen or two, so a screen shows one section and no neighbour peeks",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "one-section",
+     "neighbour"
+    ],
+    "wheres": [
+     "section#tours \"ปลายทางและทัวร์อ่าวพังงา ↗ดูรายละเอียดกา\"",
+     "#tours section.section \"ปลายทางและทัวร์อ่าวพังงา ↗ดูรายล\""
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "a.skip \"ข้ามไปเนื้อหา\"",
+    "msg": "a <a> at the top of the page, outside header.nav, main, footer.closing and nav.actionbar (SR-6)",
+    "fix": "build the page as header.nav, a main of sections (each one in-flow .wrap plus background layers) and footer.closing",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "a.skip \"ข้ามไปเนื้อหา\""
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "footer.closing-footer \"siam.เปรียบเทียบแบบเว็บPhotographs via W\"",
+    "msg": "a <footer> at the top of the page, outside header.nav, main, footer.closing and nav.actionbar (SR-6)",
+    "fix": "build the page as header.nav, a main of sections (each one in-flow .wrap plus background layers) and footer.closing",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "footer.closing-footer \"siam.เปรียบเทียบแบบเว็บPhotographs via W\""
+    ]
+   },
+   {
+    "check": "photo-upscale",
+    "where": "section.hero > div.wrap.hero-grid > figure.hero-photo > img \"img: อ่าวพังงา\"",
+    "msg": "photo-f111793521-500.webp: 366x244 shown at 358x354, blown up 1.45x",
+    "fix": "use a source at least as wide as the picture is shown (twice that for sharp screens)",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "photo-upscale"
+    ],
+    "wheres": [
+     "section.hero > div.wrap.hero-grid > figure.hero-photo > img \"img: อ่าวพังงา\""
+    ]
+   },
+   {
+    "check": "edge-left",
+    "where": "footer.closing-footer a \"เปรียบเทียบแบบเว็บ\"",
+    "msg": "starts at x 560.8; the lines are 80 and the column starts",
+    "fix": "start it on the .wrap left line",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "layout",
+    "ids": [
+     "edge-left"
+    ],
+    "wheres": [
+     "footer.closing-footer a \"เปรียบเทียบแบบเว็บ\""
+    ]
+   },
+   {
+    "check": "edge-left",
+    "where": "footer.closing-footer a \"Photographs via Wikimedia Common\"",
+    "msg": "starts at x 1090.3; the lines are 80 and the column starts",
+    "fix": "start it on the .wrap left line",
+    "widths": [
+     1440
+    ],
+    "from": "layout",
+    "ids": [
+     "edge-left"
+    ],
+    "wheres": [
+     "footer.closing-footer a \"Photographs via Wikimedia Common\""
+    ]
+   },
+   {
+    "check": "screen-short",
+    "where": "section.hero section.hero \"ทัวร์อ่าวพังงาเลือกปลายทาง ดูรอบ\"",
+    "msg": "823px tall; one screen under the nav is 900px",
+    "fix": "make the section one full screen (--h: 1, layout-v4.md section 2)",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "layout",
+    "ids": [
+     "screen-short"
+    ],
+    "wheres": [
+     "section.hero section.hero \"ทัวร์อ่าวพังงาเลือกปลายทาง ดูรอบ\""
+    ]
+   },
+   {
+    "check": "sparse",
+    "where": "#private section.section.closing \"ทัวร์ส่วนตัวแจ้งวันเดินทาง จำนวน\"",
+    "msg": "its content fills 50% of its screen; merge it or give it its visual (0.55 is the aim)",
+    "fix": "fill the section or make it a screen shorter",
+    "widths": [
+     1440
+    ],
+    "from": "layout",
+    "ids": [
+     "sparse"
+    ],
+    "wheres": [
+     "#private section.section.closing \"ทัวร์ส่วนตัวแจ้งวันเดินทาง จำนวน\""
+    ]
+   },
+   {
+    "check": "screen-short",
+    "where": "#private section.section.closing \"ทัวร์ส่วนตัวแจ้งวันเดินทาง จำนวน\"",
+    "msg": "576px tall; one screen under the nav is 844px",
+    "fix": "make the section one full screen (--h: 1, layout-v4.md section 2)",
+    "widths": [
+     390
+    ],
+    "from": "layout",
+    "ids": [
+     "screen-short",
+     "screen-height"
+    ],
+    "wheres": [
+     "#private section.section.closing \"ทัวร์ส่วนตัวแจ้งวันเดินทาง จำนวน\""
+    ]
+   },
+   {
+    "check": "neighbour",
+    "where": "#private section.section.closing \"ทัวร์ส่วนตัวแจ้งวันเดินทาง จำนวน\"",
+    "msg": "framed, 173px of the footer shows",
+    "fix": "keep the next section's heading and picture out of this screen",
+    "widths": [
+     390
+    ],
+    "from": "layout",
+    "ids": [
+     "neighbour"
+    ],
+    "wheres": [
+     "#private section.section.closing \"ทัวร์ส่วนตัวแจ้งวันเดินทาง จำนวน\""
+    ]
+   }
+  ],
+  "warns": [
+   {
+    "check": "copy-headline",
+    "where": "section.hero > div.wrap.hero-grid > div.hero-copy.hero-text > h1 \"ทัวร์อ่าวพังงา\"",
+    "msg": "the h1 has 0 words (2 to 8 read at a glance)",
+    "fix": "put the category noun in the h1 (and who it is for, or where), in 2 to 8 words",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "copy-buttons",
+    "where": "section#private > div.wrap.close-grid > div > a.button.inquiry \"เปิดแชต LINE\"",
+    "msg": "\"เปิดแชต LINE\" does not start with a verb (book, buy, try, start, get, see...)",
+    "fix": "label buttons with a verb and what the visitor gets (\"Book a room\", \"Start free trial\")",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "copy-actions",
+    "where": "(the page)",
+    "msg": "the main action \"Find tours\" does not read word for word the same in the nav or hero and the closing section",
+    "fix": "few actions, one wording: at most 2 in the hero, the main action word for word in nav, hero and close",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "section-gaps",
+    "where": "main#main > section.hero / section#tours",
+    "msg": "232px between these sections, -37% against the median 370px",
+    "fix": "use one gap between sections (all within 25% of each other)",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "section-gaps",
+    "where": "section#private / footer.closing-footer",
+    "msg": "uneven space at the edge of a band: 34px outside its edge, 336px inside it (the space on either side of a change of ground reads as one gap only when the two match)",
+    "fix": "use one gap between sections (all within 25% of each other)",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "links",
+    "where": "article#bay > a.tour-link \"อ่าวพังงา ↗\"",
+    "msg": "\"อ่าวพังงา ↗\" goes to #trip-bay, a closed answer that stays shut when the link is followed",
+    "fix": "open the target when its hash is followed (details.open = true on hashchange), or link to the section",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "links",
+    "where": "article#yao > a.tour-link \"เกาะยาวน้อย ↗\"",
+    "msg": "\"เกาะยาวน้อย ↗\" goes to #trip-yao, a closed answer that stays shut when the link is followed",
+    "fix": "open the target when its hash is followed (details.open = true on hashchange), or link to the section",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "links",
+    "where": "article#hong > a.tour-link \"ลากูนเกาะห้อง ↗\"",
+    "msg": "\"ลากูนเกาะห้อง ↗\" goes to #trip-hong, a closed answer that stays shut when the link is followed",
+    "fix": "open the target when its hash is followed (details.open = true on hashchange), or link to the section",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "photo-set",
+    "where": "article#yao > a.tour-link > figure > img \"photo-f111796884-500.webp\"",
+    "msg": "5 photographs in more than one look: warm and cool photographs mixed (b* -22 to +21); the odd one out is photo-f111796884-500.webp",
+    "fix": "grade the photographs to one look (light, colour, warmth), or replace the odd one out",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "photo-credit",
+    "where": "(the page text)",
+    "msg": "1 library source (wikimedia): the page credits wikimedia; confirm each shows the client's own product, place or people",
+    "fix": "confirm the library photograph shows the client's own product, place or people; otherwise replace it",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "skip-link",
+    "where": "a.skip \"ข้ามไปเนื้อหา\"",
+    "msg": "the first Tab stop is \"ข้ามไปเนื้อหา\", not a skip link: a keyboard user tabs through the whole nav on every visit",
+    "fix": "add the starter's skip link as the header's first child: <a class=\"skip-link\" href=\"#top\">Skip to content</a>",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "share-meta",
+    "where": "head",
+    "msg": "the head lacks twitter:card, an icon: a shared link shows no picture or title of its own",
+    "fix": "copy the head block of starter.html: og tags, twitter:card, the icon and theme-color (references/system.md, Head)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "section-air",
+    "where": "section#tours \"ปลายทางและทัวร์อ่าวพังงา ↗ดูรายละเอียดกา\"",
+    "msg": "the content fills 52.1% of the section's height (470 of 900px): 55% or more (40% WARN) (SR-3)",
+    "fix": "fill the section to 55%: more content, a picture or a background layer, or merge it into the section above as its last block",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "tap-size",
+    "where": "header.site-header.nav > div.wrap.top > a.brand \"siam.\"",
+    "msg": "a 82x32px tap target: under the 44px a phone needs",
+    "fix": "make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box",
+    "widths": [
+     390,
+     320
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "tap-size",
+    "where": "header.site-header.nav > div.wrap.top > div.tools > a.lang \"EN\"",
+    "msg": "a 20x44px tap target: under the 44px a phone needs",
+    "fix": "make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box",
+    "widths": [
+     390,
+     320
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "section-gaps",
+    "where": "section#tours / section#private",
+    "msg": "uneven space at the edge of a band: 82px outside its edge, 51px inside it (the space on either side of a change of ground reads as one gap only when the two match)",
+    "fix": "use one gap between sections (all within 25% of each other)",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "proximity",
+    "where": "main#main > section.hero > div.wrap.hero-grid > figure.hero-photo \"ทัวร์อ่าวพังงา เลือกปลายทาง ดูรอบเดินทาง\"",
+    "msg": "stacked at this width, the visual starts 16px under the text and buttons above it (\"ทัวร์อ่าวพังงา เลือกปลายทาง ดู\"): it reads glued to them",
+    "fix": "give the stacked split the section's own gap between text and visual (40px or more on a phone)",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "proximity",
+    "where": "section#private > div.wrap.close-grid > figure.mo-pd \"ทัวร์ส่วนตัว แจ้งวันเดินทาง จำนวนคน และส\"",
+    "msg": "stacked at this width, the visual starts 16px under the text and buttons above it (\"ทัวร์ส่วนตัว แจ้งวันเดินทาง จำ\"): it reads glued to them (inside a held section or scroll scene, whose motion --quick does not check)",
+    "fix": "give the stacked split the section's own gap between text and visual (40px or more on a phone)",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   }
+  ],
+  "crashed": [],
+  "seconds": {
+   "consistency": 69,
+   "layout": 13
+  }
+ },
+ "open": [
+  {
+   "check": "copy-headline",
+   "where": "section.hero > div.wrap.hero-grid > div.hero-copy.hero-text > h1 \"ทัวร์อ่าวพังงา\"",
+   "msg": "\"ทัวร์อ่าวพังงา\" does not name what is sold (thailand tours, thailand, tours, from flags)",
+   "fix": "put the category noun in the h1 (and who it is for, or where), in 2 to 8 words",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "copy-headline"
+   ],
+   "wheres": [
+    "section.hero > div.wrap.hero-grid > div.hero-copy.hero-text > h1 \"ทัวร์อ่าวพังงา\""
+   ]
+  },
+  {
+   "check": "copy-fact",
+   "where": "section.hero > div.wrap.hero-grid > div.hero-copy.hero-text > h1 \"ทัวร์อ่าวพังงา\"",
+   "msg": "the first screen holds no number, price, date, place, platform or genre",
+   "fix": "put one hard fact from the brief on the first screen: a number, a price, a date, the place, the platforms it runs on or a game's genre; take it from the brief or remove the claim",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "copy-fact"
+   ],
+   "wheres": [
+    "section.hero > div.wrap.hero-grid > div.hero-copy.hero-text > h1 \"ทัวร์อ่าวพังงา\""
+   ]
+  },
+  {
+   "check": "hero-screen",
+   "where": "main#main > section.hero > div.wrap.hero-grid > figure.hero-photo",
+   "msg": "a strip docked in the hero is 585px tall: at most 96px on a desktop (SR-1)",
+   "fix": "keep the hero's content between the nav and 24px above the fold (and the action bar): shorten the picture or the text; a docked strip 96px at most",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "hero-screen"
+   ],
+   "wheres": [
+    "main#main > section.hero > div.wrap.hero-grid > figure.hero-photo"
+   ]
+  },
+  {
+   "check": "section-height",
+   "where": "footer.closing-footer \"siam.เปรียบเทียบแบบเว็บPhotographs via W\"",
+   "msg": "the section is 108px tall (0.1 screens), 792px short of one screen (900px): every section after the hero is one screen or two, 2px either way (SR-2)",
+   "fix": "set the section to one screen or two (height: calc(var(--h,1) * 100vh), --h 1 or 2) and cut or split its content to fit",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "section-height"
+   ],
+   "wheres": [
+    "footer.closing-footer \"siam.เปรียบเทียบแบบเว็บPhotographs via W\""
+   ]
+  },
+  {
+   "check": "section-height",
+   "where": "main#main > section.hero \"ทัวร์อ่าวพังงาเลือกปลายทาง ดูรอบเดินทาง \"",
+   "msg": "the section starts at 77px, 77px below the screen grid (0 x 900px): sections start on whole screens (SR-2)",
+   "fix": "make every section above it exactly one or two screens tall, so this one starts on a whole screen",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "section-height"
+   ],
+   "wheres": [
+    "main#main > section.hero \"ทัวร์อ่าวพังงาเลือกปลายทาง ดูรอบเดินทาง \""
+   ]
+  },
+  {
+   "check": "one-section",
+   "where": "footer.closing-footer \"siam.เปรียบเทียบแบบเว็บPhotographs via W\"",
+   "msg": "the screen at scroll 1908px (the top of section 4) shows 108px of section 4 and the content of 2 sections, over 24px each beside section 3: a screen shows one section (another may peek 8px, 24px WARN) (SR-4)",
+   "fix": "make each section exactly one screen or two, so a screen shows one section and no neighbour peeks",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "one-section"
+   ],
+   "wheres": [
+    "footer.closing-footer \"siam.เปรียบเทียบแบบเว็บPhotographs via W\""
+   ]
+  },
+  {
+   "check": "one-section",
+   "where": "section#tours \"ปลายทางและทัวร์อ่าวพังงา ↗ดูรายละเอียดกา\"",
+   "msg": "the screen at scroll 77px (the top of section 1) shows 77px of section 2 beside section 1: a screen shows one section (another may peek 8px, 24px WARN) (SR-4)",
+   "fix": "make each section exactly one screen or two, so a screen shows one section and no neighbour peeks",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "one-section",
+    "neighbour"
+   ],
+   "wheres": [
+    "section#tours \"ปลายทางและทัวร์อ่าวพังงา ↗ดูรายละเอียดกา\"",
+    "#tours section.section \"ปลายทางและทัวร์อ่าวพังงา ↗ดูรายล\""
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "a.skip \"ข้ามไปเนื้อหา\"",
+   "msg": "a <a> at the top of the page, outside header.nav, main, footer.closing and nav.actionbar (SR-6)",
+   "fix": "build the page as header.nav, a main of sections (each one in-flow .wrap plus background layers) and footer.closing",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "a.skip \"ข้ามไปเนื้อหา\""
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "footer.closing-footer \"siam.เปรียบเทียบแบบเว็บPhotographs via W\"",
+   "msg": "a <footer> at the top of the page, outside header.nav, main, footer.closing and nav.actionbar (SR-6)",
+   "fix": "build the page as header.nav, a main of sections (each one in-flow .wrap plus background layers) and footer.closing",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "footer.closing-footer \"siam.เปรียบเทียบแบบเว็บPhotographs via W\""
+   ]
+  },
+  {
+   "check": "photo-upscale",
+   "where": "section.hero > div.wrap.hero-grid > figure.hero-photo > img \"img: อ่าวพังงา\"",
+   "msg": "photo-f111793521-500.webp: 366x244 shown at 358x354, blown up 1.45x",
+   "fix": "use a source at least as wide as the picture is shown (twice that for sharp screens)",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "photo-upscale"
+   ],
+   "wheres": [
+    "section.hero > div.wrap.hero-grid > figure.hero-photo > img \"img: อ่าวพังงา\""
+   ]
+  },
+  {
+   "check": "edge-left",
+   "where": "footer.closing-footer a \"เปรียบเทียบแบบเว็บ\"",
+   "msg": "starts at x 560.8; the lines are 80 and the column starts",
+   "fix": "start it on the .wrap left line",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "layout",
+   "ids": [
+    "edge-left"
+   ],
+   "wheres": [
+    "footer.closing-footer a \"เปรียบเทียบแบบเว็บ\""
+   ]
+  },
+  {
+   "check": "edge-left",
+   "where": "footer.closing-footer a \"Photographs via Wikimedia Common\"",
+   "msg": "starts at x 1090.3; the lines are 80 and the column starts",
+   "fix": "start it on the .wrap left line",
+   "widths": [
+    1440
+   ],
+   "from": "layout",
+   "ids": [
+    "edge-left"
+   ],
+   "wheres": [
+    "footer.closing-footer a \"Photographs via Wikimedia Common\""
+   ]
+  },
+  {
+   "check": "screen-short",
+   "where": "section.hero section.hero \"ทัวร์อ่าวพังงาเลือกปลายทาง ดูรอบ\"",
+   "msg": "823px tall; one screen under the nav is 900px",
+   "fix": "make the section one full screen (--h: 1, layout-v4.md section 2)",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "layout",
+   "ids": [
+    "screen-short"
+   ],
+   "wheres": [
+    "section.hero section.hero \"ทัวร์อ่าวพังงาเลือกปลายทาง ดูรอบ\""
+   ]
+  },
+  {
+   "check": "sparse",
+   "where": "#private section.section.closing \"ทัวร์ส่วนตัวแจ้งวันเดินทาง จำนวน\"",
+   "msg": "its content fills 50% of its screen; merge it or give it its visual (0.55 is the aim)",
+   "fix": "fill the section or make it a screen shorter",
+   "widths": [
+    1440
+   ],
+   "from": "layout",
+   "ids": [
+    "sparse"
+   ],
+   "wheres": [
+    "#private section.section.closing \"ทัวร์ส่วนตัวแจ้งวันเดินทาง จำนวน\""
+   ]
+  },
+  {
+   "check": "screen-short",
+   "where": "#private section.section.closing \"ทัวร์ส่วนตัวแจ้งวันเดินทาง จำนวน\"",
+   "msg": "576px tall; one screen under the nav is 844px",
+   "fix": "make the section one full screen (--h: 1, layout-v4.md section 2)",
+   "widths": [
+    390
+   ],
+   "from": "layout",
+   "ids": [
+    "screen-short",
+    "screen-height"
+   ],
+   "wheres": [
+    "#private section.section.closing \"ทัวร์ส่วนตัวแจ้งวันเดินทาง จำนวน\""
+   ]
+  },
+  {
+   "check": "neighbour",
+   "where": "#private section.section.closing \"ทัวร์ส่วนตัวแจ้งวันเดินทาง จำนวน\"",
+   "msg": "framed, 173px of the footer shows",
+   "fix": "keep the next section's heading and picture out of this screen",
+   "widths": [
+    390
+   ],
+   "from": "layout",
+   "ids": [
+    "neighbour"
+   ],
+   "wheres": [
+    "#private section.section.closing \"ทัวร์ส่วนตัวแจ้งวันเดินทาง จำนวน\""
+   ]
+  }
+ ],
+ "waived": [],
+ "warnCount": 18,
+ "at": "2026-11-28T09:31:37.193Z",
+ "openTold": true
+}

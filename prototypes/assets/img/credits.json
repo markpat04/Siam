@@ -1,0 +1,111 @@
+{
+ "note": "Credits for the photographs in this folder: photos.mjs credits prints the footer block for the ones the pages use.",
+ "photos": [
+  {
+   "file": "photo-f111793521.webp",
+   "files": [
+    "photo-f111793521-500.webp",
+    "photo-f111793521-960.webp",
+    "photo-f111793521-1280.webp",
+    "photo-f111793521.webp",
+    "photo-f111793521-780x975.webp"
+   ],
+   "id": "f111793521",
+   "alt": "Phang Nga Bay, Daylight, Thailand",
+   "by": "Vyacheslav Argenberg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Phang_Nga_Bay,_Daylight,_Thailand.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f111796884.webp",
+   "files": [
+    "photo-f111796884-500.webp",
+    "photo-f111796884-960.webp",
+    "photo-f111796884.webp"
+   ],
+   "id": "f111796884",
+   "alt": "Sunrise, Koh Yao Noi (island), Phang Nga Bay, Thailand",
+   "by": "Vyacheslav Argenberg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Sunrise,_Koh_Yao_Noi_(island),_Phang_Nga_Bay,_Thailand.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f111796873.webp",
+   "files": [
+    "photo-f111796873-500.webp",
+    "photo-f111796873-960.webp",
+    "photo-f111796873.webp"
+   ],
+   "id": "f111796873",
+   "alt": "Koh Yao Noi, Limestone formations in Phang Nga Bay, Thailand",
+   "by": "Vyacheslav Argenberg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Koh_Yao_Noi,_Limestone_formations_in_Phang_Nga_Bay,_Thailand.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f111796870.webp",
+   "files": [
+    "photo-f111796870-500.webp",
+    "photo-f111796870-960.webp",
+    "photo-f111796870.webp"
+   ],
+   "id": "f111796870",
+   "alt": "Koh Hong, Lagoon, Phang Nga Bay, Thailand",
+   "by": "Vyacheslav Argenberg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Koh_Hong,_Lagoon,_Phang_Nga_Bay,_Thailand.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f111796865-500.webp",
+   "files": [
+    "photo-f111796865-500.webp"
+   ],
+   "id": "f111796865",
+   "alt": "Palms in Koh Yao Noi, Phang Nga Bay, Thailand",
+   "by": "Vyacheslav Argenberg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Palms_in_Koh_Yao_Noi,_Phang_Nga_Bay,_Thailand.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f18513562-960.webp",
+   "files": [
+    "photo-f18513562-500.webp",
+    "photo-f18513562-960.webp"
+   ],
+   "id": "f18513562",
+   "alt": "Ao Phang Nga National Park P1120442",
+   "by": "Deror Avi",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Ao_Phang_Nga_National_Park_P1120442.JPG",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f10283874.webp",
+   "files": [
+    "photo-f10283874-500.webp",
+    "photo-f10283874-960.webp",
+    "photo-f10283874-1280.webp",
+    "photo-f10283874.webp",
+    "photo-f10283874-780x975.webp"
+   ],
+   "id": "f10283874",
+   "alt": "Lake Kawaguchiko Sakura Mount Fuji 4",
+   "by": "Midori",
+   "licence": "CC BY 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Lake_Kawaguchiko_Sakura_Mount_Fuji_4.JPG",
+   "source": "Wikimedia Commons"
+  }
+ ]
+}
