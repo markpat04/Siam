@@ -10,7 +10,7 @@ export function getStaticPaths() {
     localeSchema.options.map(locale => ({ params: { locale, slug }, props: { id, published, locale, slug } })));
 }
 const { id, published, locale, slug } = Astro.props;
-const inquiry = inquiryLink(process.env.SIAM_LINE_OA_ID, locale, { id, published });
+const inquiry = inquiryLink(id);
 const tour = published[locale];
 const paths = { th: tourPath('th', slug), en: tourPath('en', slug) };
 const headings = {
@@ -35,7 +35,8 @@ const structured = JSON.stringify({
         <p>{tour.destination}</p>
         <h1>{tour.title}</h1>
         <p>{tour.description}</p>
-        {inquiry && <a class="button" href={inquiry}>{locale === 'th' ? 'สอบถามทาง LINE' : 'Ask on LINE'}</a>}
+        <p class="tour-reference">{locale === 'th' ? 'คัดลอกรหัสทัวร์นี้ไปส่งในแชต' : 'Copy this tour reference into your chat'}<br /><code>{id}</code></p>
+        <a class="button" href={inquiry}>{locale === 'th' ? 'สอบถามทาง Messenger' : 'Ask on Messenger'}</a>
       </div>
       <figure class="hero-photo">
         <img src={published.photos[0].url} srcset={tourImageSet(published.photos[0])} sizes="(max-width: 650px) 90vw, 55vw" alt={published.photos[0].alt[locale]} width="900" height="600" fetchpriority="high" />
@@ -56,6 +57,7 @@ const structured = JSON.stringify({
   </div>
 </Storefront>
 <style>
+  .tour-reference code { user-select: all; overflow-wrap: anywhere; }
   .tour-details { display: grid; gap: 2rem; }
   .tour-details p { margin-block-start: .75rem; white-space: pre-line; }
 </style>

@@ -30,6 +30,8 @@ for (const [name, path, indexable] of pages) {
   const source = await readFile(`siamburi-v5/${name}.html`, 'utf8');
   const html = await read(name === 'index' ? '/' : `/${name}.html`);
   assert.ok(html.includes(source.match(/<title>[^<]+<\/title>/)[0]), `Preserves V5 title on ${path}`);
+  assert.ok(html.includes('href="https://m.me/SIAMBURITRAVELTOUR"'), `Facebook chat link on ${path}`);
+  assert.ok(!html.includes('https://line.me/'), `Retired contact link on ${path}`);
   const canonical = new URL(path, site).href;
   assert.ok(html.includes(`rel="canonical" href="${canonical}"`));
   assert.equal(sitemap.includes(`<loc>${canonical}</loc>`), indexable);
@@ -60,11 +62,13 @@ for (const locale of ['th', 'en']) {
     assert.ok(sitemap.includes(`<loc>${new URL(path, site).href}</loc>`));
     for (const tour of group.tours) assert.ok(destination.includes(tourPath(locale, tour.slug)));
   }
-  for (const { slug, published } of expected) {
+  for (const { id, slug, published } of expected) {
     const path = tourPath(locale, slug);
     const detail = await read(path);
     assert.ok(catalogue.includes(path), `Catalogue links to ${path}`);
     assert.ok(sitemap.includes(new URL(path, SIAM_SITE_URL ?? 'http://localhost:8787').href), `Sitemap includes ${path}`);
+    assert.ok(detail.includes(`href="https://m.me/SIAMBURITRAVELTOUR?ref=${id}"`));
+    assert.match(detail, new RegExp(`<code\\b[^>]*>${id}</code>`));
     assert.ok(detail.includes('application/ld+json'));
     assert.ok(detail.includes('hreflang="th"'));
     assert.ok(detail.includes('hreflang="en"'));
