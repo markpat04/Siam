@@ -1,0 +1,31 @@
+name: Siamburi V5 browser evidence
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Check the V5 pages and record the browser
+        env:
+          SIAM_SITE_URL: ${{ vars.SIAM_STAGING_URL }}
+          SIAM_DESIGN_EVIDENCE_DIR: ${{ runner.temp }}/siamburi-v5
+        run: node scripts/smoke-v5.mjs
+      - uses: actions/upload-artifact@v6
+        with:
+          name: siamburi-v5-desktop-mobile
+          path: ${{ runner.temp }}/siamburi-v5
+          if-no-files-found: error

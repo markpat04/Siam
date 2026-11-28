@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "siam-staging",
+  "main": "./workers/admin.mjs",
+  "compatibility_date": "2026-11-28",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "run_worker_first": ["/api/admin/*"]
+  }
+}

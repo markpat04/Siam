@@ -1,0 +1,23 @@
+---
+import { publishedTours } from '../lib/publication.mjs';
+import { tourImageSet, tourPath } from '../lib/tours.mjs';
+---
+<section aria-label="ทัวร์ที่เปิดให้บริการ" style="margin-bottom: 24px">
+  <h2 class="h" style="font-size: 22px; margin: 0 0 12px">ทัวร์ที่เปิดให้บริการ</h2>
+  <div class="grid">
+    {publishedTours.map(({ slug, published }) => (
+      <a class="card" href={tourPath('th', slug)}
+        style="text-decoration: none; color: #1F1A17; background: #FFFFFF; border: 1px solid #F3E3D3; border-radius: 22px; overflow: hidden; display: flex; flex-direction: column">
+        <span style="position: relative; display: block; height: 190px">
+          <img src={published.photos[0].url} srcset={tourImageSet(published.photos[0])}
+            sizes="(max-width: 650px) 90vw, 33vw" alt={published.photos[0].alt.th} loading="lazy" decoding="async"
+            style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block" />
+        </span>
+        <span style="display: grid; gap: 6px; padding: 16px">
+          <span class="h" style="font-size: 20px">{published.th.title}</span>
+          <span>{published.th.destination}</span>
+        </span>
+      </a>
+    ))}
+  </div>
+</section>

@@ -1,0 +1,12 @@
+/* Phone & tablet adjustments for the Siamburi pages */
+@media (max-width: 860px) {
+  header > .wrap { grid-template-columns: auto 1fr !important; gap: 10px 12px !important; min-height: 60px !important; padding-top: 10px !important; padding-bottom: 8px !important; }
+  header .navlinks { grid-column: 1 / -1; grid-row: 2; justify-self: stretch !important; justify-content: flex-start !important; flex-wrap: nowrap !important; overflow-x: auto; gap: 20px !important; font-size: 15px !important; white-space: nowrap; padding-bottom: 4px; }
+  header .navlinks::-webkit-scrollbar { display: none; }
+  header > .wrap > a:first-child img { height: 24px !important; }
+  header > .wrap > div:last-child { gap: 6px !important; }
+  header > .wrap > div:last-child > a { width: 36px !important; height: 36px !important; border-radius: 10px !important; }
+  h1 { font-size: clamp(36px, 10vw, 48px) !important; line-height: 1.2 !important; }
+  h1 * { font-size: inherit !important; }
+  h2 { font-size: clamp(24px, 7vw, 32px) !important; line-height: 1.3 !important; }
+}

@@ -1,0 +1,14 @@
+import { cp } from 'node:fs/promises';
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  site: process.env.SIAM_SITE_URL ?? 'http://localhost:8787',
+  build: { format: 'preserve' },
+  integrations: [{
+    name: 'siamburi-v5-assets',
+    hooks: {
+      'astro:build:done': ({ dir }) =>
+        cp(new URL('./siamburi-v5/assets/', import.meta.url), new URL('./assets/', dir), { recursive: true }),
+    },
+  }],
+});

@@ -1,0 +1,130 @@
+name: Tour staging
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - run: node scripts/smoke-storefront.mjs
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: '3.4.0'
+      - run: npx playwright install --with-deps chromium
+      - name: Apply migrations to local Supabase
+        run: supabase start
+      - name: Smoke test Admin and storefront
+        run: |
+          set -euo pipefail
+          settings="$(supabase status -o json)"
+          export SIAM_SUPABASE_URL="$(jq -r .API_URL <<< "$settings")"
+          export SIAM_SUPABASE_PUBLISHABLE_KEY="$(jq -r .PUBLISHABLE_KEY <<< "$settings")"
+          export SIAM_SUPABASE_SECRET_KEY="$(jq -r .SECRET_KEY <<< "$settings")"
+          node scripts/smoke-admin.mjs
+
+  staging:
+    if: github.event_name == 'workflow_dispatch'
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: staging
+    concurrency:
+      group: siam-tour-staging
+      cancel-in-progress: false
+    env:
+      SIAM_SITE_URL: ${{ vars.SIAM_STAGING_URL }}
+      SIAM_RELEASE_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: '3.4.0'
+      - run: npm ci
+      - name: Validate staging settings
+        env:
+          SIAM_SUPABASE_URL: ${{ vars.SIAM_SUPABASE_URL }}
+          SIAM_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SIAM_SUPABASE_PUBLISHABLE_KEY }}
+          SIAM_RELEASE_REF: ${{ vars.SIAM_RELEASE_REF }}
+          SIAM_RELEASE_TOKEN: ${{ secrets.SIAM_RELEASE_TOKEN }}
+        run: |
+          echo "SIAM_TOURS_FILE=$RUNNER_TEMP/siam-tours.json" >> "$GITHUB_ENV"
+          test -n "$SIAM_SITE_URL"
+          node scripts/worker-secrets.mjs "$RUNNER_TEMP/siam-worker-secrets.json"
+      - name: Apply staging migrations
+        env:
+          SIAM_SUPABASE_DB_URL: ${{ secrets.SIAM_SUPABASE_DB_URL }}
+        run: |
+          test -n "$SIAM_SUPABASE_DB_URL"
+          supabase db push --remote="$SIAM_SUPABASE_DB_URL" --yes
+      - name: Export published tour snapshot
+        env:
+          SIAM_SUPABASE_URL: ${{ vars.SIAM_SUPABASE_URL }}
+          SIAM_SUPABASE_SECRET_KEY: ${{ secrets.SIAM_SUPABASE_SECRET_KEY }}
+        run: node scripts/export-tours.mjs
+      - run: npm run build
+      - run: node scripts/smoke-storefront.mjs
+      - name: Deploy staging
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          test -n "$CLOUDFLARE_API_TOKEN"
+          deployments="$RUNNER_TEMP/siam-deployments.json"
+          status="$(curl --silent --show-error --max-time 20 --retry 2 \
+            --output "$deployments" --write-out '%{http_code}' \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/siam-staging/deployments")"
+          case "$status" in
+            200)
+              previous="$(jq -r '
+                .result.deployments | sort_by(.created_on) | last
+                | if . == null then ""
+                  elif (.versions | length) == 1 and .versions[0].percentage == 100 then .versions[0].version_id
+                  else error("Expected one active staging version")
+                  end
+              ' "$deployments")"
+              echo "previous=$previous" >> "$GITHUB_OUTPUT"
+              ;;
+            404) ;;
+            *) echo "Could not inspect the staging deployment (HTTP $status)."; exit 1 ;;
+          esac
+          npx wrangler deploy --secrets-file "$RUNNER_TEMP/siam-worker-secrets.json"
+      - name: Smoke test staging
+        id: live-smoke
+        run: |
+          for attempt in 1 2 3; do
+            if node scripts/smoke-storefront.mjs --live; then exit 0; fi
+            sleep 5
+          done
+          exit 1
+      - name: Restore the previous staging version
+        if: failure() && steps.live-smoke.outcome == 'failure' && steps.deploy.outputs.previous != ''
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          PREVIOUS_VERSION: ${{ steps.deploy.outputs.previous }}
+        run: npx wrangler rollback "$PREVIOUS_VERSION" --yes --message "Restore staging after failed storefront smoke test."
+      - name: Remove temporary deployment settings
+        if: always()
+        run: rm -f "$RUNNER_TEMP/siam-worker-secrets.json"

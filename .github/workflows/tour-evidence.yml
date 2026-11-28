@@ -1,0 +1,37 @@
+name: Hosted tour evidence
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 30
+    concurrency:
+      group: siam-hosted-tour-evidence
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Verify Admin publication through the public storefront
+        env:
+          SIAM_SITE_URL: ${{ vars.SIAM_STAGING_URL }}
+          SIAM_SUPABASE_URL: ${{ vars.SIAM_SUPABASE_URL }}
+          SIAM_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SIAM_SUPABASE_PUBLISHABLE_KEY }}
+          SIAM_SUPABASE_SECRET_KEY: ${{ secrets.SIAM_SUPABASE_SECRET_KEY }}
+          SIAM_HOSTED_EVIDENCE_DIR: ${{ runner.temp }}/siam-tour-evidence
+        run: node scripts/smoke-admin.mjs
+      - uses: actions/upload-artifact@v6
+        with:
+          name: siam-staging-screenshots-and-video
+          path: ${{ runner.temp }}/siam-tour-evidence
+          if-no-files-found: error

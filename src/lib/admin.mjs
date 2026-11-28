@@ -1,0 +1,235 @@
+import { createClient } from '@supabase/supabase-js';
+import { imageUrl, localeSchema, tourContent, tourFields, tourSlug } from './tours.mjs';
+
+const element = id => document.getElementById(id);
+const signIn = element('signin');
+const verify = element('verify');
+const signOut = element('signout');
+const status = element('status');
+const workspace = element('workspace');
+const editor = element('editor');
+const selection = element('tour-select');
+const photos = element('photos');
+const preview = element('preview');
+let client;
+let factor;
+let tours = [];
+let busy = false;
+
+async function run(action) {
+  if (busy) return;
+  busy = true;
+  workspace.inert = true;
+  workspace.setAttribute('aria-busy', 'true');
+  status.textContent = '';
+  try {
+    await action();
+  } catch (error) {
+    status.textContent = error instanceof Error ? error.message : 'The request failed. Try again.';
+  } finally {
+    workspace.inert = false;
+    workspace.removeAttribute('aria-busy');
+    busy = false;
+  }
+}
+
+function checked(result) {
+  if (result.error) throw new Error(result.error.message);
+  return result.data;
+}
+
+function onSubmit(form, handler) {
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    void run(() => handler(new FormData(form), event.submitter?.value));
+  });
+}
+
+async function connect() {
+  const config = await fetch('/api/admin/config');
+  if (!config.ok) throw new Error('Tour Admin is unavailable.');
+  const { url, key } = await config.json();
+  client = createClient(url, key, { auth: { persistSession: false, detectSessionInUrl: false } });
+  signIn.hidden = false;
+}
+
+async function openWorkspace() {
+  if (!checked(await client.rpc('can_manage_tours'))) {
+    throw new Error('An MFA-verified staff account is required.');
+  }
+  await refreshTours();
+  loadEditor();
+  verify.hidden = true;
+  workspace.hidden = false;
+}
+
+onSubmit(signIn, async fields => {
+  const password = String(fields.get('password'));
+  signIn.reset();
+  checked(await client.auth.signInWithPassword({ email: String(fields.get('email')), password }));
+  signIn.hidden = true;
+  signOut.hidden = false;
+  const factors = checked(await client.auth.mfa.listFactors());
+  factor = factors.totp.find(entry => entry.status === 'verified');
+  if (!factor) throw new Error('Enroll and verify an authenticator with your administrator before editing tours.');
+  verify.hidden = false;
+  element('code').focus();
+});
+
+onSubmit(verify, async fields => {
+  const code = String(fields.get('code'));
+  verify.reset();
+  checked(await client.auth.mfa.challengeAndVerify({ factorId: factor.id, code }));
+  await openWorkspace();
+});
+
+signOut.addEventListener('click', () => void run(async () => {
+  await client.auth.signOut();
+  workspace.hidden = true;
+  verify.hidden = true;
+  signOut.hidden = true;
+  tours = [];
+  await connect();
+}));
+
+async function refreshTours(slug = '') {
+  tours = checked(await client.from('tours').select('slug,draft,published,revision').order('slug'));
+  selection.replaceChildren(new Option('New tour', ''));
+  for (const row of tours) {
+    const name = row.draft.en?.title || row.draft.th?.title || row.slug;
+    selection.add(new Option(`${name} · ${row.published ? 'Publication requested' : 'Draft or hidden'}`, row.slug));
+  }
+  selection.value = slug;
+}
+
+function addPhoto(photo = {}) {
+  if (photos.childElementCount >= 6) return;
+  const image = element('photo-template').content.firstElementChild.cloneNode(true);
+  for (const [key, value] of Object.entries({
+    'image-url': photo.url, 'image-small-url': photo.smallUrl,
+    'image-th': photo.alt?.th, 'image-en': photo.alt?.en,
+  })) {
+    const input = image.querySelector(`[name="${key}"]`);
+    input.value = value ?? '';
+    input.id = `${key}-${crypto.randomUUID()}`;
+    input.parentElement.htmlFor = input.id;
+  }
+  image.querySelector('[data-remove]').addEventListener('click', () => {
+    image.remove();
+    element('add-photo').disabled = false;
+  });
+  photos.append(image);
+  element('add-photo').disabled = photos.childElementCount >= 6;
+}
+
+function loadEditor() {
+  const row = tours.find(tour => tour.slug === selection.value);
+  editor.reset();
+  const slug = element('slug');
+  slug.value = row?.slug ?? '';
+  slug.readOnly = Boolean(row);
+  editor.querySelector('[value="hide"]').disabled = !row?.published;
+  preview.hidden = true;
+  for (const locale of localeSchema.options) {
+    for (const key of Object.keys(tourFields)) {
+      element(`${locale}-${key}`).value = row?.draft[locale]?.[key] ?? '';
+    }
+  }
+  photos.replaceChildren();
+  element('add-photo').disabled = false;
+  for (const photo of row?.draft.photos ?? []) addPhoto(photo);
+}
+
+selection.addEventListener('change', loadEditor);
+element('add-photo').addEventListener('click', () => addPhoto());
+
+function readDraft(fields) {
+  const translation = locale => Object.fromEntries(Object.keys(tourFields).map(key =>
+    [key, String(fields.get(`${locale}-${key}`) ?? '').trim()]));
+  const th = fields.getAll('image-th');
+  const en = fields.getAll('image-en');
+  const smallUrls = fields.getAll('image-small-url');
+  const images = fields.getAll('image-url').map((url, index) => ({
+    url: String(url).trim(),
+    smallUrl: String(smallUrls[index]).trim() || undefined,
+    alt: { th: String(th[index]).trim(), en: String(en[index]).trim() },
+  })).filter(photo => photo.url || photo.smallUrl || photo.alt.th || photo.alt.en);
+  return { th: translation('th'), en: translation('en'), photos: images };
+}
+
+function text(parent, tag, value) {
+  const child = document.createElement(tag);
+  child.textContent = value;
+  parent.append(child);
+}
+
+element('preview-button').addEventListener('click', () => {
+  const draft = readDraft(new FormData(editor));
+  const content = element('preview-content');
+  content.replaceChildren();
+  for (const locale of localeSchema.options) {
+    const article = document.createElement('article');
+    article.lang = locale;
+    text(article, 'h3', locale === 'th' ? 'ฉบับภาษาไทย' : 'English version');
+    text(article, 'h4', draft[locale].title);
+    for (const [key, label] of Object.entries(tourFields)) {
+      if (key !== 'title' && draft[locale][key]) {
+        text(article, 'h5', label);
+        text(article, 'p', draft[locale][key]);
+      }
+    }
+    for (const photo of draft.photos) {
+      if (!imageUrl.safeParse(photo.url).success) continue;
+      const image = document.createElement('img');
+      image.src = photo.url;
+      image.alt = photo.alt[locale];
+      article.append(image);
+    }
+    content.append(article);
+  }
+  preview.hidden = false;
+  element('preview-title').focus();
+});
+
+async function queueBuild() {
+  const session = checked(await client.auth.getSession()).session;
+  const response = await fetch('/api/admin/tour-release', {
+    method: 'POST', headers: { Authorization: `Bearer ${session.access_token}` },
+  });
+  if (!response.ok) throw new Error('Changes saved. Deployment could not be queued. Use Rebuild storefront to retry.');
+  status.textContent = 'Storefront build queued. The live site updates after the staging deploy succeeds.';
+}
+
+element('retry-build').addEventListener('click', () => void run(queueBuild));
+onSubmit(editor, async (fields, action) => {
+  const row = tours.find(tour => tour.slug === selection.value);
+  const slug = tourSlug.parse(String(fields.get('slug')).trim());
+  const draft = readDraft(fields);
+  const changes = { draft };
+  if (action === 'publish') {
+    const result = tourContent.safeParse(draft);
+    if (!result.success) {
+      const issue = result.error.issues[0];
+      throw new Error(`Complete both languages and add a valid image before publishing (${issue.path.join('.')} ).`);
+    }
+    changes.published = result.data;
+  }
+  if (action === 'hide') {
+    if (!row?.published) return;
+    changes.published = null;
+    delete changes.draft;
+  }
+  if (row) {
+    const updated = checked(await client.from('tours').update(changes).eq('slug', slug)
+      .eq('revision', row.revision).select('slug').maybeSingle());
+    if (!updated) throw new Error('This tour changed in another session. Reopen Admin before saving again.');
+  } else {
+    checked(await client.from('tours').insert({ slug, ...changes }));
+  }
+  await refreshTours(slug);
+  loadEditor();
+  if (action === 'publish' || action === 'hide') await queueBuild();
+  else status.textContent = 'Draft saved.';
+});
+
+void run(connect);

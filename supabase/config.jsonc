@@ -1,0 +1,11 @@
+{
+  "auth": {
+    "mfa": {
+      "totp": {
+        "verify_enabled": true,
+        "enroll_enabled": true
+      }
+    }
+  },
+  "project_id": "Tour-ticket-2"
+}

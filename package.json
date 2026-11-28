@@ -1,0 +1,27 @@
+{
+  "name": "siam",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "astro build",
+    "check": "astro check",
+    "test": "node --test",
+    "serve": "wrangler dev"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.119.2",
+    "astro": "7.4.13",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@electric-sql/pglite": "0.6.1",
+    "playwright": "1.65.1",
+    "typescript": "5.9.3",
+    "wrangler": "4.169.0"
+  }
+}

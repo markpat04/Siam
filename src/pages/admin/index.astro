@@ -1,0 +1,101 @@
+---
+import { localeSchema, tourFields } from '../../lib/tours.mjs';
+const short = ['title', 'destination', 'seoTitle'];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Tours · Siam Admin</title>
+  </head>
+  <body>
+    <main>
+      <h1>Siam tour Admin</h1>
+      <p id="status" role="status"></p>
+      <form id="signin" aria-labelledby="signin-title" hidden>
+        <h2 id="signin-title">Staff sign-in</h2>
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="username" required />
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required />
+        <button>Sign in</button>
+      </form>
+      <form id="verify" aria-labelledby="verify-title" hidden>
+        <h2 id="verify-title">Verify your sign-in</h2>
+        <label for="code">Six-digit authenticator code</label>
+        <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required />
+        <button>Verify code</button>
+      </form>
+      <button id="signout" type="button" hidden>Sign out</button>
+      <section id="workspace" hidden>
+        <h2>Tours</h2>
+        <label for="tour-select">Open a draft</label>
+        <select id="tour-select"><option value="">New tour</option></select>
+        <form id="editor" aria-labelledby="editor-title">
+          <h2 id="editor-title">Edit draft</h2>
+          <label for="slug">URL slug (lowercase letters, numbers and hyphens)</label>
+          <input id="slug" name="slug" maxlength="80" pattern="[a-z0-9]+(-[a-z0-9]+)*" required />
+          <div class="translations">
+            {localeSchema.options.map(locale => (
+              <fieldset>
+                <legend>{locale === 'th' ? 'Thai' : 'English'}</legend>
+                {Object.entries(tourFields).map(([field, label]) => {
+                  const id = `${locale}-${field}`;
+                  return <div>
+                    <label for={id}>{label}</label>
+                    {short.includes(field) ? <input id={id} name={id} /> : <textarea id={id} name={id} rows="3"></textarea>}
+                  </div>;
+                })}
+              </fieldset>
+            ))}
+          </div>
+          <h3>Images</h3>
+          <p>Add up to six public HTTPS image URLs. Both languages need image descriptions before publication. For a responsive set, use 1200-pixel and 500-pixel versions of the same image.</p>
+          <div id="photos"></div>
+          <template id="photo-template">
+            <fieldset>
+              <legend>Tour image</legend>
+              <label>Image URL<input name="image-url" type="url" /></label>
+              <label>Mobile image URL (optional)<input name="image-small-url" type="url" /></label>
+              <label>Thai image description<input name="image-th" /></label>
+              <label>English image description<input name="image-en" /></label>
+              <button type="button" data-remove>Remove image</button>
+            </fieldset>
+          </template>
+          <div class="actions">
+            <button id="add-photo" type="button">Add image</button>
+            <button value="save">Save draft</button>
+            <button id="preview-button" type="button">Preview draft</button>
+            <button value="publish">Publish</button>
+            <button value="hide" formnovalidate>Hide tour</button>
+            <button id="retry-build" type="button">Rebuild storefront</button>
+          </div>
+        </form>
+        <section id="preview" aria-labelledby="preview-title" hidden>
+          <h2 id="preview-title" tabindex="-1">Draft preview</h2>
+          <div id="preview-content" class="translations"></div>
+        </section>
+      </section>
+    </main>
+    <script src="../../lib/admin.mjs"></script>
+  </body>
+</html>
+
+<style>
+  body { margin: 0; background: #fff5e9; color: #251c17; font: 1rem/1.5 system-ui, sans-serif; }
+  main { max-width: 70rem; padding: 2rem 1rem; margin-inline: auto; }
+  form, #workspace, #preview { margin-block-start: 1.5rem; }
+  fieldset { min-width: 0; margin: 0; padding: 1rem; }
+  label { display: block; margin-block-start: .8rem; }
+  input, select, textarea, button { font: inherit; min-height: 2.75rem; color: inherit; }
+  input, textarea { box-sizing: border-box; width: 100%; padding: .5rem; }
+  button { padding: .5rem 1rem; cursor: pointer; }
+  .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-start: 1rem; }
+  #signin, #verify { max-width: 24rem; }
+  #signin button, #verify button { margin-block-start: 1rem; }
+  .translations, #photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1rem; margin-block: 1rem; }
+  #preview-content :global(img) { display: block; width: 100%; max-width: 25rem; height: auto; }
+  #preview-content :global(p) { white-space: pre-line; overflow-wrap: anywhere; }
+</style>

@@ -1,0 +1,201 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createHmac, randomUUID } from 'node:crypto';
+import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createClient } from '@supabase/supabase-js';
+import { chromium } from 'playwright';
+import { createTestHarness } from 'wrangler';
+
+const { SIAM_SUPABASE_URL, SIAM_SUPABASE_PUBLISHABLE_KEY, SIAM_SUPABASE_SECRET_KEY } = process.env;
+const evidence = process.env.SIAM_HOSTED_EVIDENCE_DIR;
+const hosted = Boolean(evidence);
+const database = new URL(SIAM_SUPABASE_URL);
+assert.equal(database.hostname, hosted ? 'ovqejzknhfffnytkxkcx.supabase.co' : '127.0.0.1');
+if (hosted) await mkdir(evidence, { recursive: true });
+const options = { auth: { persistSession: false, autoRefreshToken: false } };
+const service = createClient(SIAM_SUPABASE_URL, SIAM_SUPABASE_SECRET_KEY, options);
+const staff = createClient(SIAM_SUPABASE_URL, SIAM_SUPABASE_PUBLISHABLE_KEY, options);
+const slug = `admin-smoke-${randomUUID()}`;
+const login = { email: `${slug}@example.com`, password: randomUUID() };
+const directory = await mkdtemp(join(tmpdir(), 'siam-tour-'));
+const snapshot = join(directory, 'tours.json');
+const artifactDirectory = join(directory, 'storefront');
+const config = JSON.parse(await readFile('wrangler.jsonc', 'utf8'));
+const admin = hosted ? null : worker(config.assets.directory);
+const site = hosted ? new URL(process.env.SIAM_SITE_URL) : (await admin.listen()).url;
+if (hosted) assert.equal(site.origin, 'https://siam-staging.mark254741.workers.dev');
+const browser = await chromium.launch(process.env.SIAM_BROWSER_CHANNEL ? {
+  channel: process.env.SIAM_BROWSER_CHANNEL,
+} : {});
+const context = await browser.newContext(hosted ? {
+  recordVideo: { dir: evidence, size: { width: 1280, height: 720 } },
+} : {});
+const page = await context.newPage();
+page.setDefaultTimeout(10000);
+const { user } = checked(await service.auth.admin.createUser({
+  ...login, email_confirm: true, app_metadata: { siam_role: 'staff' },
+}));
+
+try {
+  checked(await staff.auth.signInWithPassword(login));
+  assert.equal(checked(await staff.rpc('can_manage_tours')), false);
+  assert.equal((await staff.from('tours').insert({ slug })).error?.code, '42501');
+
+  const factor = checked(await staff.auth.mfa.enroll({ factorType: 'totp' }));
+  checked(await staff.auth.mfa.challengeAndVerify({ factorId: factor.id, code: totp(factor.totp.secret) }));
+  assert.equal(checked(await staff.rpc('can_manage_tours')), true);
+  await staff.auth.signOut();
+
+  let tourImage = 'https://example.com/siam-tour.webp';
+  if (hosted) {
+    await page.goto(new URL('/en/', site).href);
+    const hero = await page.locator('img[fetchpriority="high"]').getAttribute('src');
+    tourImage = new URL(hero, site).href;
+  }
+  await page.goto(new URL('/admin/', site).href);
+  await page.getByLabel('Email').fill(login.email);
+  await page.getByLabel('Password').fill(login.password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  const otp = page.getByLabel('Six-digit authenticator code');
+  if (hosted) await otp.evaluate(input => { input.style.webkitTextSecurity = 'disc'; });
+  await otp.fill(totp(factor.totp.secret));
+  await page.getByRole('button', { name: 'Verify code' }).click();
+  await page.getByRole('heading', { name: 'Edit draft' }).waitFor();
+  await page.locator('#slug').fill(slug);
+  await page.locator('#th-title').fill('เที่ยวอ่าวพังงา');
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await status('Draft saved.');
+  assert.equal((await exportSnapshot()).some(tour => tour.slug === slug), false);
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await status(/Complete both languages/);
+
+  const details = {
+    th: {
+      title: 'เที่ยวอ่าวพังงา', destination: 'อ่าวพังงา', description: 'ทัวร์อ่าวพังงาหนึ่งวัน',
+      itinerary: 'ล่องเรือตอนเช้า', pickup: 'โรงแรม', inclusions: 'อาหารกลางวัน',
+      cancellation: 'ยกเลิกล่วงหน้า 24 ชั่วโมง', seoTitle: 'ทัวร์พังงา', seoDescription: 'เที่ยวอ่าวพังงากับ Siam',
+    },
+    en: {
+      title: "Siam's Phang Nga Bay & Islands tour", destination: 'Phang Nga', description: 'A day on the bay',
+      itinerary: 'Morning cruise', pickup: 'Hotel', inclusions: 'Lunch',
+      cancellation: 'Cancel 24 hours in advance', seoTitle: 'Visit Phang Nga', seoDescription: 'Sail the bay with Siam',
+    },
+  };
+  for (const [locale, fields] of Object.entries(details)) {
+    for (const [field, value] of Object.entries(fields)) await page.locator(`#${locale}-${field}`).fill(value);
+  }
+  await page.getByRole('button', { name: 'Add image' }).click();
+  if (!hosted) await page.route('https://example.com/siam-*.webp', route => route.fulfill({
+    path: 'prototypes/assets/img/photo-f111793521-500.webp',
+  }));
+  await page.getByLabel('Image URL', { exact: true }).fill(tourImage);
+  if (!hosted) await page.getByLabel('Mobile image URL (optional)').fill('https://example.com/siam-mobile.webp');
+  await page.getByLabel('Thai image description').fill('เรือในอ่าวพังงา');
+  await page.getByLabel('English image description').fill('Boat in Phang Nga Bay');
+  await page.getByRole('button', { name: 'Preview draft' }).click();
+  await page.getByRole('heading', { name: details.th.title }).waitFor();
+  await page.getByRole('heading', { name: details.en.title }).waitFor();
+  await page.getByRole('img', { name: 'Boat in Phang Nga Bay' }).waitFor();
+  if (hosted) await page.screenshot({ path: join(evidence, 'admin-preview.png'), fullPage: true });
+
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await status(hosted ? /Storefront build queued/ : /Changes saved. Deployment could not be queued/);
+  const published = (await exportSnapshot()).find(tour => tour.slug === slug);
+  assert.deepEqual(published.published.en, details.en);
+  assert.equal(published.published.th.title, details.th.title);
+  await checkRoutes(200);
+
+  await page.getByRole('button', { name: 'Hide tour' }).click();
+  await status(hosted ? /Storefront build queued/ : /Changes saved. Deployment could not be queued/);
+  assert.equal((await exportSnapshot()).some(tour => tour.slug === slug), false);
+  await checkRoutes(404);
+  console.info(`Verified ${hosted ? 'hosted' : 'local'} Admin MFA, draft, validation, bilingual preview, published storefront and hide.`);
+} finally {
+  await context.close();
+  await browser.close();
+  await admin?.close();
+  await service.auth.admin.deleteUser(user.id);
+  await service.from('tours').delete().eq('slug', slug);
+  await rm(directory, { recursive: true, force: true });
+}
+
+function checked(result) {
+  if (result.error) throw new Error(result.error.message);
+  return result.data;
+}
+
+async function status(message) {
+  await page.locator('#status').filter({ hasText: message }).waitFor();
+}
+
+function run(args) {
+  execFileSync(process.execPath, args, {
+    env: { ...process.env, SIAM_TOURS_FILE: snapshot, SIAM_SITE_URL: site.origin, SIAM_ARTIFACT_DIR: artifactDirectory },
+    stdio: 'inherit',
+  });
+}
+
+async function exportSnapshot() {
+  run(['scripts/export-tours.mjs']);
+  return JSON.parse(await readFile(snapshot, 'utf8'));
+}
+
+async function checkRoutes(status) {
+  if (hosted) {
+    const storefront = await page.context().newPage();
+    try {
+      for (const locale of ['th', 'en']) {
+        const url = new URL(`/${locale}/tours/${slug}/`, site);
+        const deadline = Date.now() + 10 * 60 * 1000;
+        for (;;) {
+          const response = await storefront.request.get(url.href, { headers: { 'Cache-Control': 'no-cache' } });
+          if (response.status() === status) break;
+          assert.ok(Date.now() < deadline, `Timed out waiting for HTTP ${status} at ${url.href}`);
+          await new Promise(resolve => setTimeout(resolve, 10000));
+        }
+        const response = await storefront.goto(url.href);
+        assert.equal(response.status(), status);
+        if (status === 200) await storefront.screenshot({ path: join(evidence, `storefront-${locale}.png`), fullPage: true });
+      }
+    } finally {
+      await storefront.close();
+    }
+    return;
+  }
+  run(['node_modules/astro/bin/astro.mjs', 'build', '--outDir', artifactDirectory]);
+  run(['scripts/smoke-storefront.mjs']);
+  const storefront = worker(artifactDirectory);
+  try {
+    await storefront.listen();
+    for (const locale of ['th', 'en']) {
+      const path = `/${locale}/tours/${slug}/`;
+      const detail = await storefront.fetch(path);
+      assert.equal(detail.status, status, path);
+    }
+  } finally {
+    await storefront.close();
+  }
+}
+
+function worker(directory) {
+  return createTestHarness({
+    workers: [{ config: {
+      ...config,
+      vars: { SIAM_SUPABASE_URL, SIAM_SUPABASE_PUBLISHABLE_KEY },
+      assets: { ...config.assets, directory },
+    } }],
+  });
+}
+
+function totp(secret) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const bits = [...secret].map(character => alphabet.indexOf(character).toString(2).padStart(5, '0')).join('');
+  const key = Buffer.from(bits.match(/.{8}/g).map(chunk => Number.parseInt(chunk, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  const digest = createHmac('sha1', key).update(counter).digest();
+  const offset = digest[digest.length - 1] & 15;
+  return String((digest.readUInt32BE(offset) & 0x7fffffff) % 1000000).padStart(6, '0');
+}
