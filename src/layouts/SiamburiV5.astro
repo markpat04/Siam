@@ -41,9 +41,9 @@ if (page.id === 'index') {
   const srcset = `${mobile.src} 640w, ${desktop.src} ${fuji.width}w`;
   body = body
     .replace('fetchpriority="high" src="assets/img/tour-fuji.jpg"',
-      `fetchpriority="high" srcset="${srcset}" sizes="100vw" src="assets/img/tour-fuji.jpg"`)
+      `fetchpriority="high" srcset="${srcset}" sizes="max(100vw, 150vh)" src="assets/img/tour-fuji.jpg"`)
     .replace('src="{{s.img}}" alt="{{s.place}}"',
-      'src="{{s.img}}" srcset="{{s.srcset}}" sizes="100vw" fetchpriority="{{s.priority}}" loading="{{s.loading}}" alt="{{s.place}}"')
+      'src="{{s.img}}" srcset="{{s.srcset}}" sizes="max(100vw, 150vh)" fetchpriority="{{s.priority}}" loading="{{s.loading}}" alt="{{s.place}}"')
     .replace("img: x.img, pressed:",
       `img: x.img, srcset: i === 0 ? ${JSON.stringify(srcset)} : null, priority: on ? 'high' : 'low', loading: on ? 'eager' : 'lazy', pressed:`);
 }

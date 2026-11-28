@@ -36,7 +36,7 @@ for (const [name, path, indexable] of pages) {
 }
 const home = await read('/');
 assert.match(home, /"@type":"WebSite"/);
-assert.match(home, /fetchpriority="high" srcset="[^"]+\.webp[^"]+" sizes="100vw" src="assets\/img\/tour-fuji.jpg"/);
+assert.match(home, /fetchpriority="high" srcset="[^"]+\.webp[^"]+" sizes="max\(100vw, 150vh\)" src="assets\/img\/tour-fuji.jpg"/);
 assert.match(await read('/assets/css/site.css'), /@media/);
 
 const expected = SIAM_TOURS_FILE ? releasedTours.parse(JSON.parse(await readFile(SIAM_TOURS_FILE, 'utf8'))) : [];
