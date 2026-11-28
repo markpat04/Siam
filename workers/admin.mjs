@@ -28,7 +28,7 @@ export default {
         return new Response(null, { status: 502, headers: noStore });
       }
     }
-    if (pathname === '/api/admin/config' && request.method === 'GET') {
+    if (['/api/admin/config', '/api/customer/config'].includes(pathname) && request.method === 'GET') {
       if (!supabaseUrl || !publishableKey) return new Response(null, { status: 503, headers: noStore });
       return Response.json({ url: supabaseUrl, key: publishableKey }, { headers: noStore });
     }

@@ -174,6 +174,7 @@ async function checkRoutes(status) {
   run(['node_modules/astro/bin/astro.mjs', 'build', '--outDir', artifactDirectory]);
   run(['scripts/smoke-storefront.mjs']);
   const storefront = worker(artifactDirectory);
+  let customerId;
   try {
     const address = (await storefront.listen()).url;
     for (const locale of ['th', 'en']) {
@@ -187,11 +188,36 @@ async function checkRoutes(status) {
         await buyer.locator('[name="children"]').fill('1');
         await buyer.getByRole('button', { name: locale === 'th' ? 'เช็กราคา' : 'Check price' }).click();
         await buyer.getByText(/3,751\.25/).waitFor();
+        if (locale === 'en') {
+          await buyer.getByRole('button', { name: 'Select departure' }).click();
+          const email = `buyer-${randomUUID()}@example.com`;
+          await buyer.getByLabel('Email address').fill(email);
+          await buyer.getByRole('button', { name: 'Send code' }).click();
+          const codeField = buyer.getByLabel('Email code');
+          await codeField.waitFor();
+          const mail = await inboxCode(email);
+          await codeField.fill(mail === '000000' ? '111111' : '000000');
+          await buyer.getByRole('button', { name: 'Verify email' }).click();
+          await buyer.getByText('Invalid or expired code. Try again.').waitFor();
+          await buyer.reload();
+          await codeField.fill(mail);
+          const verified = buyer.waitForResponse(response =>
+            response.url() === new URL('/auth/v1/verify', database).href && response.ok());
+          await buyer.getByRole('button', { name: 'Verify email' }).click();
+          const verifiedUser = (await (await verified).json()).user;
+          assert.equal(verifiedUser.email, email);
+          customerId = verifiedUser.id;
+          await buyer.getByText('Signed in', { exact: true }).waitFor();
+          await buyer.reload();
+          await buyer.getByText('Signed in', { exact: true }).waitFor();
+          await buyer.getByText('2099-06-15 · 2 adults · 1 child', { exact: true }).waitFor();
+        }
         await buyer.close();
       }
     }
   } finally {
     await storefront.close();
+    if (customerId) checked(await service.auth.admin.deleteUser(customerId));
   }
 }
 
@@ -214,4 +240,22 @@ function totp(secret) {
   const digest = createHmac('sha1', key).update(counter).digest();
   const offset = digest[digest.length - 1] & 15;
   return String((digest.readUInt32BE(offset) & 0x7fffffff) % 1000000).padStart(6, '0');
+}
+
+
+async function inboxCode(email) {
+  const inbox = new URL('/api/v1/search', process.env.SIAM_MAILPIT_URL ?? 'http://127.0.0.1:54324');
+  assert.equal(inbox.hostname, '127.0.0.1');
+  inbox.searchParams.set('query', 'to:' + email);
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const { messages } = await (await fetch(inbox)).json();
+    if (messages?.length) {
+      const message = await (await fetch(new URL('/api/v1/message/' + messages[0].ID, inbox))).json();
+      const match = message.Text.match(/\b(\d{6,10})\b/);
+      assert.ok(match, 'The delivered email must display its OTP');
+      return match[1];
+    }
+    await new Promise(resolve => setTimeout(resolve, 500));
+  }
+  throw new Error('The OTP email did not arrive.');
 }

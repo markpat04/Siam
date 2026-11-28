@@ -1,0 +1,18 @@
+---
+const { locale } = Astro.props;
+const th = locale === 'th';
+---
+<section class="booking-auth" hidden>
+  <h3>{th ? 'การจองของคุณ' : 'Your booking selection'}</h3>
+  <p data-selection></p>
+  <form data-email hidden>
+    <label>{th ? 'อีเมล' : 'Email address'} <input name="email" type="email" required autocomplete="email" /></label>
+    <button>{th ? 'ส่งรหัส' : 'Send code'}</button>
+  </form>
+  <form data-code hidden>
+    <label>{th ? 'รหัสจากอีเมล' : 'Email code'} <input name="code" inputmode="numeric" pattern="[0-9]{6,10}" required autocomplete="one-time-code" /></label>
+    <button>{th ? 'ยืนยันอีเมล' : 'Verify email'}</button>
+    <button type="button" data-change>{th ? 'เปลี่ยนอีเมลหรือส่งรหัสอีกครั้ง' : 'Change email or request another code'}</button>
+  </form>
+  <p data-auth-status role="status"></p>
+</section>
