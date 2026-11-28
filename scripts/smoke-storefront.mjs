@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { destinations, destinationPath } from '../src/lib/destinations.mjs';
 import { releasedTours, tourPath } from '../src/lib/tours.mjs';
 
 const { SIAM_TOURS_FILE, SIAM_RELEASE_ID, SIAM_SITE_URL, SIAM_ARTIFACT_DIR = 'dist' } = process.env;
@@ -51,6 +52,14 @@ if (expected.length) {
 for (const locale of ['th', 'en']) {
   const catalogue = await read(`/${locale}/`);
   assert.match(catalogue, new RegExp(`<html lang="${locale}"`));
+  for (const group of destinations(expected)) {
+    const path = destinationPath(locale, group.key);
+    assert.ok(catalogue.includes(path));
+    const destination = await read(path);
+    assert.ok(destination.includes(`rel="canonical" href="${new URL(path, site).href}"`));
+    assert.ok(sitemap.includes(`<loc>${new URL(path, site).href}</loc>`));
+    for (const tour of group.tours) assert.ok(destination.includes(tourPath(locale, tour.slug)));
+  }
   for (const { slug, published } of expected) {
     const path = tourPath(locale, slug);
     const detail = await read(path);
