@@ -1,0 +1,4 @@
+/release.json
+  Cache-Control: no-store
+/admin/*
+  X-Robots-Tag: noindex

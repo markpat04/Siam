@@ -1,1 +1,8 @@
 /prototypes/.taste-skill/chrome-shot/
+
+/node_modules/
+/dist/
+/.astro/
+/.wrangler/
+/.dev.vars*
+/coverage/

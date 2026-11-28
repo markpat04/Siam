@@ -1,0 +1,144 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createHmac, randomUUID } from 'node:crypto';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createClient } from '@supabase/supabase-js';
+import { chromium } from 'playwright';
+
+const { SIAM_SUPABASE_URL, SIAM_SUPABASE_PUBLISHABLE_KEY, SIAM_SUPABASE_SECRET_KEY } = process.env;
+const site = process.env.SIAM_SITE_URL ?? 'http://127.0.0.1:8787';
+for (const url of [SIAM_SUPABASE_URL, site]) {
+  assert.equal(new URL(url).hostname, '127.0.0.1', 'The Admin smoke test only runs against local services.');
+}
+const options = { auth: { persistSession: false, autoRefreshToken: false } };
+const service = createClient(SIAM_SUPABASE_URL, SIAM_SUPABASE_SECRET_KEY, options);
+const staff = createClient(SIAM_SUPABASE_URL, SIAM_SUPABASE_PUBLISHABLE_KEY, options);
+const slug = `admin-smoke-${randomUUID()}`;
+const login = { email: `${slug}@example.com`, password: randomUUID() };
+const directory = await mkdtemp(join(tmpdir(), 'siam-tour-'));
+const snapshot = join(directory, 'tours.json');
+const browser = await chromium.launch(process.env.SIAM_BROWSER_CHANNEL ? {
+  channel: process.env.SIAM_BROWSER_CHANNEL,
+} : {});
+const page = await browser.newPage();
+page.setDefaultTimeout(10000);
+const { user } = checked(await service.auth.admin.createUser({
+  ...login, email_confirm: true, app_metadata: { siam_role: 'staff' },
+}));
+
+try {
+  checked(await staff.auth.signInWithPassword(login));
+  assert.equal(checked(await staff.rpc('can_manage_tours')), false);
+  assert.equal((await staff.from('tours').insert({ slug })).error?.code, '42501');
+
+  const factor = checked(await staff.auth.mfa.enroll({ factorType: 'totp' }));
+  checked(await staff.auth.mfa.challengeAndVerify({ factorId: factor.id, code: totp(factor.totp.secret) }));
+  assert.equal(checked(await staff.rpc('can_manage_tours')), true);
+  await staff.auth.signOut();
+
+  await page.goto(new URL('/admin/', site).href);
+  await page.getByLabel('Email').fill(login.email);
+  await page.getByLabel('Password').fill(login.password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByLabel('Six-digit authenticator code').fill(totp(factor.totp.secret));
+  await page.getByRole('button', { name: 'Verify code' }).click();
+  await page.getByRole('heading', { name: 'Edit draft' }).waitFor();
+
+  await page.locator('#slug').fill(slug);
+  await page.locator('#th-title').fill('เที่ยวอ่าวพังงา');
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await status('Draft saved.');
+  assert.equal((await exportSnapshot()).some(tour => tour.slug === slug), false);
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await status(/Complete both languages/);
+
+  const details = {
+    th: {
+      title: 'เที่ยวอ่าวพังงา', destination: 'อ่าวพังงา', description: 'ทัวร์อ่าวพังงาหนึ่งวัน',
+      itinerary: 'ล่องเรือตอนเช้า', pickup: 'โรงแรม', inclusions: 'อาหารกลางวัน',
+      cancellation: 'ยกเลิกล่วงหน้า 24 ชั่วโมง', seoTitle: 'ทัวร์พังงา', seoDescription: 'เที่ยวอ่าวพังงากับ Siam',
+    },
+    en: {
+      title: 'Phang Nga Bay tour', destination: 'Phang Nga', description: 'A day on the bay',
+      itinerary: 'Morning cruise', pickup: 'Hotel', inclusions: 'Lunch',
+      cancellation: 'Cancel 24 hours in advance', seoTitle: 'Visit Phang Nga', seoDescription: 'Sail the bay with Siam',
+    },
+  };
+  for (const [locale, fields] of Object.entries(details)) {
+    for (const [field, value] of Object.entries(fields)) await page.locator(`#${locale}-${field}`).fill(value);
+  }
+  await page.getByRole('button', { name: 'Add image' }).click();
+  await page.getByLabel('Image URL').fill('https://example.com/siam-tour.webp');
+  await page.getByLabel('Thai image description').fill('เรือในอ่าวพังงา');
+  await page.getByLabel('English image description').fill('Boat in Phang Nga Bay');
+  await page.getByRole('button', { name: 'Preview draft' }).click();
+  await page.getByRole('heading', { name: details.th.title }).waitFor();
+  await page.getByRole('heading', { name: details.en.title }).waitFor();
+  await page.getByRole('img', { name: 'Boat in Phang Nga Bay' }).waitFor();
+
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await status(/Changes saved. Deployment could not be queued/);
+  const published = (await exportSnapshot()).find(tour => tour.slug === slug);
+  assert.deepEqual(published.published.en, details.en);
+  assert.equal(published.published.th.title, details.th.title);
+  buildAndCheck();
+  for (const locale of ['th', 'en']) {
+    const detail = await page.request.get(new URL(`/${locale}/tours/${slug}/`, site).href);
+    assert.equal(detail.status(), 200);
+    assert.ok((await detail.text()).includes(details[locale].title));
+  }
+
+  await page.getByRole('button', { name: 'Hide tour' }).click();
+  await status(/Changes saved. Deployment could not be queued/);
+  assert.equal((await exportSnapshot()).some(tour => tour.slug === slug), false);
+  buildAndCheck();
+  for (const locale of ['th', 'en']) {
+    const detail = await page.request.get(new URL(`/${locale}/tours/${slug}/`, site).href);
+    assert.equal(detail.status(), 404);
+  }
+  console.info('Verified local Admin MFA, draft, validation, bilingual preview, published storefront and hide.');
+} finally {
+  await browser.close();
+  await service.auth.admin.deleteUser(user.id);
+  await service.from('tours').delete().eq('slug', slug);
+  await rm(directory, { recursive: true, force: true });
+}
+
+function checked(result) {
+  if (result.error) throw new Error(result.error.message);
+  return result.data;
+}
+
+async function status(message) {
+  await page.locator('#status').filter({ hasText: message }).waitFor();
+}
+
+function run(args) {
+  execFileSync(process.execPath, args, {
+    env: { ...process.env, SIAM_TOURS_FILE: snapshot, SIAM_SITE_URL: site },
+    stdio: 'inherit',
+  });
+}
+
+async function exportSnapshot() {
+  run(['scripts/export-tours.mjs']);
+  return JSON.parse(await readFile(snapshot, 'utf8'));
+}
+
+function buildAndCheck() {
+  run(['node_modules/astro/bin/astro.mjs', 'build']);
+  run(['scripts/smoke-storefront.mjs']);
+}
+
+function totp(secret) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const bits = [...secret].map(character => alphabet.indexOf(character).toString(2).padStart(5, '0')).join('');
+  const key = Buffer.from(bits.match(/.{8}/g).map(chunk => Number.parseInt(chunk, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  const digest = createHmac('sha1', key).update(counter).digest();
+  const offset = digest[digest.length - 1] & 15;
+  return String((digest.readUInt32BE(offset) & 0x7fffffff) % 1000000).padStart(6, '0');
+}

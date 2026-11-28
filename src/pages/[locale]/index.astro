@@ -1,0 +1,63 @@
+---
+import Storefront from '../../layouts/Storefront.astro';
+import { publishedTours } from '../../lib/publication.mjs';
+import { localeSchema, tourPath } from '../../lib/tours.mjs';
+import baySmall from '../../../prototypes/assets/img/photo-f111793521-500.webp?url';
+import bayLarge from '../../../prototypes/assets/img/photo-f111793521-1280.webp?url';
+
+export function getStaticPaths() {
+  return localeSchema.options.map(locale => ({ params: { locale } }));
+}
+const locale = localeSchema.parse(Astro.params.locale);
+const copy = {
+  th: {
+    title: 'ทัวร์ต่างประเทศและในไทย',
+    description: 'เลือกปลายทางและดูรายละเอียดทัวร์กับ Siam',
+    tours: 'ปลายทางและทัวร์',
+    empty: 'ยังไม่มีทัวร์ที่เผยแพร่',
+    heroAlt: 'เรือในอ่าวพังงา',
+  },
+  en: {
+    title: 'Tours in Thailand and abroad',
+    description: 'Explore destinations and find your next tour with Siam.',
+    tours: 'Destinations and tours',
+    empty: 'No tours are available yet.',
+    heroAlt: 'Boat in Phang Nga Bay',
+  },
+}[locale];
+---
+<Storefront locale={locale} title={`${copy.title} | Siam`} description={copy.description} paths={{ th: '/th/', en: '/en/' }}>
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy hero-text">
+        <h1>{copy.title}</h1>
+        <p>{copy.description}</p>
+        <a class="button" href="#tours">{copy.tours}</a>
+      </div>
+      <figure class="hero-photo">
+        <img src={baySmall} srcset={`${baySmall} 500w, ${bayLarge} 1280w`}
+          sizes="(max-width: 800px) 95vw, 55vw" width="900" height="600" alt={copy.heroAlt} fetchpriority="high" />
+        {publishedTours[0] && <a class="featured-trip" href={tourPath(locale, publishedTours[0].slug)}>
+          {publishedTours[0].published[locale].title} <span aria-hidden="true">↗</span>
+        </a>}
+      </figure>
+    </div>
+  </section>
+  <section id="tours" class="section">
+    <div class="wrap">
+      <h2>{copy.tours}</h2>
+      {publishedTours.length === 0 && <p>{copy.empty}</p>}
+      <div class="tours">
+        {publishedTours.map(({ slug, published }) => (
+          <article class="tour">
+            <a class="tour-link" href={tourPath(locale, slug)}>
+              <figure><img src={published.photos[0].url} alt={published.photos[0].alt[locale]} width="900" height="600" loading="lazy" /></figure>
+              <h3>{published[locale].title} <span aria-hidden="true">↗</span></h3>
+            </a>
+            <p>{published[locale].destination}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+</Storefront>
