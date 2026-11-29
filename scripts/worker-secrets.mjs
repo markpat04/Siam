@@ -15,6 +15,9 @@ for (const name of [
   "SIAM_SUPABASE_SECRET_KEY",
   "STRIPE_SECRET_KEY",
   "STRIPE_WEBHOOK_SECRET",
+  "SIAM_EMAIL_PROVIDER",
+  "SIAM_EMAIL_FROM",
+  "SIAM_EMAIL_API_KEY",
 ]) {
   if (process.env[name]) pairs.push([name, process.env[name]]);
 }

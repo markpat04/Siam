@@ -67,6 +67,9 @@ jobs:
           SIAM_SUPABASE_SECRET_KEY: ${{ secrets.SIAM_SUPABASE_SECRET_KEY }}
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          SIAM_EMAIL_PROVIDER: ${{ vars.SIAM_EMAIL_PROVIDER }}
+          SIAM_EMAIL_FROM: ${{ vars.SIAM_EMAIL_FROM }}
+          SIAM_EMAIL_API_KEY: ${{ secrets.SIAM_EMAIL_API_KEY }}
         run: |
           echo "SIAM_TOURS_FILE=$RUNNER_TEMP/siam-tours.json" >> "$GITHUB_ENV"
           test -n "$SIAM_SITE_URL"
