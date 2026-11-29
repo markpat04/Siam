@@ -164,7 +164,10 @@ async function checkRoutes(status) {
         }
         const response = await storefront.goto(url.href);
         assert.equal(response.status(), status);
-        if (status === 200) await storefront.screenshot({ path: join(evidence, `storefront-${locale}.png`), fullPage: true });
+        if (status === 200) {
+          if (locale === 'en') await checkHostedCustomer(storefront);
+          await storefront.screenshot({ path: join(evidence, `storefront-${locale}.png`), fullPage: true });
+        }
       }
     } finally {
       await storefront.close();
@@ -217,6 +220,49 @@ async function checkRoutes(status) {
     }
   } finally {
     await storefront.close();
+    if (customerId) checked(await service.auth.admin.deleteUser(customerId));
+  }
+}
+
+// Generated codes exercise hosted verification without sending mail. SMTP delivery
+// and the configured email templates still require a separate delivery check.
+async function checkHostedCustomer(buyer) {
+  const email = `buyer-${randomUUID()}@example.com`;
+  let customerId;
+  let code;
+  const endpoint = new URL('/auth/v1/otp', database).href;
+  await buyer.route(endpoint, async route => {
+    assert.equal(route.request().postDataJSON().email, email);
+    const generated = checked(await service.auth.admin.generateLink({ type: 'magiclink', email }));
+    customerId = generated.user.id;
+    code = generated.properties.email_otp;
+    await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+  });
+  try {
+    await buyer.locator('[name="adults"]').fill('2');
+    await buyer.locator('[name="children"]').fill('1');
+    await buyer.getByRole('button', { name: 'Check price' }).click();
+    await buyer.getByText(/3,751\.25/).waitFor();
+    await buyer.getByRole('button', { name: 'Select departure' }).click();
+    await buyer.getByLabel('Email address').fill(email);
+    await buyer.getByRole('button', { name: 'Send code' }).click();
+    const codeField = buyer.getByLabel('Email code');
+    await codeField.waitFor();
+    await codeField.evaluate(input => { input.style.webkitTextSecurity = 'disc'; });
+    await codeField.fill(code === '000000' ? '111111' : '000000');
+    await buyer.getByRole('button', { name: 'Verify email' }).click();
+    await buyer.getByText('Invalid or expired code. Try again.').waitFor();
+    await buyer.reload();
+    await codeField.evaluate(input => { input.style.webkitTextSecurity = 'disc'; });
+    await codeField.fill(code);
+    await buyer.getByRole('button', { name: 'Verify email' }).click();
+    await buyer.getByText('Signed in', { exact: true }).waitFor();
+    await buyer.reload();
+    await buyer.getByText('Signed in', { exact: true }).waitFor();
+    await buyer.getByText('2099-06-15 · 2 adults · 1 child', { exact: true }).waitFor();
+    console.info('Verified hosted customer OTP verification and selection resume using a generated code; email delivery was bypassed.');
+  } finally {
+    await buyer.unroute(endpoint);
     if (customerId) checked(await service.auth.admin.deleteUser(customerId));
   }
 }
