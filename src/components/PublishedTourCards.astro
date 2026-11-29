@@ -1,6 +1,7 @@
 ---
 import { publishedTours } from '../lib/publication.mjs';
 import { tourImageSet } from '../lib/tours.mjs';
+import { destinations, destinationPath } from '../lib/destinations.mjs';
 ---
 <section id="published-tours" aria-label="ทัวร์ที่เปิดให้บริการ" style="margin-bottom: 24px">
   <h2 class="h" style="font-size: 22px; margin: 0 0 12px">ทัวร์ที่เปิดให้บริการ</h2>
@@ -21,4 +22,7 @@ import { tourImageSet } from '../lib/tours.mjs';
       </a>
     ))}
   </div>
+  {publishedTours.length > 0 && <nav aria-label="เลือกทัวร์ตามปลายทาง" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px">
+    {destinations(publishedTours).map(group => <a href={destinationPath('th', group.key)} style="color:#d9480f;font-weight:700">{group.names.th}</a>)}
+  </nav>}
 </section>

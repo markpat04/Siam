@@ -56,12 +56,12 @@ if (expected.length) {
   for (const { slug } of expected) {
     assert.ok(catalogue.includes(`/tour/${slug}/`));
     const detail = await read(`/tour/${slug}/`);
-    assert.ok(detail.includes('ชำระเงินผ่าน Stripe'));
+    assert.ok(detail.includes('รอบเดินทางและราคา'));
     assert.ok(detail.includes('rel="canonical"'));
   }
 }
 for (const locale of ['th', 'en']) {
-  const catalogue = await read(`/${locale}/`);
+  const catalogue = await read(locale === 'th' ? '/tours.html' : '/en/tours/');
   assert.match(catalogue, new RegExp(`<html lang="${locale}"`));
   for (const group of destinations(expected)) {
     const path = destinationPath(locale, group.key);
