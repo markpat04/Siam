@@ -1,0 +1,32 @@
+---
+---
+<!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width"/><meta name="robots" content="noindex"/><title>Messenger proposal · Siam</title></head><body><main>
+<h1>Your proposal / ข้อเสนอของคุณ</h1><p id="status" role="status"></p>
+<form id="email"><label>Recipient email / อีเมลผู้รับ<input name="email" type="email" required /></label><button>Send code / ส่งรหัส</button></form>
+<form id="code" hidden><label>Email code / รหัสอีเมล<input name="code" required inputmode="numeric" /></label><button>Verify / ยืนยัน</button></form>
+<pre id="details"></pre><button id="pay" hidden>Pay securely / ชำระเงิน</button></main></body></html>
+<script>
+import { customerClient } from '../lib/customer.mjs';
+const status=document.getElementById('status')!;
+const email=document.getElementById('email') as HTMLFormElement;
+const code=document.getElementById('code') as HTMLFormElement;
+const pay=document.getElementById('pay') as HTMLButtonElement;
+let recipient='';
+const id=new URL(location.href).searchParams.get('proposal')||'';
+async function request(checkout=false){
+ const client=await customerClient(); const {data}=await client.auth.getSession();
+ const r=await fetch('/api/proposals/'+encodeURIComponent(id)+(checkout?'/checkout':''),{method:checkout?'POST':'GET',headers:{Authorization:'Bearer '+data.session?.access_token}});
+ if(!r.ok)throw new Error('Proposal unavailable: check recipient email and expiry. / ตรวจสอบอีเมลผู้รับและวันหมดอายุ');
+ return r.json();
+}
+async function show(){try{const p=await request(); document.documentElement.lang=p.locale;
+ document.getElementById('details')!.textContent=[p.travel_date,`${p.adults} adults / ผู้ใหญ่ · ${p.children} children / เด็ก`,new Intl.NumberFormat(p.locale,{style:'currency',currency:'THB'}).format(p.amount_satang/100),p.terms,`${p.locale==='th'?'หมดอายุ':'Expires'}: ${new Date(p.expires_at).toLocaleString(p.locale)}`].join('\n');
+ email.hidden=true;code.hidden=true;pay.hidden=Date.parse(p.expires_at)<=Date.now();
+ }catch(e){status.textContent=String(e);}}
+email.addEventListener('submit',async e=>{e.preventDefault();try{recipient=String(new FormData(email).get('email'));const c=await customerClient();const {error}=await c.auth.signInWithOtp({email:recipient});if(error)throw error;code.hidden=false;status.textContent='Check your email / ตรวจสอบอีเมล';}catch(e){status.textContent=String(e);}});
+code.addEventListener('submit',async e=>{e.preventDefault();try{const c=await customerClient();const {error}=await c.auth.verifyOtp({email:recipient,token:String(new FormData(code).get('code')),type:'email'});if(error)throw error;await show();}catch(e){status.textContent=String(e);}});
+pay.addEventListener('click',async()=>{pay.disabled=true;try{const b=await request(true);location.href=b.url||'/booking-result?booking='+b.booking_id;}catch(e){status.textContent=String(e);pay.disabled=false;}});
+async function resume(){const c=await customerClient();const {data}=await c.auth.getSession();if(data.session)await show();}
+void resume();
+</script>
+

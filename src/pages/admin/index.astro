@@ -30,7 +30,18 @@ const short = ['title', 'destination', 'seoTitle'];
       </form>
       <button id="signout" type="button" hidden>Sign out</button>
       <section id="workspace" hidden>
-        <h2>Unresolved payment alerts</h2><button id="refresh-alerts" type="button">Refresh alerts</button><ul id="payment-alerts"></ul><h2>Tours</h2>
+        <form id="proposal-form"><h2>Issue Messenger proposal / ออกข้อเสนอ</h2>
+<label>Recipient email<input name="email" type="email" required /></label>
+<label>Tour ID<input name="tour" required /></label><label>Departure ID (empty for private tour)<input name="departure" /></label>
+<label>Travel date<input name="date" type="date" required /></label>
+<label>Adults<input name="adults" type="number" min="0" value="1" required /></label><label>Children<input name="children" type="number" min="0" value="0" required /></label>
+<label>Total in satang (THB × 100)<input name="amount" type="number" min="1" required /></label>
+<label>Agreed terms<textarea name="terms" required></textarea></label>
+<label>Expires at<input name="expiry" type="datetime-local" required /></label>
+<label>Language<select name="locale"><option value="en">English</option><option value="th">ไทย</option></select></label>
+<label><input name="ready" type="checkbox" />I confirm private tour readiness / ยืนยันความพร้อมทัวร์ส่วนตัว</label>
+<button>Issue immutable proposal</button><p id="proposal-link" role="status"></p></form>
+<h2>Unresolved payment alerts</h2><button id="refresh-alerts" type="button">Refresh alerts</button><ul id="payment-alerts"></ul><h2>Tours</h2>
         <label for="tour-select">Open a draft</label>
         <select id="tour-select"><option value="">New tour</option></select>
         <form id="editor" aria-labelledby="editor-title">

@@ -1,9 +1,12 @@
+import { proposalRoute } from './proposals.mjs';
 import { checkoutRoute, reconcileCheckouts } from './checkout.mjs';
 const noStore = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
 
 export default {
   async scheduled(_event, env, ctx) { ctx.waitUntil(reconcileCheckouts(env)); },
   async fetch(request, env, ctx) {
+    const proposal = await proposalRoute(request, env);
+    if (proposal) return proposal;
     const checkout = await checkoutRoute(request, env, ctx);
     if (checkout) return checkout;
     const { pathname } = new URL(request.url);

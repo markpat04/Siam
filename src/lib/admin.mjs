@@ -280,3 +280,13 @@ async function refreshPaymentAlerts() {
  if(!alerts.length)text(list,'li','No unresolved payment alerts.');
 }
 element('refresh-alerts').addEventListener('click',()=>void run(refreshPaymentAlerts));
+
+onSubmit(element('proposal-form'), async data => {
+ const offer=checked(await client.rpc('issue_proposal',{
+ p_email:data.get('email'),p_tour:data.get('tour'),p_departure:data.get('departure')||null,
+ p_date:data.get('date'),p_adults:Number(data.get('adults')),p_children:Number(data.get('children')),
+ p_amount:Number(data.get('amount')),p_terms:data.get('terms'),p_expiry:new Date(String(data.get('expiry'))).toISOString(),
+ p_locale:data.get('locale'),p_ready:data.get('ready')==='on'
+ }));
+ element('proposal-link').textContent=location.origin+'/proposal?proposal='+offer.id;
+});
