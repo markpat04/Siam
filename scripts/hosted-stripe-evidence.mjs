@@ -15,16 +15,23 @@ await mkdir(directory, { recursive: true });
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 const service = createClient(env.SIAM_SUPABASE_URL, env.SIAM_SUPABASE_SECRET_KEY, opts);
 const customer = createClient(env.SIAM_SUPABASE_URL, env.SIAM_SUPABASE_PUBLISHABLE_KEY, opts);
+const staff = createClient(env.SIAM_SUPABASE_URL, env.SIAM_SUPABASE_PUBLISHABLE_KEY, opts);
 const checked = result => { if (result.error) throw new Error(result.error.message); return result.data; };
 const report = { startedAt: new Date().toISOString(), checks: [] };
 const email = `stripe-evidence-${randomUUID()}@example.com`;
-let user, departure, browser;
+let user, staffUser, departure, browser;
 const sessions = [];
 try {
   const account = await stripe('/account');
   assert.match(account.id, /^acct_/);
   assert.equal(account.id, env.SIAM_STRIPE_ACCOUNT_ID || 'acct_1UfS93BfmWoNCZg6', 'Unexpected Siam sandbox account');
   report.stripeAccountId = account.id;
+  const staffLogin = { email: `stripe-staff-${randomUUID()}@example.com`, password: randomUUID() };
+  staffUser = checked(await service.auth.admin.createUser({ ...staffLogin, email_confirm: true, app_metadata: { siam_role: 'staff' } })).user;
+  checked(await staff.auth.signInWithPassword(staffLogin));
+  const factor = checked(await staff.auth.mfa.enroll({ factorType: 'totp' }));
+  checked(await staff.auth.mfa.challengeAndVerify({ factorId: factor.id, code: totp(factor.totp.secret) }));
+  assert.equal(checked(await staff.rpc('can_manage_tours')), true);
   // Admin generates a one-use OTP without sending mail to an external recipient.
   const generated = checked(await service.auth.admin.generateLink({ type: 'magiclink', email }));
   user = generated.user;
@@ -34,7 +41,7 @@ try {
   assert.ok(tour, 'A published staging tour is required');
   // Reuse published content; isolate inventory on an otherwise unused far-future date.
   const travelDate = `2098-${String(1 + Math.floor(Math.random() * 12)).padStart(2, '0')}-${String(1 + Math.floor(Math.random() * 28)).padStart(2, '0')}`;
-  departure = checked(await service.from('departures').insert({ tour_id: tour.id, travel_date: travelDate, capacity: 3, adult_satang: 10000, child_satang: 5000, is_open: true }).select().single());
+  departure = checked(await staff.from('departures').insert({ tour_id: tour.id, travel_date: travelDate, capacity: 3, adult_satang: 10000, child_satang: 5000, is_open: true }).select().single());
   const selection = { departure: departure.id, adults: 1, children: 1, locale: 'en', request_key: randomUUID() };
   const checkout = await api('/api/checkout', selection);
   const retry = await api('/api/checkout', selection);
@@ -117,8 +124,9 @@ try {
     const current = await stripe(`/checkout/sessions/${id}`).catch(() => null);
     if (current?.status === 'open') await stripe(`/checkout/sessions/${id}/expire`, 'POST');
   }
-  if (departure) checked(await service.from('departures').update({ is_open: false }).eq('id', departure.id));
+  if (departure) checked(await staff.from('departures').update({ is_open: false }).eq('id', departure.id));
   if (user) checked(await service.auth.admin.deleteUser(user.id));
+  if (staffUser) checked(await service.auth.admin.deleteUser(staffUser.id));
   await browser?.close();
   report.finishedAt = new Date().toISOString();
   await writeFile(join(directory, 'report.json'), JSON.stringify(report, null, 2));
@@ -141,4 +149,14 @@ async function until(read) {
   const deadline = Date.now() + 180000;
   while (Date.now() < deadline) { const value = await read(); if (value) return value; await new Promise(resolve => setTimeout(resolve, 2000)); }
   throw new Error('Timed out waiting for durable hosted payment/webhook state');
+}
+function totp(secret) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const bits = [...secret].map(character => alphabet.indexOf(character).toString(2).padStart(5, '0')).join('');
+  const key = Buffer.from(bits.match(/.{8}/g).map(chunk => Number.parseInt(chunk, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  const digest = createHmac('sha1', key).update(counter).digest();
+  const offset = digest[digest.length - 1] & 15;
+  return String((digest.readUInt32BE(offset) & 0x7fffffff) % 1000000).padStart(6, '0');
 }
