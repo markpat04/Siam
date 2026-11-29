@@ -87,7 +87,8 @@ try {
   }, { origin: new URL(env.SIAM_SITE_URL).origin, session });
   page.setDefaultTimeout(30000);
   await page.goto(checkout.url);
-  await page.getByLabel('Email', { exact: true }).fill(email);
+  await page.screenshot({ path: join(directory, 'stripe-checkout-initial.png'), fullPage: true });
+  await page.getByRole('textbox', { name: /email/i }).fill(email);
   await page.getByLabel(/Card number/i).fill('4242424242424242');
   await page.getByLabel(/Expiration|Expiry/i).fill('1230');
   await page.getByLabel(/Security code|CVC/i).fill('123');
