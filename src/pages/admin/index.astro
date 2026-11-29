@@ -30,6 +30,7 @@ const short = ['title', 'destination', 'seoTitle'];
       </form>
       <button id="signout" type="button" hidden>Sign out</button>
       <section id="workspace" hidden>
+        <h2>Find booking</h2><search><form id="booking-search" aria-label="Find booking"><label for="booking-reference">Booking reference</label><input id="booking-reference" name="reference" required pattern="[a-fA-F0-9-]{36}"/><button>Search bookings</button></form></search><div id="booking-result"></div>
         <form id="proposal-form"><h2>Issue Messenger proposal / ออกข้อเสนอ</h2>
 <label>Recipient email<input name="email" type="email" required /></label>
 <label>Tour ID<input name="tour" required /></label><label>Departure ID (empty for private tour)<input name="departure" /></label>

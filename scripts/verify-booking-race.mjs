@@ -31,6 +31,7 @@ try {
     "20261128093704_tour_publication.sql",
     "20261128093705_departures.sql",
     "20261128093706_bookings.sql",
+    "20261129000002_booking_delivery.sql",
   ])
     await sql(
       await readFile(
@@ -85,6 +86,16 @@ try {
   assert.equal(await sql("select state from public.bookings"), "confirmed");
   assert.equal(await sql("select committed_seats from public.departures"), "1");
   assert.equal(await sql("select count(*) from public.booking_outbox"), "1");
+  const claims=await Promise.all([1,2,3].map(()=>sql("select id||':'||claim_token from public.claim_booking_confirmations()")));
+  assert.equal(claims.filter(Boolean).length,1,'one worker claims confirmation');
+  const [job,claim]=claims.find(Boolean).split(':');
+  await sql(`select public.finish_booking_confirmation('${job}','00000000-0000-4000-8000-000000000099',true,null)`);
+  assert.equal(await sql("select count(*) from public.booking_outbox where delivered_at is null"),'1','stale acknowledgement ignored');
+  await sql(`select public.finish_booking_confirmation('${job}','${claim}',true,null)`);
+  assert.equal(await sql("select count(*) from public.booking_outbox where delivered_at is not null"),'1');
+  await sql(`select public.resend_booking_confirmation('${id}')`);
+  assert.equal(await sql("select count(*) from public.claim_booking_confirmations()"),'1','staff resend can be claimed');
+  console.log('PASS: real PostgreSQL exclusive outbox claim, fencing acknowledgement, explicit resend');
   console.log(
     "PASS: real PostgreSQL last-seat race, expiry/payment race, concurrent duplicate fulfillment",
   );

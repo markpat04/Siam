@@ -147,6 +147,21 @@ try {
     ).rows[0].committed_seats,
     1,
   );
+  await db.exec("reset role");
+  await db.exec(await readFile(new URL("20261129000002_booking_delivery.sql", migrations), "utf8"));
+  await db.exec("set role service_role");
+  const job=(await db.query("select * from public.claim_booking_confirmations()")).rows[0];
+  assert.equal(job.booking_id,b2.id);
+  assert.equal((await db.query("select * from public.claim_booking_confirmations()")).rows.length,0);
+  await db.query("select public.finish_booking_confirmation($1,$2,true,null)",[job.id,'00000000-0000-4000-8000-000000000099']);
+  assert.equal((await db.query("select public.resend_booking_confirmation($1) queued",[b2.id])).rows[0].queued,true);
+  assert.equal((await db.query("select * from public.claim_booking_confirmations()")).rows.length,0);
+  await db.query("select public.finish_booking_confirmation($1,$2,true,null)",[job.id,job.claim_token]);
+  assert.equal((await db.query("select public.resend_booking_confirmation($1) queued",[b2.id])).rows[0].queued,true);
+  const resent=(await db.query("select * from public.claim_booking_confirmations()")).rows[0];
+  assert.notEqual(resent.id,job.id);
+  await db.query("select public.finish_booking_confirmation($1,$2,false,'delivery_failed')",[resent.id,resent.claim_token]);
+  assert.equal((await db.query("select * from public.claim_booking_confirmations()")).rows.length,0);
   await db.exec("reset role; set role anon");
   await assert.rejects(
     db.query("select * from public.hold_booking($1,$2,$3,1,0)", [

@@ -55,7 +55,7 @@ try {
     tourImage = new URL(hero, site).href;
   }
   await page.goto(new URL('/admin/', site).href);
-  await page.getByLabel('Email').fill(login.email);
+  await page.locator('#signin').getByLabel('Email', { exact: true }).fill(login.email);
   await page.getByLabel('Password').fill(login.password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   const otp = page.getByLabel('Six-digit authenticator code');
@@ -105,7 +105,7 @@ try {
   const published = (await exportSnapshot()).find(tour => tour.slug === slug);
   assert.deepEqual(published.published.en, details.en);
   assert.equal(published.published.th.title, details.th.title);
-  await page.getByLabel('Travel date').fill('2099-06-15');
+  await page.locator('#departure-editor').getByLabel('Travel date', { exact: true }).fill('2099-06-15');
   await page.getByLabel('Seat capacity').fill('6');
   await page.getByLabel('Adult price (THB)').fill('1500.50');
   await page.getByLabel('Child price (THB)').fill('750.25');
