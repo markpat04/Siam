@@ -100,7 +100,19 @@ try {
   if (postal) await postal.fill('10110');
   await page.screenshot({ path: join(directory, 'stripe-checkout.png'), fullPage: true });
   await (await checkoutField(page, frame => frame.getByRole('button', { name: 'Pay', exact: true }))).click();
-  await page.waitForURL(url => url.origin === new URL(env.SIAM_SITE_URL).origin, { timeout: 90000 });
+  await page.screenshot({ path: join(directory, 'stripe-after-pay.png'), fullPage: true });
+  try {
+    await page.waitForURL(url => url.origin === new URL(env.SIAM_SITE_URL).origin, { timeout: 90000 });
+  } catch (error) {
+    await page.screenshot({ path: join(directory, 'stripe-redirect-timeout.png'), fullPage: true });
+    report.checkoutFailure = {
+      page: `${new URL(page.url()).origin}${new URL(page.url()).pathname.replace(/cs_test_[^/]+/, '[checkout-session]')}`,
+      messages: (await Promise.all(page.frames().map(async frame =>
+        frame.locator('[role="alert"], [aria-live="assertive"], .p-FieldError').allTextContents().catch(() => [])
+      ))).flat().map(message => message.trim()).filter(Boolean).slice(0, 10).map(message => message.slice(0, 300)),
+    };
+    throw new Error(`Stripe Checkout did not return to Siam; inspect stripe-redirect-timeout.png and report.json`, { cause: error });
+  }
   await page.screenshot({ path: join(directory, 'booking-return.png'), fullPage: true });
   booking = await until(async () => { const b = await row('bookings', checkout.booking_id); return b.state === 'confirmed' && b; });
   await page.getByRole('button', { name: /Check again/ }).click();
