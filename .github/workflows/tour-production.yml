@@ -87,6 +87,7 @@ jobs:
           SIAM_SUPABASE_DB_URL: ${{ secrets.SIAM_SUPABASE_DB_URL }}
         run: |
           test -n "$SIAM_SUPABASE_DB_URL"
+          [[ "$SIAM_SUPABASE_DB_URL" != *ovqejzknhfffnytkxkcx* ]]
           supabase db push --remote="$SIAM_SUPABASE_DB_URL" --include-all --yes
       - name: Export published tour snapshot
         env:
