@@ -23,7 +23,7 @@ const absolute = (path: string) => new URL(path, siteUrl).href;
     <a class="skip" href="#main">{locale === 'th' ? 'ข้ามไปเนื้อหา' : 'Skip to content'}</a>
     <header class="site-header"><div class="wrap nav">
       <a class="logo" href={locale === 'th' ? '/' : '/en/'} aria-label="Siamburi home"><img src="/assets/img/logo-mark-white2.svg" alt="Siamburi" width="150" height="32" /></a>
-      <nav aria-label={locale === 'th' ? 'เมนูหลัก' : 'Main menu'}><a href={locale === 'th' ? '/tours' : '/en/tours/'}>{locale === 'th' ? 'ทัวร์' : 'Tours'}</a><a href="/booking-status">{locale === 'th' ? 'การจองของฉัน' : 'My bookings'}</a><a href="/outing">{locale === 'th' ? 'Outing บริษัท' : 'Company outings'}</a><a href="/about">{locale === 'th' ? 'เกี่ยวกับเรา' : 'About us'}</a></nav>
+      <nav aria-label={locale === 'th' ? 'เมนูหลัก' : 'Main menu'}><a href={locale === 'th' ? '/tours' : '/en/tours/'}>{locale === 'th' ? 'ทัวร์' : 'Tours'}</a><a href={locale === 'th' ? '/booking-status' : '/en/booking-status/'}>{locale === 'th' ? 'การจองของฉัน' : 'My bookings'}</a><a href="/outing">{locale === 'th' ? 'Outing บริษัท' : 'Company outings'}</a><a href="/about">{locale === 'th' ? 'เกี่ยวกับเรา' : 'About us'}</a></nav>
       <a class="language" href={paths[other]} hreflang={other} lang={other}>{other === 'th' ? 'ไทย' : 'English'}</a>
     </div></header>
     <main id="main"><slot /></main>

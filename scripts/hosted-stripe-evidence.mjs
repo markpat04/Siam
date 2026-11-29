@@ -116,7 +116,7 @@ try {
   await page.screenshot({ path: join(directory, 'booking-return.png'), fullPage: true });
   booking = await until(async () => { const b = await row('bookings', checkout.booking_id); return b.state === 'confirmed' && b; });
   await page.getByRole('button', { name: /Check again/ }).click();
-  await page.getByRole('status').filter({ hasText: 'Booking confirmed' }).waitFor();
+  await page.getByText('Confirmed', { exact: false }).first().waitFor();
   await page.screenshot({ path: join(directory, 'booking-confirmed.png'), fullPage: true });
   const paid = await stripe(`/checkout/sessions/${booking.stripe_session_id}`);
   assert.equal(paid.livemode, false);

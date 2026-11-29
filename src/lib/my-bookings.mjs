@@ -63,7 +63,7 @@ async function refresh() {
   for (const b of rows) {
     const item = document.createElement("li"),
       s = b.snapshot;
-    if (location.pathname.startsWith("/booking-status") && new URL(location.href).searchParams.get("booking") === b.id) {
+    if (/^(?:\/en)?\/booking-status\/?$/.test(location.pathname) && new URL(location.href).searchParams.get("booking") === b.id) {
       item.classList.add("selected");
       item.setAttribute("aria-current", "true");
     }
@@ -84,10 +84,10 @@ async function refresh() {
       p.textContent = value;
       item.append(p);
     }
-    if (location.pathname.startsWith("/booking-status")) {
+    if (/^(?:\/en)?\/booking-status\/?$/.test(location.pathname)) {
       const link = document.createElement("a");
-      link.href = "/booking-status?booking=" + encodeURIComponent(b.id);
-      link.textContent = "ดูรายละเอียดการจอง";
+      link.href = (th ? "/booking-status" : "/en/booking-status/") + "?booking=" + encodeURIComponent(b.id);
+      link.textContent = th ? "ดูรายละเอียดการจอง" : "View booking details";
       item.append(link);
     }
     if (b.cancelled_at) {
@@ -133,7 +133,7 @@ async function refresh() {
     }
     el("bookings").append(item);
   }
-  const requested = location.pathname.startsWith("/booking-status") && new URL(location.href).searchParams.get("booking");
+  const requested = /^(?:\/en)?\/booking-status\/?$/.test(location.pathname) && new URL(location.href).searchParams.get("booking");
   const missing = requested && !rows.some((booking) => booking.id === requested);
   say(
     missing ? "Booking unavailable for this account." : rows.length ? "Bookings updated." : "No bookings yet.",

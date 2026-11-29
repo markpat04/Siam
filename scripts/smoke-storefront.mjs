@@ -45,6 +45,9 @@ const bookingStatus = await read('/booking-status.html');
 assert.ok(bookingStatus.includes('การจองของฉัน'));
 assert.ok(bookingStatus.includes('id="bookings"'));
 assert.ok(!bookingStatus.includes('SBT-2570-0142'));
+const englishBookings = await read('/en/booking-status.html');
+assert.ok(englishBookings.includes('lang="en"'));
+assert.ok(englishBookings.includes('My bookings'));
 
 const expected = SIAM_TOURS_FILE ? releasedTours.parse(JSON.parse(await readFile(SIAM_TOURS_FILE, 'utf8'))) : [];
 const release = JSON.parse(await read('/release.json'));

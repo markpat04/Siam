@@ -151,8 +151,8 @@ export async function checkoutSession(env, b) {
     "line_items[0][price_data][product_data][name]":
       "Siam departure " + b.snapshot.travel_date,
     "line_items[0][quantity]": "1",
-    success_url: origin + "/booking-result?booking=" + b.id,
-    cancel_url: origin + "/booking-result?booking=" + b.id,
+    success_url: origin + "/booking-result?booking=" + b.id + (b.snapshot.locale === "en" ? "&lang=en" : ""),
+    cancel_url: origin + "/booking-result?booking=" + b.id + (b.snapshot.locale === "en" ? "&lang=en" : ""),
   };
   b = await rpc(env, "prepare_checkout", {
     p_booking: b.id,

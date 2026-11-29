@@ -1,3 +1,3 @@
 ---
 ---
-<!doctype html><html lang="th"><head><meta charset="utf-8" /><meta name="robots" content="noindex" /><title>กำลังเปิดสถานะการจอง</title></head><body><main><h1>กำลังเปิดสถานะการจอง…</h1><a href="/booking-status">ดูการจองของฉัน</a></main><script>location.replace('/booking-status' + location.search);</script></body></html>
+<!doctype html><html lang="th"><head><meta charset="utf-8" /><meta name="robots" content="noindex" /><title>กำลังเปิดสถานะการจอง</title></head><body><main><h1>กำลังเปิดสถานะการจอง…</h1><a href="/booking-status">ดูการจองของฉัน</a></main><script>const query=new URLSearchParams(location.search);const path=query.get('lang')==='en'?'/en/booking-status/':'/booking-status';query.delete('lang');location.replace(path+'?'+query);</script></body></html>

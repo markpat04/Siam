@@ -6,7 +6,7 @@ import { chromium } from 'playwright';
 const site = new URL(process.env.SIAM_SITE_URL);
 const destination = process.env.SIAM_DESIGN_EVIDENCE_DIR;
 const pages = [
-  ['home', '/'], ['tours', '/tours'], ['booking-status', '/booking-status'],
+  ['home', '/'], ['tours', '/tours'], ['booking-status', '/booking-status'], ['bookings-en', '/en/booking-status/'],
   ['proposal', '/proposal'], ['outing', '/outing'], ['about', '/about'],
 ];
 
@@ -28,7 +28,7 @@ try {
         const url = new URL(path, site);
         const response = await page.goto(url.href, { waitUntil: 'networkidle' });
         assert.equal(response.status(), 200, path);
-        assert.equal(await page.locator('html').getAttribute('lang'), 'th', path);
+        assert.equal(await page.locator('html').getAttribute('lang'), name === 'bookings-en' ? 'en' : 'th', path);
         if (name === 'home') {
           const hero = page.locator('section[aria-label="ปลายทางแนะนำ"] img[fetchpriority="high"]');
           await hero.first().waitFor();
