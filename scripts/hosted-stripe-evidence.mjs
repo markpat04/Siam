@@ -93,10 +93,10 @@ try {
   await (await checkoutField(page, frame => frame.getByLabel(/Card number/i))).fill('4242424242424242');
   await (await checkoutField(page, frame => frame.getByLabel(/Expiration|Expiry/i))).fill('1230');
   await page.screenshot({ path: join(directory, 'stripe-card-fields.png'), fullPage: true });
-  await (await checkoutField(page, frame => frame.getByLabel(/Security code|CVC|CVV/i))).fill('123');
-  const name = await optionalCheckoutField(page, frame => frame.getByLabel(/Cardholder name|Name on card/i));
+  await (await checkoutField(page, frame => frame.getByLabel(/Security code|CVC|CVV/i).or(frame.getByPlaceholder(/Security code|CVC|CVV/i)))).fill('123');
+  const name = await optionalCheckoutField(page, frame => frame.getByLabel(/Cardholder name|Name on card/i).or(frame.getByPlaceholder(/First and last name/i)));
   if (name) await name.fill('Siam Sandbox Evidence');
-  const postal = await optionalCheckoutField(page, frame => frame.getByLabel(/ZIP|Postal code/i));
+  const postal = await optionalCheckoutField(page, frame => frame.getByLabel(/ZIP|Postal code/i).or(frame.getByPlaceholder(/ZIP|Postal code/i)));
   if (postal) await postal.fill('10110');
   await page.screenshot({ path: join(directory, 'stripe-checkout.png'), fullPage: true });
   await (await checkoutField(page, frame => frame.getByRole('button', { name: /^Pay|^Book|^Confirm/i }))).click();
@@ -181,7 +181,7 @@ async function checkoutField(page, locate) {
     }
     await new Promise(resolve => setTimeout(resolve, 250));
   }
-  throw new Error(`Stripe Checkout field not found; frames: ${page.frames().map(frame => frame.url()).join(', ')}`);
+  throw new Error('Stripe Checkout field not found; inspect the captured Checkout screenshot');
 }
 async function optionalCheckoutField(page, locate) {
   for (const frame of page.frames()) {
