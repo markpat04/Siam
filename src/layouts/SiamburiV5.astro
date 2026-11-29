@@ -50,7 +50,7 @@ if (page.id === 'index') {
       `img: x.img, srcset: i === 0 ? ${JSON.stringify(srcset)} : null, priority: on ? 'high' : 'low', loading: on ? 'eager' : 'lazy', pressed:`);
   body = body.replace(/<!-- TOURS -->[\s\S]*?<!-- OUTING -->/g,
     '<section id="tours" class="wrap" style="padding-top:88px;padding-bottom:88px"><!-- LIVE_TOURS --></section><!-- OUTING -->');
-  body = body.replace(/<a href="tour\.html" class="tourglass"[\s\S]*?<\/a>/g,
+  body = body.replace(/<a href="\/tours#published-tours" class="tourglass"[\s\S]*?<\/a>/g,
     '<a href="/tours#published-tours" class="tourglass" style="width:330px;border-radius:20px;padding:24px;text-decoration:none;color:#fff;background:rgba(24,18,15,.48);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.25);font-weight:700">ดูทัวร์ที่เปิดจองจริง ↗</a>');
 }
 if (page.id === 'index' && publishedTours.length > 0) {
