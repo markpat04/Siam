@@ -3,10 +3,11 @@
   "name": "siam-staging",
   "main": "./workers/admin.mjs",
   "compatibility_date": "2026-11-28",
+  "triggers": { "crons": ["* * * * *"] },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
-    "run_worker_first": ["/api/admin/*", "/api/departures", "/api/customer/config"]
+    "run_worker_first": ["/api/admin/*", "/api/departures", "/api/customer/config", "/api/checkout", "/api/bookings/*", "/api/stripe/webhook"]
   }
 }

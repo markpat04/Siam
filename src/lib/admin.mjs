@@ -57,6 +57,7 @@ async function openWorkspace() {
   if (!checked(await client.rpc('can_manage_tours'))) {
     throw new Error('An MFA-verified staff account is required.');
   }
+  await refreshPaymentAlerts();
   await refreshTours();
   await loadEditor();
   verify.hidden = true;
@@ -272,3 +273,10 @@ onSubmit(editor, async (fields, action) => {
 });
 
 void run(connect);
+async function refreshPaymentAlerts() {
+ const alerts=checked(await client.from('booking_alerts').select('booking_id,reason,created_at').is('resolved_at',null).order('created_at'));
+ const list=element('payment-alerts'); list.replaceChildren();
+ for(const alert of alerts) text(list,'li',alert.booking_id+' · '+alert.reason+' · '+alert.created_at);
+ if(!alerts.length)text(list,'li','No unresolved payment alerts.');
+}
+element('refresh-alerts').addEventListener('click',()=>void run(refreshPaymentAlerts));
