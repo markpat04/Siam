@@ -281,6 +281,18 @@ async function refreshPaymentAlerts() {
 }
 element('refresh-alerts').addEventListener('click',()=>void run(refreshPaymentAlerts));
 
+element('booking-search').addEventListener('submit',event=>{event.preventDefault();void run(async()=>{
+ const {data}=await client.auth.getSession();
+ const headers={Authorization:'Bearer '+data.session.access_token};
+ const response=await fetch('/api/admin/bookings?reference='+encodeURIComponent(element('booking-reference').value),{headers});
+ if(!response.ok)throw new Error('Booking search unavailable. Verify your staff access.');
+ const rows=await response.json(),result=element('booking-result');result.replaceChildren();
+ if(!rows.length)text(result,'p','Booking not found.');
+ for(const b of rows){text(result,'p',b.id+' · '+b.state+' · '+b.snapshot.travel_date+' · '+b.snapshot.pickup+' · Paid '+new Intl.NumberFormat('en',{style:'currency',currency:b.currency}).format(b.paid_satang/100));
+ if(b.delivery)text(result,'p',b.delivery.delivered_at?'Confirmation accepted by provider: '+b.delivery.delivered_at:'Confirmation attempts: '+b.delivery.attempts+' · '+(b.delivery.last_error??'queued')+(b.delivery.attempts>=12?' · Staff review required':''));
+ if(b.state==='confirmed'){const button=document.createElement('button');button.type='button';button.textContent='Resend confirmation email';button.addEventListener('click',()=>void run(async()=>{const {data}=await client.auth.getSession();const r=await fetch('/api/admin/bookings/'+b.id+'/resend',{method:'POST',headers:{Authorization:'Bearer '+data.session.access_token}});if(!r.ok)throw new Error('Unable to queue confirmation.');status.textContent='Confirmation queued. Delivery may take a few minutes.'}));result.append(button)}
+ }
+})});
 onSubmit(element('proposal-form'), async data => {
  const offer=checked(await client.rpc('issue_proposal',{
  p_email:data.get('email'),p_tour:data.get('tour'),p_departure:data.get('departure')||null,
