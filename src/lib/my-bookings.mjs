@@ -63,6 +63,10 @@ async function refresh() {
   for (const b of rows) {
     const item = document.createElement("li"),
       s = b.snapshot;
+    if (location.pathname.startsWith("/booking-status") && new URL(location.href).searchParams.get("booking") === b.id) {
+      item.classList.add("selected");
+      item.setAttribute("aria-current", "true");
+    }
     const fields = [
       s.tour?.[th ? "th" : "en"]?.title ?? "Siam",
       (th ? "หมายเลขการจอง: " : "Reference: ") + b.id,
@@ -79,6 +83,12 @@ async function refresh() {
       const p = document.createElement("p");
       p.textContent = value;
       item.append(p);
+    }
+    if (location.pathname.startsWith("/booking-status")) {
+      const link = document.createElement("a");
+      link.href = "/booking-status?booking=" + encodeURIComponent(b.id);
+      link.textContent = "ดูรายละเอียดการจอง";
+      item.append(link);
     }
     if (b.cancelled_at) {
       const canceled = document.createElement('p');
@@ -123,9 +133,11 @@ async function refresh() {
     }
     el("bookings").append(item);
   }
+  const requested = location.pathname.startsWith("/booking-status") && new URL(location.href).searchParams.get("booking");
+  const missing = requested && !rows.some((booking) => booking.id === requested);
   say(
-    rows.length ? "Bookings updated." : "No bookings yet.",
-    rows.length ? "อัปเดตการจองแล้ว" : "ยังไม่มีการจอง",
+    missing ? "Booking unavailable for this account." : rows.length ? "Bookings updated." : "No bookings yet.",
+    missing ? "ไม่พบการจองนี้ในบัญชีของคุณ" : rows.length ? "อัปเดตการจองแล้ว" : "ยังไม่มีการจอง",
   );
 }
 el("email-form").addEventListener("submit", (e) => {
