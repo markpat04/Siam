@@ -168,6 +168,9 @@ async function checkRoutes(status) {
         if (status === 200) {
           if (locale === 'en') await checkHostedCustomer(storefront);
           await storefront.screenshot({ path: join(evidence, `storefront-${locale}.png`), fullPage: true });
+          await storefront.setViewportSize({ width: 390, height: 844 });
+          await storefront.screenshot({ path: join(evidence, `storefront-${locale}-mobile.png`), fullPage: true });
+          await storefront.setViewportSize({ width: 1280, height: 720 });
         }
       }
       const home = await storefront.goto(site.href);
