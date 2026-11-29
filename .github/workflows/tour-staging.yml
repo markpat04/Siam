@@ -64,6 +64,9 @@ jobs:
           SIAM_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SIAM_SUPABASE_PUBLISHABLE_KEY }}
           SIAM_RELEASE_REF: ${{ vars.SIAM_RELEASE_REF }}
           SIAM_RELEASE_TOKEN: ${{ secrets.SIAM_RELEASE_TOKEN }}
+          SIAM_SUPABASE_SECRET_KEY: ${{ secrets.SIAM_SUPABASE_SECRET_KEY }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
         run: |
           echo "SIAM_TOURS_FILE=$RUNNER_TEMP/siam-tours.json" >> "$GITHUB_ENV"
           test -n "$SIAM_SITE_URL"

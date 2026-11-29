@@ -1,7 +1,11 @@
+import { checkoutRoute, reconcileCheckouts } from './checkout.mjs';
 const noStore = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
 
 export default {
-  async fetch(request, env) {
+  async scheduled(_event, env, ctx) { ctx.waitUntil(reconcileCheckouts(env)); },
+  async fetch(request, env, ctx) {
+    const checkout = await checkoutRoute(request, env, ctx);
+    if (checkout) return checkout;
     const { pathname } = new URL(request.url);
     const supabaseUrl = env.SIAM_SUPABASE_URL;
     const publishableKey = env.SIAM_SUPABASE_PUBLISHABLE_KEY;

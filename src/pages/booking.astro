@@ -1,0 +1,32 @@
+---
+---
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width"/><meta name="robots" content="noindex"/><title>Booking · Siam</title></head>
+<body><main><h1>Your booking / การจองของคุณ</h1><p id="booking-status" role="status">Checking your booking… / กำลังตรวจสอบการจอง…</p><p id="booking-details"></p><button id="refresh" type="button">Check again / ตรวจสอบอีกครั้ง</button><a id="book-again" hidden>Choose departure again / เลือกรอบใหม่</a><a href="/">Siam</a></main></body></html>
+<script>
+ import { customerClient } from '../lib/customer.mjs';
+ const status = document.getElementById('booking-status')!;
+ async function refresh() {
+  try {
+   const client=await customerClient();
+   const {data}=await client.auth.getSession();
+   if(!data.session){status.textContent='Sign in on the tour page to view this booking. / กรุณาเข้าสู่ระบบที่หน้าทัวร์';return;}
+   const id=new URL(location.href).searchParams.get('booking');
+   const response=await fetch('/api/bookings/'+encodeURIComponent(id||''),{headers:{Authorization:'Bearer '+data.session.access_token}});
+   if(!response.ok)throw new Error();
+   const b=await response.json();
+   const messages:Record<string,string>={held:'Payment is being checked. Your booking is not confirmed yet. / กำลังตรวจสอบการชำระเงิน ยังไม่ยืนยันการจอง',confirmed:'Payment received. Booking confirmed. / ชำระเงินแล้ว ยืนยันการจอง',expired:'Payment window expired. Choose your departure again. / หมดเวลาชำระเงิน กรุณาเลือกรอบใหม่',review:'Payment received. Staff must review your booking before confirmation. / ชำระเงินแล้ว เจ้าหน้าที่กำลังตรวจสอบก่อนยืนยัน'};
+      status.textContent=messages[b.state]||'Please contact Siam.';
+   if(b.state==='expired') {
+    const selection={locale:b.snapshot.locale,departure:b.departure_id,adults:b.adults,children:b.children};
+    localStorage.removeItem('siam-checkout:'+JSON.stringify(selection));
+    const link=document.getElementById('book-again');
+    if(link instanceof HTMLAnchorElement) {link.href='/'+b.snapshot.locale+'/tours/'+encodeURIComponent(b.snapshot.tour_slug);link.hidden=false;}
+   }
+   document.getElementById('booking-details')!.textContent=b.id+' · '+b.snapshot.travel_date+' · '+b.quantity+' passengers · '+new Intl.NumberFormat('en',{style:'currency',currency:b.currency}).format(b.amount_satang/100);
+  } catch {status.textContent='Booking unavailable. Please check again. / ตรวจสอบไม่สำเร็จ กรุณาลองอีกครั้ง';}
+ }
+ document.getElementById('refresh')!.addEventListener('click',()=>void refresh());
+ void refresh();
+</script>
+

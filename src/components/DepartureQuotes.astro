@@ -26,6 +26,31 @@ const th = locale === 'th';
     const emailForm = panel.querySelector<HTMLFormElement>('[data-email]')!;
     const codeForm = panel.querySelector<HTMLFormElement>('[data-code]')!;
     const authStatus = panel.querySelector<HTMLElement>('[data-auth-status]')!;
+        const checkout = document.createElement('button');
+    checkout.type = 'button'; checkout.hidden = true;
+    checkout.textContent = th ? 'ชำระเงินผ่าน Stripe' : 'Pay with Stripe';
+    const terms = document.createElement('p');
+    terms.textContent = th ? 'ชำระเต็มจำนวน กรุณาอ่านเงื่อนไขการยกเลิกด้านบน ที่นั่งจะถูกพักไว้ 30 นาที' : 'Full payment. Please read the cancellation terms above. Seats are held for 30 minutes.';
+    panel.append(terms, checkout);
+    checkout.addEventListener('click', async () => {
+      checkout.disabled = true;
+      try {
+        const client = await customerClient();
+        const { data } = await client.auth.getSession();
+        if (!data.session) throw new Error('Sign in to continue');
+        const selection = {locale:th?'th':'en',departure:url.searchParams.get('departure'),adults:Number(url.searchParams.get('adults')),children:Number(url.searchParams.get('children'))};
+        const storageKey = 'siam-checkout:' + JSON.stringify(selection);
+        const request_key = localStorage.getItem(storageKey) || crypto.randomUUID();
+        localStorage.setItem(storageKey,request_key);
+        const response = await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({...selection,request_key})});
+        if (!response.ok) throw new Error('Checkout unavailable. Retry to resume your booking.');
+        const result = await response.json();
+        location.assign(result.url || '/booking?booking='+result.booking_id);
+      } catch {
+        authStatus.textContent = th ? 'ชำระเงินไม่สำเร็จ กรุณาลองอีกครั้งเพื่อดำเนินการจองเดิม' : 'Checkout unavailable. Retry to resume your booking.';
+        checkout.disabled = false;
+      }
+    });
     const emailKey = 'siam-otp:' + section.dataset.tour;
     const url = new URL(location.href);
     const counts = form.elements as HTMLFormControlsCollection;
@@ -35,6 +60,7 @@ const th = locale === 'th';
     }
     let version = 0;
     function showStep(signedIn: boolean) {
+      checkout.hidden = !signedIn;
       const pending = sessionStorage.getItem(emailKey);
       emailForm.hidden = signedIn || Boolean(pending);
       codeForm.hidden = signedIn || !pending;
