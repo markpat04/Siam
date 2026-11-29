@@ -88,7 +88,12 @@ const short = ['title', 'destination', 'seoTitle'];
           <button>Issue immutable proposal</button>
           <p id="proposal-link" role="status"></p>
         </form>
-<h2>Unresolved payment alerts</h2><button id="refresh-alerts" type="button">Refresh alerts</button><ul id="payment-alerts"></ul><h2>Tours</h2>
+<h2>Unresolved payment alerts</h2><button id="refresh-alerts" type="button">Refresh alerts</button><ul id="payment-alerts"></ul>
+        <section aria-labelledby="sales-title"><h2 id="sales-title">Stripe sales reconciliation</h2>
+          <form id="sales-filter"><label>Tour ID <input name="tour" /></label><label>Departure ID <input name="departure" placeholder="private for no departure" /></label>
+            <label>Channel <select name="channel"><option value="">All</option><option value="web">Web</option><option value="messenger">Messenger</option></select></label><button>Refresh sales</button></form>
+          <div id="sales-result" aria-live="polite"></div><ul id="sales-discrepancies"></ul>
+        </section><h2>Tours</h2>
         <label for="tour-select">Open a draft</label>
         <select id="tour-select"><option value="">New tour</option></select>
         <form id="editor" aria-labelledby="editor-title">
