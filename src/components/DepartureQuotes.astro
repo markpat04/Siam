@@ -45,7 +45,7 @@ const th = locale === 'th';
         const response = await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({...selection,request_key})});
         if (!response.ok) throw new Error('Checkout unavailable. Retry to resume your booking.');
         const result = await response.json();
-        location.assign(result.url || '/booking?booking='+result.booking_id);
+        location.assign(result.url || '/booking-result?booking='+result.booking_id);
       } catch {
         authStatus.textContent = th ? 'ชำระเงินไม่สำเร็จ กรุณาลองอีกครั้งเพื่อดำเนินการจองเดิม' : 'Checkout unavailable. Retry to resume your booking.';
         checkout.disabled = false;
