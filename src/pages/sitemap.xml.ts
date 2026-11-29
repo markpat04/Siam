@@ -1,13 +1,13 @@
 import { destinations, destinationPath } from '../lib/destinations.mjs';
 import { publishedTours, siteUrl } from '../lib/publication.mjs';
-import { localeSchema, tourPath } from '../lib/tours.mjs';
+import { tourPath } from '../lib/tours.mjs';
 import { storefrontPages } from '../lib/storefront-pages';
 
 export function GET() {
   const paths = [
     ...storefrontPages.filter(page => page.indexable).map(page => page.path),
-    ...localeSchema.options.flatMap(locale => [
-      `/${locale}/`,
+    '/en/', '/en/tours/',
+    ...(['th', 'en'] as const).flatMap(locale => [
       ...destinations(publishedTours).map(group => destinationPath(locale, group.key)),
       ...publishedTours.map(tour => tourPath(locale, tour.slug)),
     ]),

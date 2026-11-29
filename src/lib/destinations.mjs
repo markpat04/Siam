@@ -12,7 +12,7 @@ export function destinations(tours) {
 }
 
 export function destinationPath(locale, key) {
-  return `/${locale}/destinations/${key}/`;
+  return locale === 'th' ? `/destinations/${key}/` : `/en/destinations/${key}/`;
 }
 
 export function inquiryLink(tourId) {

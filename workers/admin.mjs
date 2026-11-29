@@ -10,6 +10,13 @@ const noStore = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
 export default {
   async scheduled(_event, env, ctx) { ctx.waitUntil(Promise.allSettled([reconcileCheckouts(env), deliverConfirmations(env), reconcileRefunds(env), reconcileSales(env), purgeAnalytics(env)])); },
   async fetch(request, env, ctx) {
+    const legacyPath = new URL(request.url).pathname;
+    if (request.method === 'GET' || request.method === 'HEAD') {
+      const tour = legacyPath.match(/^\/th\/tours\/([a-z0-9-]+)\/?$/);
+      const destination = legacyPath.match(/^\/th\/destinations\/([a-z0-9-]+)\/?$/);
+      const target = tour ? `/tour/${tour[1]}/` : destination ? `/destinations/${destination[1]}/` : /^\/th\/?$/.test(legacyPath) ? '/' : null;
+      if (target) return Response.redirect(new URL(target, request.url), 301);
+    }
     const analytics = await analyticsRoute(request, env);
     if (analytics) return analytics;
     const analyticsReport = await analyticsReportRoute(request, env);
