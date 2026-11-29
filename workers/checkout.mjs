@@ -1,3 +1,4 @@
+import { reconcileRefundEvent } from './refunds.mjs';
 export function validateSession(b, s) {
   if (
     s.mode !== "payment" ||
@@ -92,7 +93,7 @@ async function rpc(env, name, args) {
   });
   return Array.isArray(result) ? result[0] : result;
 }
-async function stripe(env, path, body, key) {
+export async function stripe(env, path, body, key) {
   const r = await fetch("https://api.stripe.com/v1/" + path, {
     method: body ? "POST" : "GET",
     headers: {
@@ -229,6 +230,7 @@ async function processEvent(env, event) {
       method: "PATCH",
       body: JSON.stringify({ attempted_at: new Date().toISOString() }),
     });
+    await reconcileRefundEvent(env, event);
     if (event.type.startsWith("checkout.session.")) {
       const id = event.data?.object?.metadata?.booking_id;
       if (!id) throw new Error("Checkout event has no booking reference");

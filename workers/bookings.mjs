@@ -67,7 +67,7 @@ export async function bookingRoute(request, env) {
       env,
       "bookings?" +
         filter +
-        "&select=id,state,amount_satang,currency,snapshot,created_at,stripe_payment_intent_id&order=created_at.desc&limit=100",
+        "&select=id,state,amount_satang,currency,snapshot,created_at,cancelled_at,stripe_payment_intent_id&order=created_at.desc&limit=100",
     );
     if (staff && rows.length) {
       const jobs = await database(
@@ -77,6 +77,13 @@ export async function bookingRoute(request, env) {
           "&select=attempts,delivered_at,last_error,next_attempt_at",
       );
       rows[0].delivery = jobs[0] ?? null;
+    }
+    for (const booking of rows) {
+      booking.refunds = await database(env, 'booking_refunds?booking_id=eq.' + booking.id +
+        '&select=id,amount_satang,currency,status,failure,created_at&order=created_at.asc');
+      const cancellations = await database(env, 'booking_cancellations?booking_id=eq.' + booking.id +
+        '&select=requested_at,approved_at,organizer,reason,terms_snapshot');
+      booking.cancellation = cancellations[0] ?? null;
     }
     return Response.json(
       rows.map(({ stripe_payment_intent_id, ...b }) => ({

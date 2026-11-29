@@ -290,7 +290,47 @@ element('booking-search').addEventListener('submit',event=>{event.preventDefault
  if(!rows.length)text(result,'p','Booking not found.');
  for(const b of rows){text(result,'p',b.id+' · '+b.state+' · '+b.snapshot.travel_date+' · '+b.snapshot.pickup+' · Paid '+new Intl.NumberFormat('en',{style:'currency',currency:b.currency}).format(b.paid_satang/100));
  if(b.delivery)text(result,'p',b.delivery.delivered_at?'Confirmation accepted by provider: '+b.delivery.delivered_at:'Confirmation attempts: '+b.delivery.attempts+' · '+(b.delivery.last_error??'queued')+(b.delivery.attempts>=12?' · Staff review required':''));
- if(b.state==='confirmed'){const button=document.createElement('button');button.type='button';button.textContent='Resend confirmation email';button.addEventListener('click',()=>void run(async()=>{const {data}=await client.auth.getSession();const r=await fetch('/api/admin/bookings/'+b.id+'/resend',{method:'POST',headers:{Authorization:'Bearer '+data.session.access_token}});if(!r.ok)throw new Error('Unable to queue confirmation.');status.textContent='Confirmation queued. Delivery may take a few minutes.'}));result.append(button)}
+ if (b.cancelled_at) text(result, 'p', 'Booking canceled: ' + b.cancelled_at);
+ if (b.cancellation) text(result, 'p', 'Cancellation request: ' + b.cancellation.reason + ' · Recorded terms: ' + JSON.stringify(b.cancellation.terms_snapshot));
+ for (const refund of b.refunds ?? []) text(result, 'p', 'Refund ' + refund.id + ' · ' + refund.amount_satang + ' satang · ' + refund.status + (refund.failure ? ' · ' + refund.failure : ''));
+ const permission = checked(await client.rpc('can_refund_bookings'));
+ if (permission && b.paid_satang > 0) {
+   const form = document.createElement('form');
+   const reason = document.createElement('textarea');
+   reason.required = true;
+   reason.maxLength = 2000;
+   reason.placeholder = 'Approval reason under recorded terms';
+   reason.setAttribute('aria-label', reason.placeholder);
+   const amount = document.createElement('input');
+   amount.type = 'number'; amount.min = '1'; amount.step = '1';
+   amount.placeholder = 'Refund amount (satang)';
+   amount.setAttribute('aria-label', amount.placeholder);
+   const organizerLabel = document.createElement('label');
+   const organizer = document.createElement('input'); organizer.type = 'checkbox';
+   organizerLabel.append(organizer, document.createTextNode(' Organizer cancellation (blank amount refunds full remaining payment)'));
+   const approve = document.createElement('button'); approve.type = 'submit'; approve.textContent = 'Approve cancellation and refund';
+   form.append(reason, amount, organizerLabel, approve);
+   // Keep the request identity while retrying an ambiguous HTTP result.
+   const key = crypto.randomUUID();
+   form.addEventListener('submit', event => {
+     event.preventDefault();
+     void run(async () => {
+       approve.disabled = true;
+       try {
+         const { data } = await client.auth.getSession();
+         const response = await fetch('/api/admin/bookings/' + b.id + '/refunds', {
+           method: 'POST', headers: { Authorization: 'Bearer ' + data.session.access_token, 'Content-Type': 'application/json' },
+           body: JSON.stringify({ request_key: key, amount_satang: amount.value ? Number(amount.value) : null, organizer: organizer.checked, reason: reason.value }),
+         });
+         if (!response.ok) throw new Error('Refund approval unavailable. Verify amount and authority. Retry the same request if uncertain.');
+         status.textContent = 'Cancellation approved. Refund is queued; refresh booking search to inspect settlement.';
+         reason.disabled = true; amount.disabled = true; organizer.disabled = true;
+       } catch (error) { approve.disabled = false; throw error; }
+     });
+   });
+   result.append(form);
+ }
+ if(b.state==='confirmed' && !b.cancelled_at){const button=document.createElement('button');button.type='button';button.textContent='Resend confirmation email';button.addEventListener('click',()=>void run(async()=>{const {data}=await client.auth.getSession();const r=await fetch('/api/admin/bookings/'+b.id+'/resend',{method:'POST',headers:{Authorization:'Bearer '+data.session.access_token}});if(!r.ok)throw new Error('Unable to queue confirmation.');status.textContent='Confirmation queued. Delivery may take a few minutes.'}));result.append(button)}
  }
 })});
 onSubmit(element('proposal-form'), async data => {
