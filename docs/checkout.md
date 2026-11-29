@@ -2,13 +2,15 @@
 
 ## Configuration
 
-Apply migration `20261128093706_bookings.sql`. Configure the staging Worker with `SIAM_SUPABASE_URL`, `SIAM_SUPABASE_PUBLISHABLE_KEY`, `SIAM_SUPABASE_SECRET_KEY`, `SIAM_PUBLIC_ORIGIN` (the canonical HTTPS storefront origin), `STRIPE_SECRET_KEY` (prefer a restricted sandbox key granting Checkout Session create/read/expire and PaymentIntent read), and `STRIPE_WEBHOOK_SECRET`. Never place service or Stripe keys in Astro/browser configuration.
+Apply migrations `20261128093706_bookings.sql` and `20261129000001_checkout_rate_limit.sql`. Configure the staging Worker with `SIAM_SUPABASE_URL`, `SIAM_SUPABASE_PUBLISHABLE_KEY`, `SIAM_SUPABASE_SECRET_KEY`, `SIAM_PUBLIC_ORIGIN` (the canonical HTTPS storefront origin), `STRIPE_SECRET_KEY` (prefer a restricted sandbox key granting Checkout Session create/read/expire and PaymentIntent read), and `STRIPE_WEBHOOK_SECRET`. Never place service or Stripe keys in Astro/browser configuration.
 
 Register the publicly accessible `/api/stripe/webhook` as a Stripe **snapshot** event endpoint in the same sandbox, with `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded`, and `checkout.session.async_payment_failed`. API requests pin `2026-11-18.endive`. Checkout dynamically filters methods to card and PromptPay; enable eligible methods in the sandbox Dashboard. Adaptive pricing is disabled to preserve THB totals. Recovery links are disabled by omission.
 
 Deploy the Worker with its minute cron. The hold deadline starts in PostgreSQL when inventory is reserved. The scheduler expires an open Stripe Session at that deadline and retrieves it before releasing seats. Stripe's minimum Session expiration is measured from Session creation, so the earlier database deadline is deliberately not sent as `expires_at`. Reconciliation delays or Stripe outages retain inventory and raise durable staff alerts. No browser return path fulfills bookings.
 
 A durable customer request key identifies the entire selection including locale. A reused key with a different selection fails. The server freezes its Checkout request before its first Stripe call and uses the booking ID as Stripe's idempotency key, including after an ambiguous timeout. Creation attempts older than 23 hours stop automatically and alert staff, rather than risk a second Session after Stripe's idempotency retention window. A zero-total selection is rejected before reserving inventory; paid launch bookings require a positive total.
+
+Checkout and owned booking reads require a nonanonymous Supabase account with a confirmed email. Checkout JSON is limited to 4 KiB while streaming; malformed bodies return 400 and oversized bodies return 413. Each verified customer may attempt checkout 20 times per 60-second window, enforced atomically in PostgreSQL across Worker instances before reserving seats or calling Stripe. Further attempts return 429 with `Retry-After: 60`; retries preserve their request key and can resume after the window. Inactive rate counters are pruned after a day.
 
 ## Interfaces for subsequent tickets
 
