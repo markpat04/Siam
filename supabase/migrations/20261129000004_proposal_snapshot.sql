@@ -188,4 +188,3 @@ begin
   ) returning * into b;
   return b;
 end $$;
-
