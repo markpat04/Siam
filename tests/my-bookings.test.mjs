@@ -1,3 +1,4 @@
+const identity={id:'00000000-0000-4000-8000-000000000001',is_anonymous:false,email:'test@example.test',email_confirmed_at:'2026-01-01'};
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { bookingRoute, deliverConfirmations } from "../workers/bookings.mjs";
@@ -6,7 +7,7 @@ test("customer collection uses verified owner and rejects unauthenticated reques
   const calls = [];
   globalThis.fetch = async (url) => {
     calls.push(String(url));
-    return Response.json(String(url).includes("/auth/") ? { id: "owner" } : []);
+    return Response.json(String(url).includes("/auth/") ? identity : []);
   };
   try {
     const env = {
@@ -26,7 +27,7 @@ test("customer collection uses verified owner and rejects unauthenticated reques
       env,
     );
     assert.equal(r.status, 200);
-    assert.ok(calls.some((x) => x.includes("customer_id=eq.owner")));
+    assert.ok(calls.some((x) => x.includes("customer_id=eq.00000000-0000-4000-8000-000000000001")));
   } finally {
     globalThis.fetch = original;
   }
@@ -34,7 +35,7 @@ test("customer collection uses verified owner and rejects unauthenticated reques
 test("staff search and resend require verified MFA staff permission", async () => {
   const original = globalThis.fetch;
   globalThis.fetch = async (url) =>
-    Response.json(String(url).includes("/auth/") ? { id: "customer" } : false);
+    Response.json(String(url).includes("/auth/") ? identity : false);
   try {
     const env = {
       SIAM_SUPABASE_URL: "https://db.test",
@@ -133,7 +134,7 @@ test("authorized staff find a reference and queue resend without accepting a des
     calls = [];
   globalThis.fetch = async (url, options = {}) => {
     calls.push({ url: String(url), options });
-    if (String(url).includes("/auth/")) return Response.json({ id: "staff" });
+    if (String(url).includes("/auth/")) return Response.json(identity);
     if (
       String(url).includes("can_manage_tours") ||
       String(url).includes("resend_booking_confirmation")
@@ -196,4 +197,8 @@ test("authorized staff find a reference and queue resend without accepting a des
   } finally {
     globalThis.fetch = original;
   }
+});
+test('customer booking list refuses anonymous and unconfirmed identities',async()=>{
+ const original=globalThis.fetch;
+ try{for(const user of [{id:'bad'},{id:'00000000-0000-4000-8000-000000000001',is_anonymous:true,email:'test@example.test',email_confirmed_at:'2026-01-01'},{id:'00000000-0000-4000-8000-000000000001',is_anonymous:false,email:'test@example.test'}]){globalThis.fetch=async()=>Response.json(user);const r=await bookingRoute(new Request('https://siam.test/api/bookings',{headers:{Authorization:'Bearer token'}}),{SIAM_SUPABASE_URL:'https://db.test'});assert.equal(r.status,403)}}finally{globalThis.fetch=original}
 });

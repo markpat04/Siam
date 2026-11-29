@@ -1,0 +1,9 @@
+# Messenger proposals (#8)
+
+Staff with MFA issue an immutable offer from Admin. The record includes issuer/time, recipient email, departure or private travel date, passengers, total satang, agreed terms, language and expiry. Staff copy the resulting `/proposal?proposal=...` link into Messenger. Offers do not reserve capacity until payment starts. A private offer requires the staff readiness checkbox and has no public departure inventory.
+
+Recipient verifies the exact email through the existing email OTP provider. Worker validates the provider user response and confirmed email before disclosing offer details or holding inventory. Standard offers serialize against the same departure row used by direct bookings; a unique proposal booking prevents concurrent or different-request-key duplicate holds. Bookings snapshot amount, terms and locale with `channel=messenger`, then use the existing Checkout creation, signed webhook and reconciliation path. The 30-minute payment hold may continue after the offer expiry if started before expiry; retries resume that existing booking.
+
+Local verification: PGlite exercises wrong/unverified recipient, private readiness, rejected expired issuance and checkout, duplicate parallel holds, fixed amount/terms, and capacity contention with direct checkout. HTTP tests check recipient isolation and no-store responses. UI contract assertions cover staff inputs and localized THB/terms/expiry; Astro check/build validate the screens.
+
+Hosted acceptance remains pending: no configured Stripe/Supabase hosted credentials were supplied. Verify real email delivery, MFA staff issuance, both-language recipient flows, concurrent database clients, Stripe sandbox payment/webhook and confirmed booking/outbox on staging before marking acceptance complete. Local UI contract checks are not browser interaction evidence. No remote writes were made.

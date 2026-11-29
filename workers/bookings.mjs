@@ -17,7 +17,7 @@ export async function bookingRoute(request, env) {
     });
     if (!auth.ok) return new Response(null, { status: 401, headers });
     const user = await auth.json();
-    if (!user.id) return new Response(null, { status: 401, headers });
+    if (!user || typeof user.id !== 'string' || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(user.id) || user.is_anonymous !== false || typeof user.email !== 'string' || !user.email.trim() || typeof user.email_confirmed_at !== 'string' || !Number.isFinite(Date.parse(user.email_confirmed_at))) return new Response(null, {status:403,headers});
     if (staff) {
       const access = await fetch(
         new URL("/rest/v1/rpc/can_manage_tours", env.SIAM_SUPABASE_URL),

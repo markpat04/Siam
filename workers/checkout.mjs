@@ -150,8 +150,8 @@ export async function checkoutSession(env, b) {
     "line_items[0][price_data][product_data][name]":
       "Siam departure " + b.snapshot.travel_date,
     "line_items[0][quantity]": "1",
-    success_url: origin + "/booking?booking=" + b.id,
-    cancel_url: origin + "/booking?booking=" + b.id,
+    success_url: origin + "/booking-result?booking=" + b.id,
+    cancel_url: origin + "/booking-result?booking=" + b.id,
   };
   b = await rpc(env, "prepare_checkout", {
     p_booking: b.id,
@@ -296,6 +296,39 @@ export async function reconcileCheckouts(env) {
       );
     }
 }
+// Read incrementally so chunked requests cannot bypass the checkout body limit.
+async function checkoutInput(request) {
+  const reader = request.body?.getReader();
+  if (!reader) return { status: 400 };
+  const chunks = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > 4096) {
+        await reader.cancel();
+        return { status: 413 };
+      }
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(size);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    const input = JSON.parse(new TextDecoder().decode(bytes));
+    if (!input || typeof input !== "object" || Array.isArray(input))
+      return { status: 400 };
+    return { input };
+  } catch {
+    return { status: 400 };
+  } finally {
+    reader.releaseLock();
+  }
+}
 export async function checkoutRoute(request, env, ctx) {
   const url = new URL(request.url),
     path = url.pathname;
@@ -347,6 +380,17 @@ export async function checkoutRoute(request, env, ctx) {
     });
     if (!auth.ok) return new Response(null, { status: 401, headers });
     const user = await auth.json();
+    if (
+      !user ||
+      typeof user.id !== "string" ||
+      !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(user.id) ||
+      user.is_anonymous !== false ||
+      typeof user.email !== "string" ||
+      !user.email.trim() ||
+      typeof user.email_confirmed_at !== "string" ||
+      !Number.isFinite(Date.parse(user.email_confirmed_at))
+    )
+      return new Response(null, { status: 403, headers });
     if (path.startsWith("/api/bookings/") && request.method === "GET") {
       const id = path.slice("/api/bookings/".length);
       if (!/^[a-f0-9-]{36}$/i.test(id))
@@ -365,13 +409,17 @@ export async function checkoutRoute(request, env, ctx) {
     }
     if (path !== "/api/checkout" || request.method !== "POST")
       return new Response(null, { status: 405, headers });
-    const input = await request.json();
+    const parsed = await checkoutInput(request);
+    if (parsed.status)
+      return new Response(null, { status: parsed.status, headers });
+    const { input } = parsed;
     if (
       ![input.departure, input.request_key].every(
         (v) =>
           typeof v === "string" &&
           /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(v),
       ) ||
+      (input.locale !== undefined && !["en", "th"].includes(input.locale)) ||
       !Number.isInteger(input.adults) ||
       !Number.isInteger(input.children) ||
       input.adults < 0 ||
@@ -380,6 +428,11 @@ export async function checkoutRoute(request, env, ctx) {
       input.adults + input.children > 10000
     )
       return new Response(null, { status: 400, headers });
+    if ((await rpc(env, "allow_checkout_attempt", { p_customer: user.id })) !== true)
+      return new Response(null, {
+        status: 429,
+        headers: { ...headers, "Retry-After": "60" },
+      });
     const b = await rpc(env, "hold_booking", {
       p_customer: user.id,
       p_key: input.request_key,

@@ -1,4 +1,5 @@
 import { bookingRoute, deliverConfirmations } from './bookings.mjs';
+import { proposalRoute } from './proposals.mjs';
 import { checkoutRoute, reconcileCheckouts } from './checkout.mjs';
 const noStore = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
 
@@ -7,6 +8,8 @@ export default {
   async fetch(request, env, ctx) {
     const bookings = await bookingRoute(request, env);
     if (bookings) return bookings;
+    const proposal = await proposalRoute(request, env);
+    if (proposal) return proposal;
     const checkout = await checkoutRoute(request, env, ctx);
     if (checkout) return checkout;
     const { pathname } = new URL(request.url);
