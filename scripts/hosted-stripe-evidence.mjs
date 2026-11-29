@@ -88,16 +88,17 @@ try {
   page.setDefaultTimeout(30000);
   await page.goto(checkout.url);
   await page.screenshot({ path: join(directory, 'stripe-checkout-initial.png'), fullPage: true });
-  await page.getByPlaceholder('you@example.com').fill(email);
-  await page.getByLabel(/Card number/i).fill('4242424242424242');
-  await page.getByLabel(/Expiration|Expiry/i).fill('1230');
-  await page.getByLabel(/Security code|CVC/i).fill('123');
-  const name = page.getByLabel(/Cardholder name|Name on card/i);
-  if (await name.count()) await name.fill('Siam Sandbox Evidence');
-  const postal = page.getByLabel(/ZIP|Postal code/i);
-  if (await postal.count()) await postal.fill('10110');
+  await checkoutField(page, frame => frame.getByPlaceholder('you@example.com')).fill(email);
+  await checkoutField(page, frame => frame.getByText('Card', { exact: true })).click();
+  await checkoutField(page, frame => frame.getByLabel(/Card number/i)).fill('4242424242424242');
+  await checkoutField(page, frame => frame.getByLabel(/Expiration|Expiry/i)).fill('1230');
+  await checkoutField(page, frame => frame.getByLabel(/Security code|CVC/i)).fill('123');
+  const name = await optionalCheckoutField(page, frame => frame.getByLabel(/Cardholder name|Name on card/i));
+  if (name) await name.fill('Siam Sandbox Evidence');
+  const postal = await optionalCheckoutField(page, frame => frame.getByLabel(/ZIP|Postal code/i));
+  if (postal) await postal.fill('10110');
   await page.screenshot({ path: join(directory, 'stripe-checkout.png'), fullPage: true });
-  await page.getByRole('button', { name: /^Pay|^Book|^Confirm/i }).click();
+  await checkoutField(page, frame => frame.getByRole('button', { name: /^Pay|^Book|^Confirm/i })).click();
   await page.waitForURL(url => url.origin === new URL(env.SIAM_SITE_URL).origin, { timeout: 90000 });
   await page.screenshot({ path: join(directory, 'booking-return.png'), fullPage: true });
   booking = await until(async () => { const b = await row('bookings', checkout.booking_id); return b.state === 'confirmed' && b; });
@@ -169,6 +170,24 @@ async function until(read) {
   const deadline = Date.now() + 180000;
   while (Date.now() < deadline) { const value = await read(); if (value) return value; await new Promise(resolve => setTimeout(resolve, 2000)); }
   throw new Error('Timed out waiting for durable hosted payment/webhook state');
+}
+async function checkoutField(page, locate) {
+  const deadline = Date.now() + 30000;
+  while (Date.now() < deadline) {
+    for (const frame of page.frames()) {
+      const field = locate(frame);
+      if (await field.count() === 1 && await field.isVisible()) return field;
+    }
+    await new Promise(resolve => setTimeout(resolve, 250));
+  }
+  throw new Error(`Stripe Checkout field not found; frames: ${page.frames().map(frame => frame.url()).join(', ')}`);
+}
+async function optionalCheckoutField(page, locate) {
+  for (const frame of page.frames()) {
+    const field = locate(frame);
+    if (await field.count() === 1 && await field.isVisible()) return field;
+  }
+  return null;
 }
 function totp(secret) {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
