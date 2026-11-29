@@ -80,6 +80,47 @@ async function refresh() {
       p.textContent = value;
       item.append(p);
     }
+    if (b.cancelled_at) {
+      const canceled = document.createElement('p');
+      canceled.textContent = th ? 'ยกเลิกการจองแล้ว' : 'Booking canceled';
+      item.append(canceled);
+    }
+    for (const refund of b.refunds ?? []) {
+      const line = document.createElement('p');
+      const label = th ? { reserved: 'กำลังดำเนินการ', pending: 'รอคืนเงิน', succeeded: 'คืนเงินแล้ว', failed: 'คืนเงินไม่สำเร็จ', canceled: 'ยกเลิกการคืนเงิน', review: 'เจ้าหน้าที่กำลังตรวจสอบ', requires_action: 'ต้องดำเนินการเพิ่มเติม' } : {};
+      line.textContent = (th ? 'คืนเงิน: ' : 'Refund: ') +
+        new Intl.NumberFormat(th ? 'th' : 'en', { style: 'currency', currency: refund.currency }).format(refund.amount_satang / 100) + ' · ' + (label[refund.status] ?? refund.status);
+      item.append(line);
+    }
+    if (b.cancellation) {
+      const requested = document.createElement('p');
+      requested.textContent = th ? 'ได้รับคำขอยกเลิกแล้ว เจ้าหน้าที่จะตรวจสอบเงื่อนไข' : 'Cancellation requested. Staff will review the recorded terms.';
+      item.append(requested);
+    } else if (b.paid_satang > 0 && !b.cancelled_at) {
+      const reason = document.createElement('textarea');
+      reason.placeholder = th ? 'เหตุผลการยกเลิก' : 'Cancellation reason';
+      reason.setAttribute('aria-label', reason.placeholder);
+      reason.maxLength = 2000;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = th ? 'ขอยกเลิกการจอง' : 'Request cancellation';
+      button.addEventListener('click', async () => {
+        if (!reason.value.trim()) return;
+        button.disabled = true;
+        try {
+          const response = await fetch('/api/bookings/' + b.id + '/cancellation', {
+            method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ reason: reason.value }),
+          });
+          if (!response.ok) throw new Error('Unavailable');
+          await refresh();
+        } catch {
+          say('Unable to request cancellation. Please try again.', 'ไม่สามารถขอยกเลิกได้ โปรดลองอีกครั้ง');
+          button.disabled = false;
+        }
+      });
+      item.append(reason, button);
+    }
     el("bookings").append(item);
   }
   say(
