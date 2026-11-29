@@ -62,7 +62,26 @@ async function openWorkspace() {
   await loadEditor();
   verify.hidden = true;
   workspace.hidden = false;
+  await refreshAnalytics();
 }
+
+async function refreshAnalytics() {
+  const session = checked(await client.auth.getSession()).session;
+  const response = await fetch('/api/admin/analytics', { headers: { Authorization: `Bearer ${session.access_token}` } });
+  if (!response.ok) throw new Error('Analytics report is unavailable.');
+  const report = await response.json();
+  element('analytics-updated').textContent = `Refreshed ${new Date(report.refreshed_at).toLocaleString()} · 30-day window`;
+  const lines = Object.entries(report.funnel).map(([name, count]) => `${name}: ${count}`);
+  for (const [name, source] of [['GA4', report.ga4], ['Search Console', report.search_console]]) {
+    lines.push(`${name}: ${source.status}${source.refreshed_at ? ` (${source.refreshed_at})` : ''}`);
+    if (source.status === 'ok') lines.push(JSON.stringify(source.data, null, 2));
+    if (source.status === 'error') lines.push(source.message);
+  }
+  if (report.event_limit_reached) lines.push('First-party event limit reached; counts may be incomplete.');
+  element('analytics-report').textContent = lines.join('\n');
+}
+
+element('analytics-refresh').addEventListener('click', () => void run(refreshAnalytics));
 
 onSubmit(signIn, async fields => {
   const password = String(fields.get('password'));

@@ -36,7 +36,7 @@ const structured = JSON.stringify({
         <h1>{tour.title}</h1>
         <p>{tour.description}</p>
         <p class="tour-reference">{locale === 'th' ? 'คัดลอกรหัสทัวร์นี้ไปส่งในแชต' : 'Copy this tour reference into your chat'}<br /><code>{id}</code></p>
-        <a class="button" href={inquiry}>{locale === 'th' ? 'สอบถามทาง Messenger' : 'Ask on Messenger'}</a>
+        <a class="button" href={inquiry} data-analytics-event="messenger_click" data-tour-id={id}>{locale === 'th' ? 'สอบถามทาง Messenger' : 'Ask on Messenger'}</a>
       </div>
       <figure class="hero-photo">
         <img src={published.photos[0].url} srcset={tourImageSet(published.photos[0])} sizes="(max-width: 650px) 90vw, 55vw" alt={published.photos[0].alt[locale]} width="900" height="600" fetchpriority="high" />

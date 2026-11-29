@@ -30,6 +30,12 @@ const short = ['title', 'destination', 'seoTitle'];
       </form>
       <button id="signout" type="button" hidden>Sign out</button>
       <section id="workspace" hidden>
+        <section aria-labelledby="analytics-title">
+          <h2 id="analytics-title">Acquisition and booking trends</h2>
+          <button id="analytics-refresh" type="button">Refresh analytics</button>
+          <p id="analytics-updated"></p>
+          <pre id="analytics-report" aria-live="polite"></pre>
+        </section>
         <h2>Find booking</h2><search><form id="booking-search" aria-label="Find booking"><label for="booking-reference">Booking reference</label><input id="booking-reference" name="reference" required pattern="[a-fA-F0-9-]{36}"/><button>Search bookings</button></form></search><div id="booking-result"></div>
         <form id="proposal-form">
           <h2>Issue Messenger proposal / ออกข้อเสนอ</h2>
