@@ -70,6 +70,9 @@ try {
   report.checks.push('Authenticated server-priced checkout, immutable snapshot and durable request-key retry reserve two seats once');
   browser = await chromium.launch();
   const page = await browser.newPage();
+  await page.addInitScript(({ origin, session }) => {
+    if (location.origin === origin) localStorage.setItem('siam-customer', JSON.stringify(session));
+  }, { origin: new URL(env.SIAM_SITE_URL).origin, session });
   page.setDefaultTimeout(30000);
   await page.goto(checkout.url);
   await page.getByLabel('Email', { exact: true }).fill(email);
@@ -85,6 +88,9 @@ try {
   await page.waitForURL(url => url.origin === new URL(env.SIAM_SITE_URL).origin, { timeout: 90000 });
   await page.screenshot({ path: join(directory, 'booking-return.png'), fullPage: true });
   booking = await until(async () => { const b = await row('bookings', checkout.booking_id); return b.state === 'confirmed' && b; });
+  await page.getByRole('button', { name: /Check again/ }).click();
+  await page.getByRole('status').filter({ hasText: 'Booking confirmed' }).waitFor();
+  await page.screenshot({ path: join(directory, 'booking-confirmed.png'), fullPage: true });
   const paid = await stripe(`/checkout/sessions/${booking.stripe_session_id}`);
   assert.equal(paid.livemode, false);
   assert.equal(paid.payment_status, 'paid');
