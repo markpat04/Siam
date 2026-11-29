@@ -88,7 +88,7 @@ try {
   page.setDefaultTimeout(30000);
   await page.goto(checkout.url);
   await page.screenshot({ path: join(directory, 'stripe-checkout-initial.png'), fullPage: true });
-  await page.getByRole('textbox', { name: /email/i }).fill(email);
+  await page.getByPlaceholder('you@example.com').fill(email);
   await page.getByLabel(/Card number/i).fill('4242424242424242');
   await page.getByLabel(/Expiration|Expiry/i).fill('1230');
   await page.getByLabel(/Security code|CVC/i).fill('123');
@@ -180,3 +180,4 @@ function totp(secret) {
   const offset = digest[digest.length - 1] & 15;
   return String((digest.readUInt32BE(offset) & 0x7fffffff) % 1000000).padStart(6, '0');
 }
+
