@@ -31,7 +31,7 @@ const canonical = new URL(paths[locale], Astro.site).href;
         <nav class="top-links" aria-label={locale === 'th' ? 'เมนูหลัก' : 'Main menu'}>
           <a href={`/${locale}/#tours`}>{locale === 'th' ? 'ทัวร์' : 'Tours'}</a>
         </nav>
-        <div class="tools">
+        <div class="tools"><a href={`/${locale}/my-bookings/`}>{locale === 'th' ? 'การจองของฉัน' : 'My bookings'}</a>
           <a class="lang" href={paths[other]} hreflang={other} lang={other}>{other === 'th' ? 'ไทย' : 'EN'}</a>
         </div>
       </div>
