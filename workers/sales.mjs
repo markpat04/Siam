@@ -54,22 +54,35 @@ export async function reconcileSale(env, booking) {
 
 export async function reconcileSales(env) {
   if (!env.SIAM_SUPABASE_URL || !(env.SIAM_SUPABASE_SECRET_KEY || env.SIAM_SUPABASE_SERVICE_ROLE_KEY) || !(env.STRIPE_SECRET_KEY || env.SIAM_STRIPE_SECRET_KEY)) return;
-  const bookings = await database(env, 'bookings?select=id,amount_satang,currency,stripe_payment_intent_id&stripe_payment_intent_id=not.is.null&order=created_at.desc&limit=100');
-  await Promise.allSettled(bookings.map(booking => reconcileSale(env, booking)));
-  const payouts = await stripe(env, 'payouts?limit=100');
-  for (const payout of payouts.data ?? []) {
+  for (let offset = 0; ; offset += 100) {
+    const bookings = await database(env, `bookings?select=id,amount_satang,currency,stripe_payment_intent_id&stripe_payment_intent_id=not.is.null&order=id.asc&limit=100&offset=${offset}`);
+    await Promise.allSettled(bookings.map(booking => reconcileSale(env, booking)));
+    if (bookings.length < 100) break;
+  }
+  let after;
+  do {
+    const payouts = await stripe(env, `payouts?limit=100${after ? '&starting_after=' + encodeURIComponent(after) : ''}`);
+    for (const payout of payouts.data ?? []) {
     if (payout.currency !== 'thb' || !Number.isSafeInteger(payout.amount)) continue;
     await put(env, 'sales_payouts?on_conflict=stripe_payout_id', { stripe_payout_id: payout.id,
       amount_satang: payout.amount, currency: payout.currency, status: payout.status,
       arrival_at: new Date(payout.arrival_date * 1000).toISOString() });
-    const lines = await stripe(env, `balance_transactions?payout=${encodeURIComponent(payout.id)}&limit=100`);
-    for (const line of lines.data ?? []) {
-      if (line.type !== 'charge' && line.type !== 'refund') continue;
-      await database(env, `sales_ledger?stripe_balance_transaction_id=eq.${encodeURIComponent(line.id)}`, {
-        method: 'PATCH', body: JSON.stringify({ stripe_payout_id: payout.id }),
-      });
+    let lineAfter;
+    do {
+      const lines = await stripe(env, `balance_transactions?payout=${encodeURIComponent(payout.id)}&limit=100${lineAfter ? '&starting_after=' + encodeURIComponent(lineAfter) : ''}`);
+      for (const line of lines.data ?? []) {
+        if (line.type !== 'charge' && line.type !== 'refund') continue;
+        await database(env, `sales_ledger?stripe_balance_transaction_id=eq.${encodeURIComponent(line.id)}`, {
+          method: 'PATCH', body: JSON.stringify({ stripe_payout_id: payout.id }),
+        });
+      }
+      lineAfter = lines.has_more ? lines.data.at(-1)?.id : undefined;
+      if (lines.has_more && !lineAfter) throw new Error('Stripe payout pagination incomplete');
+    } while (lineAfter);
     }
-  }
+    after = payouts.has_more ? payouts.data.at(-1)?.id : undefined;
+    if (payouts.has_more && !after) throw new Error('Stripe payout pagination incomplete');
+  } while (after);
 }
 
 export async function salesRoute(request, env) {
