@@ -25,7 +25,8 @@ async function show(){try{const p=await request(); document.documentElement.lang
  }catch(e){status.textContent=String(e);}}
 email.addEventListener('submit',async e=>{e.preventDefault();try{recipient=String(new FormData(email).get('email'));const c=await customerClient();const {error}=await c.auth.signInWithOtp({email:recipient});if(error)throw error;code.hidden=false;status.textContent='Check your email / ตรวจสอบอีเมล';}catch(e){status.textContent=String(e);}});
 code.addEventListener('submit',async e=>{e.preventDefault();try{const c=await customerClient();const {error}=await c.auth.verifyOtp({email:recipient,token:String(new FormData(code).get('code')),type:'email'});if(error)throw error;await show();}catch(e){status.textContent=String(e);}});
-pay.addEventListener('click',async()=>{pay.disabled=true;try{const b=await request(true);location.href=b.url||'/booking?booking='+b.booking_id;}catch(e){status.textContent=String(e);pay.disabled=false;}});
+pay.addEventListener('click',async()=>{pay.disabled=true;try{const b=await request(true);location.href=b.url||'/booking-result?booking='+b.booking_id;}catch(e){status.textContent=String(e);pay.disabled=false;}});
 async function resume(){const c=await customerClient();const {data}=await c.auth.getSession();if(data.session)await show();}
 void resume();
 </script>
+

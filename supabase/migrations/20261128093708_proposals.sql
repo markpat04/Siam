@@ -42,7 +42,7 @@ begin
   if b.customer_id<>p_customer then raise exception 'Verified recipient required'; end if;
   return b;
  end if;
- if offer.expires_at<=clock_timestamp() then raise exception 'Proposal expired'; end if;
+ if offer.expires_at<=clock_timestamp() or offer.travel_date<current_date then raise exception 'Proposal expired'; end if;
  if offer.departure_id is not null then
   if not d.is_open or d.travel_date<current_date or d.capacity-d.committed_seats<offer.adults+offer.children then raise exception 'Departure unavailable'; end if;
   update public.departures set committed_seats=committed_seats+offer.adults+offer.children where id=d.id;
@@ -57,3 +57,4 @@ end $$;
 revoke all on function public.issue_proposal(text,uuid,uuid,date,integer,integer,bigint,text,timestamptz,text,boolean),public.hold_proposal(uuid,uuid,text,boolean) from public,anon,authenticated;
 grant execute on function public.issue_proposal(text,uuid,uuid,date,integer,integer,bigint,text,timestamptz,text,boolean) to authenticated;
 grant execute on function public.hold_proposal(uuid,uuid,text,boolean) to service_role;
+
