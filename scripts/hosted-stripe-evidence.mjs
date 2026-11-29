@@ -35,7 +35,7 @@ try {
   // Admin generates a one-use OTP without sending mail to an external recipient.
   const generated = checked(await service.auth.admin.generateLink({ type: 'magiclink', email }));
   user = generated.user;
-  const { session } = checked(await customer.auth.verifyOtp({ type: 'magiclink', token_hash: generated.properties.hashed_token }));
+  const { session } = checked(await customer.auth.verifyOtp({ type: 'email', email, token: generated.properties.email_otp }));
   assert.ok(session.user.email_confirmed_at);
   const content = {
     en: {
