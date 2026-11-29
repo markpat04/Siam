@@ -92,7 +92,8 @@ try {
   await (await checkoutField(page, frame => frame.getByText('Card', { exact: true }))).click();
   await (await checkoutField(page, frame => frame.getByLabel(/Card number/i))).fill('4242424242424242');
   await (await checkoutField(page, frame => frame.getByLabel(/Expiration|Expiry/i))).fill('1230');
-  await (await checkoutField(page, frame => frame.getByLabel(/Security code|CVC/i))).fill('123');
+  await page.screenshot({ path: join(directory, 'stripe-card-fields.png'), fullPage: true });
+  await (await checkoutField(page, frame => frame.getByLabel(/Security code|CVC|CVV/i))).fill('123');
   const name = await optionalCheckoutField(page, frame => frame.getByLabel(/Cardholder name|Name on card/i));
   if (name) await name.fill('Siam Sandbox Evidence');
   const postal = await optionalCheckoutField(page, frame => frame.getByLabel(/ZIP|Postal code/i));
