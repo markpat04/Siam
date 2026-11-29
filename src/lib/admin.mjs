@@ -280,6 +280,27 @@ async function refreshPaymentAlerts() {
  if(!alerts.length)text(list,'li','No unresolved payment alerts.');
 }
 element('refresh-alerts').addEventListener('click',()=>void run(refreshPaymentAlerts));
+element('sales-filter').addEventListener('submit', event => { event.preventDefault(); void run(async () => {
+  const session = checked(await client.auth.getSession()).session;
+  const params = new URLSearchParams();
+  for (const [key, value] of new FormData(event.currentTarget)) if (String(value).trim()) params.set(key, String(value).trim());
+  const response = await fetch('/api/admin/sales?' + params, { headers: { Authorization: 'Bearer ' + session.access_token } });
+  if (!response.ok) throw new Error('Sales reconciliation is unavailable.');
+  const { rows, discrepancies, payouts } = await response.json();
+  const result = element('sales-result'); result.replaceChildren();
+  const table = document.createElement('table');
+  const head = document.createElement('tr');
+  for (const label of ['Tour', 'Departure', 'Channel', 'Payments', 'Refunds', 'After refunds', 'Fees', 'Net', 'Payouts']) { const cell = document.createElement('th'); cell.textContent = label; head.append(cell); }
+  table.append(head);
+  for (const row of rows) { const tr = document.createElement('tr');
+    for (const value of [row.tour_id, row.departure_id || 'Private', row.channel, row.payments_satang, row.refunds_satang, row.after_refunds_satang, row.fees_satang, row.net_satang, row.payout_count]) { const cell = document.createElement('td'); cell.textContent = String(value ?? ''); tr.append(cell); }
+    table.append(tr); }
+  result.append(table);
+  const payoutTitle = document.createElement('h3'); payoutTitle.textContent = 'Payouts'; result.append(payoutTitle);
+  const payoutList = document.createElement('ul'); for (const payout of payouts) { const li = document.createElement('li'); li.textContent = `${payout.stripe_payout_id}: ${payout.amount_satang} ${payout.currency} (${payout.status})`; payoutList.append(li); } result.append(payoutList);
+  const alerts = element('sales-discrepancies'); alerts.replaceChildren();
+  for (const alert of discrepancies) { const li = document.createElement('li'); li.textContent = `${alert.booking_id}: ${alert.reason}`; alerts.append(li); }
+}); });
 
 element('booking-search').addEventListener('submit',event=>{event.preventDefault();void run(async()=>{
  const {data}=await client.auth.getSession();

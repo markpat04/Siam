@@ -2,11 +2,14 @@ import { refundRoute, reconcileRefunds } from './refunds.mjs';
 import { bookingRoute, deliverConfirmations } from './bookings.mjs';
 import { proposalRoute } from './proposals.mjs';
 import { checkoutRoute, reconcileCheckouts } from './checkout.mjs';
+import { salesRoute, reconcileSales } from './sales.mjs';
 const noStore = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
 
 export default {
-  async scheduled(_event, env, ctx) { ctx.waitUntil(Promise.allSettled([reconcileCheckouts(env), deliverConfirmations(env), reconcileRefunds(env)])); },
+  async scheduled(_event, env, ctx) { ctx.waitUntil(Promise.allSettled([reconcileCheckouts(env), deliverConfirmations(env), reconcileRefunds(env), reconcileSales(env)])); },
   async fetch(request, env, ctx) {
+    const sales = await salesRoute(request, env);
+    if (sales) return sales;
     const refund = await refundRoute(request, env);
     if (refund) return refund;
     const bookings = await bookingRoute(request, env);
