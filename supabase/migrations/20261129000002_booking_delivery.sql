@@ -1,4 +1,5 @@
 alter table public.booking_outbox
+ add column recipient_email text,
  add column attempts integer not null default 0,
  add column next_attempt_at timestamptz not null default now(),
  add column first_attempt_at timestamptz,
@@ -32,10 +33,18 @@ begin
  insert into public.booking_outbox(booking_id,kind,payload)
  select id,'booking.confirmed',to_jsonb(b) from public.bookings b where id=p_booking
  on conflict(booking_id,kind) do update set id=gen_random_uuid(),payload=excluded.payload,delivered_at=null,
- attempts=0,next_attempt_at=now(),first_attempt_at=null,claim_token=null,leased_until=null,last_error=null
+ recipient_email=null,attempts=0,next_attempt_at=now(),first_attempt_at=null,claim_token=null,leased_until=null,last_error=null
  where public.booking_outbox.delivered_at is not null or (public.booking_outbox.attempts>=12 and (public.booking_outbox.leased_until is null or public.booking_outbox.leased_until<now()));
  return true;
 end;
 $$;
 revoke all on function public.claim_booking_confirmations(),public.finish_booking_confirmation(uuid,uuid,boolean,text),public.resend_booking_confirmation(uuid) from public,anon,authenticated;
 grant execute on function public.claim_booking_confirmations(),public.finish_booking_confirmation(uuid,uuid,boolean,text),public.resend_booking_confirmation(uuid) to service_role;
+
+create function public.prepare_booking_confirmation_recipient(p_id uuid,p_claim uuid,p_email text)
+returns text language sql security definer set search_path='' as $$
+ update public.booking_outbox set recipient_email=coalesce(recipient_email,p_email)
+ where id=p_id and claim_token=p_claim and leased_until>now() returning recipient_email;
+$$;
+revoke all on function public.prepare_booking_confirmation_recipient(uuid,uuid,text) from public,anon,authenticated;
+grant execute on function public.prepare_booking_confirmation_recipient(uuid,uuid,text) to service_role;

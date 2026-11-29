@@ -17,7 +17,17 @@ export async function bookingRoute(request, env) {
     });
     if (!auth.ok) return new Response(null, { status: 401, headers });
     const user = await auth.json();
-    if (!user || typeof user.id !== 'string' || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(user.id) || user.is_anonymous !== false || typeof user.email !== 'string' || !user.email.trim() || typeof user.email_confirmed_at !== 'string' || !Number.isFinite(Date.parse(user.email_confirmed_at))) return new Response(null, {status:403,headers});
+    if (
+      !user ||
+      typeof user.id !== "string" ||
+      !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(user.id) ||
+      user.is_anonymous !== false ||
+      typeof user.email !== "string" ||
+      !user.email.trim() ||
+      typeof user.email_confirmed_at !== "string" ||
+      !Number.isFinite(Date.parse(user.email_confirmed_at))
+    )
+      return new Response(null, { status: 403, headers });
     if (staff) {
       const access = await fetch(
         new URL("/rest/v1/rpc/can_manage_tours", env.SIAM_SUPABASE_URL),
@@ -153,30 +163,47 @@ export async function deliverConfirmations(env) {
         error = "retry_window_expired";
         throw new Error("Delivery requires staff review");
       }
-      const response = await fetch(
-        new URL(
-          "/auth/v1/admin/users/" + encodeURIComponent(job.payload.customer_id),
-          env.SIAM_SUPABASE_URL,
-        ),
-        {
-          headers: {
-            apikey:
-              env.SIAM_SUPABASE_SECRET_KEY ||
-              env.SIAM_SUPABASE_SERVICE_ROLE_KEY,
-            Authorization:
-              "Bearer " +
-              (env.SIAM_SUPABASE_SECRET_KEY ||
-                env.SIAM_SUPABASE_SERVICE_ROLE_KEY),
+      let email = job.recipient_email;
+      if (!email) {
+        const response = await fetch(
+          new URL(
+            "/auth/v1/admin/users/" +
+              encodeURIComponent(job.payload.customer_id),
+            env.SIAM_SUPABASE_URL,
+          ),
+          {
+            headers: {
+              apikey:
+                env.SIAM_SUPABASE_SECRET_KEY ||
+                env.SIAM_SUPABASE_SERVICE_ROLE_KEY,
+              Authorization:
+                "Bearer " +
+                (env.SIAM_SUPABASE_SECRET_KEY ||
+                  env.SIAM_SUPABASE_SERVICE_ROLE_KEY),
+            },
+            signal: AbortSignal.timeout(15000),
           },
-          signal: AbortSignal.timeout(15000),
-        },
-      );
-      if (!response.ok) throw new Error("Recipient unavailable");
-      const user = await response.json();
-      if (!user.email) throw new Error("Recipient unavailable");
+        );
+        if (!response.ok) throw new Error("Recipient unavailable");
+        const user = await response.json();
+        if (!user.email) throw new Error("Recipient unavailable");
+        email = await database(
+          env,
+          "rpc/prepare_booking_confirmation_recipient",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              p_id: job.id,
+              p_claim: job.claim_token,
+              p_email: user.email,
+            }),
+          },
+        );
+        if (!email) throw new Error("Delivery claim expired");
+      }
       await sendConfirmation(env, {
         id: job.id,
-        email: user.email,
+        email,
         booking: job.payload,
       });
       success = true;

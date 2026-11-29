@@ -1,4 +1,9 @@
-const identity={id:'00000000-0000-4000-8000-000000000001',is_anonymous:false,email:'test@example.test',email_confirmed_at:'2026-01-01'};
+const identity = {
+  id: "00000000-0000-4000-8000-000000000001",
+  is_anonymous: false,
+  email: "test@example.test",
+  email_confirmed_at: "2026-01-01",
+};
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { bookingRoute, deliverConfirmations } from "../workers/bookings.mjs";
@@ -27,7 +32,11 @@ test("customer collection uses verified owner and rejects unauthenticated reques
       env,
     );
     assert.equal(r.status, 200);
-    assert.ok(calls.some((x) => x.includes("customer_id=eq.00000000-0000-4000-8000-000000000001")));
+    assert.ok(
+      calls.some((x) =>
+        x.includes("customer_id=eq.00000000-0000-4000-8000-000000000001"),
+      ),
+    );
   } finally {
     globalThis.fetch = original;
   }
@@ -82,6 +91,8 @@ test("localized confirmation sends stable delivery identity and retries without 
     if (String(url).includes("claim_booking")) return Response.json([job]);
     if (String(url).includes("/auth/v1/admin/users/"))
       return Response.json({ email: "customer@example.com" });
+    if (String(url).includes("prepare_booking_confirmation_recipient"))
+      return Response.json("customer@example.com");
     if (String(url).includes("api.resend.com"))
       return fail
         ? new Response("secret personal provider error", { status: 503 })
@@ -198,7 +209,33 @@ test("authorized staff find a reference and queue resend without accepting a des
     globalThis.fetch = original;
   }
 });
-test('customer booking list refuses anonymous and unconfirmed identities',async()=>{
- const original=globalThis.fetch;
- try{for(const user of [{id:'bad'},{id:'00000000-0000-4000-8000-000000000001',is_anonymous:true,email:'test@example.test',email_confirmed_at:'2026-01-01'},{id:'00000000-0000-4000-8000-000000000001',is_anonymous:false,email:'test@example.test'}]){globalThis.fetch=async()=>Response.json(user);const r=await bookingRoute(new Request('https://siam.test/api/bookings',{headers:{Authorization:'Bearer token'}}),{SIAM_SUPABASE_URL:'https://db.test'});assert.equal(r.status,403)}}finally{globalThis.fetch=original}
+test("customer booking list refuses anonymous and unconfirmed identities", async () => {
+  const original = globalThis.fetch;
+  try {
+    for (const user of [
+      { id: "bad" },
+      {
+        id: "00000000-0000-4000-8000-000000000001",
+        is_anonymous: true,
+        email: "test@example.test",
+        email_confirmed_at: "2026-01-01",
+      },
+      {
+        id: "00000000-0000-4000-8000-000000000001",
+        is_anonymous: false,
+        email: "test@example.test",
+      },
+    ]) {
+      globalThis.fetch = async () => Response.json(user);
+      const r = await bookingRoute(
+        new Request("https://siam.test/api/bookings", {
+          headers: { Authorization: "Bearer token" },
+        }),
+        { SIAM_SUPABASE_URL: "https://db.test" },
+      );
+      assert.equal(r.status, 403);
+    }
+  } finally {
+    globalThis.fetch = original;
+  }
 });
