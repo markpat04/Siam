@@ -29,4 +29,3 @@ pay.addEventListener('click',async()=>{pay.disabled=true;try{const b=await reque
 async function resume(){const c=await customerClient();const {data}=await c.auth.getSession();if(data.session)await show();}
 void resume();
 </script>
-

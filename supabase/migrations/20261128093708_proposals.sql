@@ -57,4 +57,3 @@ end $$;
 revoke all on function public.issue_proposal(text,uuid,uuid,date,integer,integer,bigint,text,timestamptz,text,boolean),public.hold_proposal(uuid,uuid,text,boolean) from public,anon,authenticated;
 grant execute on function public.issue_proposal(text,uuid,uuid,date,integer,integer,bigint,text,timestamptz,text,boolean) to authenticated;
 grant execute on function public.hold_proposal(uuid,uuid,text,boolean) to service_role;
-
