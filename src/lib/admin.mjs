@@ -293,12 +293,22 @@ element('booking-search').addEventListener('submit',event=>{event.preventDefault
  if(b.state==='confirmed'){const button=document.createElement('button');button.type='button';button.textContent='Resend confirmation email';button.addEventListener('click',()=>void run(async()=>{const {data}=await client.auth.getSession();const r=await fetch('/api/admin/bookings/'+b.id+'/resend',{method:'POST',headers:{Authorization:'Bearer '+data.session.access_token}});if(!r.ok)throw new Error('Unable to queue confirmation.');status.textContent='Confirmation queued. Delivery may take a few minutes.'}));result.append(button)}
  }
 })});
-onSubmit(element('proposal-form'), async data => {
- const offer=checked(await client.rpc('issue_proposal',{
- p_email:data.get('email'),p_tour:data.get('tour'),p_departure:data.get('departure')||null,
- p_date:data.get('date'),p_adults:Number(data.get('adults')),p_children:Number(data.get('children')),
- p_amount:Number(data.get('amount')),p_terms:data.get('terms'),p_expiry:new Date(String(data.get('expiry'))).toISOString(),
- p_locale:data.get('locale'),p_ready:data.get('ready')==='on'
- }));
- element('proposal-link').textContent=location.origin+'/proposal?proposal='+offer.id;
+onSubmit(element("proposal-form"), async (data) => {
+  const offer = checked(
+    await client.rpc("issue_proposal", {
+      p_email: data.get("email"),
+      p_tour: data.get("tour"),
+      p_departure: data.get("departure") || null,
+      p_date: data.get("date"),
+      p_adults: Number(data.get("adults")),
+      p_children: Number(data.get("children")),
+      p_amount: Number(data.get("amount")),
+      p_terms: data.get("terms"),
+      p_expiry: new Date(String(data.get("expiry")) + "+07:00").toISOString(),
+      p_locale: data.get("locale"),
+      p_ready: data.get("ready") === "on",
+    }),
+  );
+  element("proposal-link").textContent =
+    location.origin + "/proposal?proposal=" + offer.id;
 });
