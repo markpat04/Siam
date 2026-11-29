@@ -5,7 +5,7 @@ import {proposalRoute} from '../workers/proposals.mjs';
 const id='00000000-0000-4000-8000-000000000001';
 test('proposal HTTP hides offer from a different or unverified recipient',async()=>{
  const original=globalThis.fetch;let verified=true,email='intruder@example.com';
- globalThis.fetch=async input=>new URL(input).pathname==='/auth/v1/user'?Response.json({id,email,email_confirmed_at:verified?'2026-01-01':null}):Response.json([{id,recipient_email:'guest@example.com',locale:'th'}]);
+ globalThis.fetch=async input=>new URL(input).pathname==='/auth/v1/user'?Response.json({id,email,is_anonymous:false,email_confirmed_at:verified?'2026-01-01':null}):Response.json([{id,recipient_email:'guest@example.com',locale:'th'}]);
  const env={SIAM_SUPABASE_URL:'https://example.com',SIAM_SUPABASE_SECRET_KEY:'secret',SIAM_SUPABASE_PUBLISHABLE_KEY:'public'};
  try {
  const req=()=>new Request('https://siam.example/api/proposals/'+id,{headers:{authorization:'Bearer token'}});
@@ -20,5 +20,5 @@ test('staff can specify immutable recipient, terms, expiry and private readiness
  const admin=await readFile(new URL('../src/pages/admin/index.astro',import.meta.url),'utf8');
  for(const name of ['email','terms','expiry','ready','locale']) assert.ok(admin.includes('name="'+name+'"'));
  const customer=await readFile(new URL('../src/pages/proposal.astro',import.meta.url),'utf8');
- assert.ok(customer.includes('Intl.NumberFormat(p.locale'));assert.ok(customer.includes("currency:'THB'"));assert.ok(customer.includes('p.terms'));assert.ok(customer.includes('p.expires_at'));
+ assert.ok(customer.includes('Intl.NumberFormat(p.locale'));assert.ok(/currency:\s*["']THB["']/.test(customer));assert.ok(customer.includes('p.terms'));assert.ok(customer.includes('p.expires_at'));
 });

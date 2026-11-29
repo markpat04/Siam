@@ -40,7 +40,12 @@ try {
  const hold=(id=p.id,email='guest@example.com',confirmed=true)=>(db.query(`select * from hold_proposal($1,$2,$3,$4)`,[id,customer,email,confirmed]));
  await assert.rejects(hold(p.id,'other@example.com'),/recipient/);
  await assert.rejects(hold(p.id,'guest@example.com',false),/recipient/);
+ await db.exec("reset role");
+ await db.query("update tours set published = jsonb_set(published, '{en,pickup}', '\"Changed after issue\"') where id = $1", [tour.id]);
+ await db.exec('set role service_role');
  const pair=await Promise.all([hold(),hold()]);
+ assert.equal(pair[0].rows[0].snapshot.pickup, 'Hotel');
+ assert.equal(pair[0].rows[0].snapshot.tour.en.pickup, 'Hotel');
  assert.equal(pair[0].rows[0].id,pair[1].rows[0].id);
  assert.equal(Number(pair[0].rows[0].amount_satang),25000);
  assert.equal(pair[0].rows[0].snapshot.channel,'messenger');
@@ -61,5 +66,9 @@ try {
 
  await db.exec('reset role; set role service_role');
  assert.equal((await hold(privateOffer.id)).rows[0].departure_id,null);
+ await db.query("update proposals set expires_at = now() - interval '1 second' where id = $1", [p.id]);
+ await assert.rejects(hold(), /expired/);
+ await db.query("update bookings set stripe_session_id = 'cs_existing' where proposal_id = $1", [p.id]);
+ assert.equal((await hold()).rows[0].id, pair[0].rows[0].id);
  console.log('Proposal recipient, duplicate hold, snapshot, expiry and private readiness passed');
 } finally {await db.close();}
