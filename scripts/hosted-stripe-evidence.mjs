@@ -23,7 +23,7 @@ const sessions = [];
 try {
   const account = await stripe('/account');
   assert.match(account.id, /^acct_/);
-  if (env.SIAM_STRIPE_ACCOUNT_ID) assert.equal(account.id, env.SIAM_STRIPE_ACCOUNT_ID);
+  assert.equal(account.id, env.SIAM_STRIPE_ACCOUNT_ID || 'acct_1UfS93BfmWoNCZg6', 'Unexpected Siam sandbox account');
   report.stripeAccountId = account.id;
   // Admin generates a one-use OTP without sending mail to an external recipient.
   const generated = checked(await service.auth.admin.generateLink({ type: 'magiclink', email }));
