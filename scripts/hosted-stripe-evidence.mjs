@@ -21,6 +21,10 @@ const email = `stripe-evidence-${randomUUID()}@example.com`;
 let user, departure, browser;
 const sessions = [];
 try {
+  const account = await stripe('/account');
+  assert.match(account.id, /^acct_/);
+  if (env.SIAM_STRIPE_ACCOUNT_ID) assert.equal(account.id, env.SIAM_STRIPE_ACCOUNT_ID);
+  report.stripeAccountId = account.id;
   // Admin generates a one-use OTP without sending mail to an external recipient.
   const generated = checked(await service.auth.admin.generateLink({ type: 'magiclink', email }));
   user = generated.user;
@@ -38,6 +42,9 @@ try {
   assert.equal(retry.url, checkout.url);
   let booking = await row('bookings', checkout.booking_id);
   sessions.push(booking.stripe_session_id);
+  const openSession = await stripe(`/checkout/sessions/${booking.stripe_session_id}`);
+  assert.equal(openSession.livemode, false, 'Refuse to interact with a live Checkout Session');
+  assert.equal(openSession.status, 'open');
   assert.equal(booking.amount_satang, 15000);
   assert.equal((await row('departures', departure.id)).committed_seats, 2);
   assert.equal(booking.snapshot.tour_slug, tour.slug);

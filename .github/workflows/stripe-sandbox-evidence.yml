@@ -18,6 +18,7 @@ jobs:
       SIAM_SUPABASE_SECRET_KEY: ${{ secrets.SIAM_SUPABASE_SECRET_KEY }}
       STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
       STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+      SIAM_STRIPE_ACCOUNT_ID: ${{ vars.SIAM_STRIPE_ACCOUNT_ID }}
       SIAM_HOSTED_EVIDENCE_DIR: stripe-evidence
     steps:
       - uses: actions/checkout@v6
