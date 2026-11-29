@@ -21,8 +21,7 @@ async function read(path) {
 
 const site = SIAM_SITE_URL ?? 'http://localhost:8787';
 const pages = [
-  ['index', '/', true], ['tours', '/tours', true], ['tour', '/tour', false],
-  ['booking', '/booking', false], ['booking-status', '/booking-status', false],
+  ['index', '/', true], ['tours', '/tours', true],
   ['outing', '/outing', true], ['outing-detail', '/outing-detail', true], ['about', '/about', true],
 ];
 const sitemap = await read('/sitemap.xml');
@@ -41,15 +40,25 @@ const home = await read('/');
 assert.match(home, /"@type":"WebSite"/);
 assert.match(home, /fetchpriority="high" srcset="[^"]+\.webp[^"]+" sizes="max\(100vw, 150vh\)" src="assets\/img\/tour-fuji.jpg"/);
 assert.match(await read('/assets/css/site.css'), /@media/);
+assert.ok(!home.includes('href="/th/#tours"'));
+const bookingStatus = await read('/booking-status.html');
+assert.ok(bookingStatus.includes('การจองของฉัน'));
+assert.ok(bookingStatus.includes('id="bookings"'));
+assert.ok(!bookingStatus.includes('SBT-2570-0142'));
 
 const expected = SIAM_TOURS_FILE ? releasedTours.parse(JSON.parse(await readFile(SIAM_TOURS_FILE, 'utf8'))) : [];
 const release = JSON.parse(await read('/release.json'));
 assert.equal(release.release, SIAM_RELEASE_ID ?? 'local');
 assert.deepEqual(release.tours, expected.map(({ slug }) => slug));
 if (expected.length) {
-  assert.ok(home.includes('href="/th/#tours"'));
+  assert.ok(home.includes('href="/tours#published-tours"'));
   const catalogue = await read('/tours.html');
-  for (const { slug } of expected) assert.ok(catalogue.includes(tourPath('th', slug)));
+  for (const { slug } of expected) {
+    assert.ok(catalogue.includes(`/tour/${slug}/`));
+    const detail = await read(`/tour/${slug}/`);
+    assert.ok(detail.includes('ชำระเงินผ่าน Stripe'));
+    assert.ok(detail.includes('rel="canonical"'));
+  }
 }
 for (const locale of ['th', 'en']) {
   const catalogue = await read(`/${locale}/`);
