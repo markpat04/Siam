@@ -31,4 +31,3 @@ Hosted sandbox end-to-end evidence remains required: configure keys and the webh
 Sources: [Checkout Session creation](https://docs.stripe.com/api/checkout/sessions/create), [fulfillment](https://docs.stripe.com/checkout/fulfillment), [webhook signatures and delivery](https://docs.stripe.com/webhooks), [idempotent requests](https://docs.stripe.com/api/idempotent_requests).
 
 The staging workflow includes configured payment secrets in the server-only Worker secrets file; they are optional for static builds. It derives SIAM_PUBLIC_ORIGIN from SIAM_SITE_URL. The Worker also accepts the older SIAM_STRIPE_* and SIAM_SUPABASE_SERVICE_ROLE_KEY names for local fixtures.
-
