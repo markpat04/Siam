@@ -6,7 +6,7 @@ permissions:
 jobs:
   evidence:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     environment: staging
     concurrency:
       group: siam-tour-staging
@@ -20,6 +20,7 @@ jobs:
       STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
       SIAM_STRIPE_ACCOUNT_ID: ${{ vars.SIAM_STRIPE_ACCOUNT_ID }}
       SIAM_HOSTED_EVIDENCE_DIR: stripe-evidence
+      SIAM_MANUAL_CHECKOUT: ${{ vars.SIAM_MANUAL_CHECKOUT }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6

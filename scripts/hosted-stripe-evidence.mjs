@@ -80,6 +80,11 @@ try {
   assert.equal((await row('departures', departure.id)).committed_seats, 2);
   report.checks.push('Unauthenticated checkout and invalid webhook signature rejected; insufficient capacity leaves inventory unchanged');
   report.checks.push('Authenticated server-priced checkout, immutable snapshot and durable request-key retry reserve two seats once');
+  if (env.SIAM_MANUAL_CHECKOUT === 'true') {
+    console.info(`Manual Siam sandbox Checkout URL: ${checkout.url}`);
+    await writeFile(join(directory, 'manual-checkout-url.txt'), checkout.url + '\n');
+    booking = await until(async () => { const b = await row('bookings', checkout.booking_id); return b.state === 'confirmed' && b; }, 12 * 60 * 1000);
+  } else {
   browser = await chromium.launch();
   const page = await browser.newPage();
   await page.addInitScript(({ origin, session }) => {
@@ -118,6 +123,7 @@ try {
   await page.getByRole('button', { name: /Check again/ }).click();
   await page.getByText('Confirmed', { exact: false }).first().waitFor();
   await page.screenshot({ path: join(directory, 'booking-confirmed.png'), fullPage: true });
+  }
   const paid = await stripe(`/checkout/sessions/${booking.stripe_session_id}`);
   assert.equal(paid.livemode, false);
   assert.equal(paid.payment_status, 'paid');
@@ -179,8 +185,8 @@ async function stripe(path, method = 'GET') {
   assert.equal(response.status, 200, `Stripe ${path}: HTTP ${response.status}`);
   return response.json();
 }
-async function until(read) {
-  const deadline = Date.now() + 180000;
+async function until(read, timeoutMs = 180000) {
+  const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) { const value = await read(); if (value) return value; await new Promise(resolve => setTimeout(resolve, 2000)); }
   throw new Error('Timed out waiting for durable hosted payment/webhook state');
 }
