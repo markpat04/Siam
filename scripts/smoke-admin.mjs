@@ -51,9 +51,7 @@ try {
 
   let tourImage = 'https://example.com/siam-tour.webp';
   if (hosted) {
-    await page.goto(new URL('/en/', site).href);
-    const hero = await page.locator('img[fetchpriority="high"]').getAttribute('src');
-    tourImage = new URL(hero, site).href;
+    tourImage = new URL('/assets/img/tour-fuji.jpg', site).href;
   }
   await page.goto(new URL('/admin/', site).href);
   await page.locator('#signin').getByLabel('Email', { exact: true }).fill(login.email);
