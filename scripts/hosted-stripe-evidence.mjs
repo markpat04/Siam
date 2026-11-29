@@ -19,7 +19,7 @@ const staff = createClient(env.SIAM_SUPABASE_URL, env.SIAM_SUPABASE_PUBLISHABLE_
 const checked = result => { if (result.error) throw new Error(result.error.message); return result.data; };
 const report = { startedAt: new Date().toISOString(), checks: [] };
 const email = `stripe-evidence-${randomUUID()}@example.com`;
-let user, staffUser, departure, browser;
+let user, staffUser, tour, departure, browser;
 const sessions = [];
 try {
   const account = await stripe('/account');
@@ -37,10 +37,22 @@ try {
   user = generated.user;
   const { session } = checked(await customer.auth.verifyOtp({ type: 'magiclink', token_hash: generated.properties.hashed_token }));
   assert.ok(session.user.email_confirmed_at);
-  const tour = checked(await service.from('tours').select('id,slug,published,revision').not('published', 'is', null).limit(1)).at(0);
-  assert.ok(tour, 'A published staging tour is required');
-  // Reuse published content; isolate inventory on an otherwise unused far-future date.
-  const travelDate = `2098-${String(1 + Math.floor(Math.random() * 12)).padStart(2, '0')}-${String(1 + Math.floor(Math.random() * 28)).padStart(2, '0')}`;
+  const content = {
+    en: {
+      title: 'Sandbox payment evidence tour', destination: 'Phang Nga', description: 'Disposable staging payment verification',
+      itinerary: 'Sandbox checkout verification', pickup: 'Sandbox hotel pickup', inclusions: 'Sandbox transport',
+      cancellation: 'Sandbox fixture; no real travel', seoTitle: 'Sandbox evidence', seoDescription: 'Staging test fixture',
+    },
+    th: {
+      title: 'ทัวร์ทดสอบการชำระเงิน', destination: 'พังงา', description: 'ทดสอบระบบชำระเงิน',
+      itinerary: 'ทดสอบการจอง', pickup: 'โรงแรมทดสอบ', inclusions: 'รถรับส่งทดสอบ',
+      cancellation: 'ทดสอบระบบเท่านั้น', seoTitle: 'ทัวร์ทดสอบ', seoDescription: 'ข้อมูลสำหรับทดสอบระบบ',
+    },
+    photos: [{ url: 'https://images.unsplash.com/photo-1500375592092-40eb2168fd21', alt: { en: 'Sea', th: 'ทะเล' } }],
+  };
+  tour = checked(await staff.from('tours').insert({ slug: `stripe-evidence-${randomUUID()}`, draft: content, published: content }).select().single());
+  // A dedicated tour keeps inventory and cleanup independent of real staging content.
+  const travelDate = '2098-06-15';
   departure = checked(await staff.from('departures').insert({ tour_id: tour.id, travel_date: travelDate, capacity: 3, adult_satang: 10000, child_satang: 5000, is_open: true }).select().single());
   const selection = { departure: departure.id, adults: 1, children: 1, locale: 'en', request_key: randomUUID() };
   const checkout = await api('/api/checkout', selection);
@@ -131,6 +143,7 @@ try {
     if (current?.status === 'open') await stripe(`/checkout/sessions/${id}/expire`, 'POST');
   }
   if (departure) checked(await staff.from('departures').update({ is_open: false }).eq('id', departure.id));
+  if (tour) checked(await staff.from('tours').update({ published: null }).eq('id', tour.id));
   if (user) checked(await service.auth.admin.deleteUser(user.id));
   if (staffUser) checked(await service.auth.admin.deleteUser(staffUser.id));
   await browser?.close();
