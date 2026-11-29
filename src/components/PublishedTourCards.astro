@@ -1,12 +1,13 @@
 ---
 import { publishedTours } from '../lib/publication.mjs';
-import { tourImageSet, tourPath } from '../lib/tours.mjs';
+import { tourImageSet } from '../lib/tours.mjs';
 ---
-<section aria-label="ทัวร์ที่เปิดให้บริการ" style="margin-bottom: 24px">
+<section id="published-tours" aria-label="ทัวร์ที่เปิดให้บริการ" style="margin-bottom: 24px">
   <h2 class="h" style="font-size: 22px; margin: 0 0 12px">ทัวร์ที่เปิดให้บริการ</h2>
+  {publishedTours.length === 0 && <p role="status" style="background: #FFFFFF; border: 1px solid #F3E3D3; border-radius: 18px; padding: 22px">ขณะนี้ยังไม่มีทัวร์ที่เปิดจอง กรุณากลับมาตรวจสอบอีกครั้ง</p>}
   <div class="grid">
     {publishedTours.map(({ id, slug, published }) => (
-      <a class="card" href={tourPath('th', slug)} data-analytics-impression data-analytics-event="tour_click" data-tour-id={id}
+      <a class="card" href={`/tour/${slug}/`} data-analytics-impression data-analytics-event="tour_click" data-tour-id={id}
         style="text-decoration: none; color: #1F1A17; background: #FFFFFF; border: 1px solid #F3E3D3; border-radius: 22px; overflow: hidden; display: flex; flex-direction: column">
         <span style="position: relative; display: block; height: 190px">
           <img src={published.photos[0].url} srcset={tourImageSet(published.photos[0])}

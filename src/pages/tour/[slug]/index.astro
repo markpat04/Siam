@@ -1,0 +1,64 @@
+---
+import DepartureQuotes from '../../../components/DepartureQuotes.astro';
+import { publishedTours, siteUrl } from '../../../lib/publication.mjs';
+import { tourImageSet } from '../../../lib/tours.mjs';
+
+export function getStaticPaths() {
+  return publishedTours.map(tour => ({ params: { slug: tour.slug }, props: { tour } }));
+}
+
+const { tour } = Astro.props;
+const { id, slug, published } = tour;
+const content = published.th;
+const canonical = new URL(`/tour/${slug}/`, siteUrl).href;
+const structured = JSON.stringify({
+  '@context': 'https://schema.org', '@type': 'TouristTrip', identifier: id,
+  name: content.title, description: content.description, url: canonical,
+  image: published.photos.map(({ url }) => url),
+}).replaceAll('<', '\\u003c');
+---
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{content.seoTitle}</title>
+  <meta name="description" content={content.seoDescription} />
+  <link rel="canonical" href={canonical} />
+  <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Bricolage+Grotesque:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/css/site.css" />
+  <script type="application/ld+json" set:html={structured} />
+</head>
+<body>
+  <header class="v5-header">
+    <div class="wrap nav">
+      <a href="/" aria-label="Siamburi — หน้าแรก"><img src="/assets/img/logo-mark-white2.svg" alt="Siamburi" width="160" height="32" /></a>
+      <nav aria-label="เมนูหลัก"><a href="/tours">ทัวร์</a><a href="/outing">Outing บริษัท</a><a href="/about">เกี่ยวกับเรา</a></nav>
+      <a href="/th/my-bookings/">การจองของฉัน</a>
+    </div>
+  </header>
+  <main>
+    <section class="hero"><div class="wrap hero-grid">
+      <div><a class="crumb" href="/tours#published-tours">← ทัวร์ที่เปิดให้บริการ</a><p class="eyebrow">{content.destination}</p><h1>{content.title}</h1><p>{content.description}</p><a class="book-link" href="#departures">ดูรอบเดินทางและจองที่นั่ง ↗</a></div>
+      <img src={published.photos[0].url} srcset={tourImageSet(published.photos[0])} sizes="(max-width: 760px) 100vw, 50vw" alt={published.photos[0].alt.th} width="900" height="600" fetchpriority="high" />
+    </div></section>
+    <div class="wrap details">
+      <section id="departures" class="panel"><DepartureQuotes id={id} locale="th" /></section>
+      <section class="panel"><h2>โปรแกรมทัวร์</h2><p>{content.itinerary}</p></section>
+      <section class="panel"><h2>จุดรับและส่ง</h2><p>{content.pickup}</p></section>
+      <section class="panel"><h2>สิ่งที่รวม</h2><p>{content.inclusions}</p></section>
+      <section class="panel"><h2>เงื่อนไขการยกเลิก</h2><p>{content.cancellation}</p></section>
+      {published.photos.length > 1 && <div class="gallery">{published.photos.slice(1).map(photo => <img src={photo.url} srcset={tourImageSet(photo)} sizes="(max-width: 760px) 100vw, 33vw" alt={photo.alt.th} loading="lazy" />)}</div>}
+    </div>
+  </main>
+</body>
+</html>
+<style>
+  :global(html){scroll-behavior:smooth} :global(body){margin:0;background:#fff8f1;color:#1f1a17;font-family:Anuphan,sans-serif}
+  .wrap{max-width:1240px;margin:auto;padding:0 32px}.v5-header{background:#ff4e0d;color:white}.nav{min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:24px}.nav img{display:block}.nav nav{display:flex;gap:28px}.nav a{color:white;text-decoration:none;font-weight:600}
+  .hero{background:linear-gradient(150deg,#ff4e0d,#ff8a4c 55%,#fff8f1);padding:42px 0 90px}.hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}.hero h1{font-size:clamp(36px,5vw,64px);line-height:1.13;margin:12px 0}.hero p{font-size:19px;line-height:1.7}.hero img{width:100%;height:440px;object-fit:cover;border-radius:28px;box-shadow:0 18px 38px #71321f44}.crumb{color:white}.eyebrow{font-weight:700}.book-link{display:inline-flex;background:white;color:#d9480f;padding:17px 22px;border-radius:14px;text-decoration:none;font-weight:700}
+  .details{display:grid;gap:22px;max-width:1000px;margin-top:-45px;position:relative;padding-bottom:80px}.panel{background:white;border:1px solid #f3e3d3;border-radius:26px;padding:28px}.panel p{white-space:pre-line;line-height:1.8}.panel h2{margin-top:0}.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.gallery img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:18px}
+  @media(max-width:760px){.wrap{padding:0 18px}.nav{flex-wrap:wrap;padding-top:12px;padding-bottom:12px}.nav nav{order:3;width:100%;justify-content:space-between;gap:12px}.hero-grid{grid-template-columns:1fr}.hero{padding-top:28px}.hero img{height:280px}.gallery{grid-template-columns:1fr}.panel{padding:20px}}
+</style>
