@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 import { chromium } from 'playwright';
 import { createTestHarness } from 'wrangler';
+import { tourPath } from '../src/lib/tours.mjs';
 
 const { SIAM_SUPABASE_URL, SIAM_SUPABASE_PUBLISHABLE_KEY, SIAM_SUPABASE_SECRET_KEY } = process.env;
 const evidence = process.env.SIAM_HOSTED_EVIDENCE_DIR;
@@ -154,7 +155,7 @@ async function checkRoutes(status) {
     const storefront = await page.context().newPage();
     try {
       for (const locale of ['th', 'en']) {
-        const url = new URL(`/${locale}/tours/${slug}/`, site);
+        const url = new URL(tourPath(locale, slug), site);
         const deadline = Date.now() + 10 * 60 * 1000;
         for (;;) {
           const response = await storefront.request.get(url.href, { headers: { 'Cache-Control': 'no-cache' } });
@@ -169,6 +170,13 @@ async function checkRoutes(status) {
           await storefront.screenshot({ path: join(evidence, `storefront-${locale}.png`), fullPage: true });
         }
       }
+      const home = await storefront.goto(site.href);
+      assert.equal(home.status(), 200);
+      const card = storefront.locator(`#published-tours a[href="${tourPath('th', slug)}"]`);
+      if (status === 200) {
+        await card.waitFor();
+        await storefront.screenshot({ path: join(evidence, 'v5-published-home.png'), fullPage: true });
+      } else assert.equal(await card.count(), 0);
     } finally {
       await storefront.close();
     }
@@ -181,7 +189,7 @@ async function checkRoutes(status) {
   try {
     const address = (await storefront.listen()).url;
     for (const locale of ['th', 'en']) {
-      const path = `/${locale}/tours/${slug}/`;
+      const path = tourPath(locale, slug);
       const detail = await storefront.fetch(path);
       assert.equal(detail.status, status, path);
       if (status === 200) {
