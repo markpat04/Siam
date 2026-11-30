@@ -3,7 +3,7 @@ import { publishedTours } from '../lib/publication.mjs';
 import { tourImageSet } from '../lib/tours.mjs';
 import { destinations, destinationPath } from '../lib/destinations.mjs';
 ---
-<section id="published-tours" aria-label="ทัวร์ที่เปิดให้บริการ" style="margin-bottom: 24px">
+<section id="published-tours" aria-label="ทัวร์ที่เปิดให้บริการ" style="position: relative; z-index: 10; margin-bottom: 24px">
   <h2 class="h" style="font-size: 22px; margin: 0 0 12px">ทัวร์ที่เปิดให้บริการ</h2>
   {publishedTours.length === 0 && <p role="status" style="background: #FFFFFF; border: 1px solid #F3E3D3; border-radius: 18px; padding: 22px">ขณะนี้ยังไม่มีทัวร์ที่เปิดจอง กรุณากลับมาตรวจสอบอีกครั้ง</p>}
   <div class="grid">
