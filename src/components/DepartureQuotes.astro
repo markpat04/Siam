@@ -65,7 +65,7 @@ const th = locale === 'th';
       const pending = sessionStorage.getItem(emailKey);
       emailForm.hidden = signedIn || Boolean(pending);
       codeForm.hidden = signedIn || !pending;
-      authStatus.textContent = signedIn ? (th ? 'เข้าสู่ระบบแล้ว' : 'Signed in') : (pending ? (th ? 'ส่งรหัสไปที่ ' : 'Code sent to ') + pending : '');
+      authStatus.textContent = signedIn ? (th ? 'เข้าสู่ระบบแล้ว' : 'Signed in') : (pending ? (th ? 'ส่งอีเมลไปที่ ' : 'Email sent to ') + pending + (th ? ' · เปิดลิงก์ในอีเมล หรือกรอกรหัสหากมี' : ' · Open the email link, or enter a code if provided') : '');
     }
     async function select(id: string, date: string, adults: string, children: string) {
       for (const [key, value] of Object.entries({ departure: id, adults, children })) url.searchParams.set(key, value);
@@ -90,7 +90,10 @@ const th = locale === 'th';
         const fields = new FormData(step);
         if (step === emailForm) {
           const email = String(fields.get('email')).trim();
-          const { error } = await client.auth.signInWithOtp({ email });
+          const { error } = await client.auth.signInWithOtp({
+            email,
+            options: { emailRedirectTo: url.origin + url.pathname + url.search },
+          });
           if (error) throw error;
           sessionStorage.setItem(emailKey, email);
           showStep(false);
