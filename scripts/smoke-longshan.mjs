@@ -34,9 +34,12 @@ try {
   await page.screenshot({ path: 'docs/evidence/staging-v5/longshan-desktop.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: 'docs/evidence/staging-v5/longshan-mobile.png', fullPage: true });
+  await page.getByRole('button', { name: 'เลือกรอบเดินทาง' }).click();
+  await page.getByLabel('อีเมล', { exact: true }).waitFor();
+  await page.screenshot({ path: 'docs/evidence/staging-v5/longshan-signin.png', fullPage: true });
   await context.close();
   await page.video().saveAs('docs/evidence/staging-v5/longshan-navigation.webm');
-  console.info(`Verified ${page.url()} with THB 3,751.25 quote and Messenger link.`);
+  console.info(`Verified ${page.url()} with THB 3,751.25 quote, Messenger link and email sign-in entry.`);
 } finally {
   await browser.close();
   await rm(videoDirectory, { recursive: true, force: true });
