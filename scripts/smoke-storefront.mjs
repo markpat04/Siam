@@ -4,12 +4,12 @@ import { join } from 'node:path';
 import { destinations, destinationPath } from '../src/lib/destinations.mjs';
 import { releasedTours, tourPath } from '../src/lib/tours.mjs';
 
-const { SIAM_TOURS_FILE, SIAM_RELEASE_ID, SIAM_SITE_URL, SIAM_ARTIFACT_DIR = 'dist' } = process.env;
+const { SIAM_TOURS_FILE, SIAM_RELEASE_ID, SIAM_SITE_URL, SIAM_SMOKE_URL, SIAM_ARTIFACT_DIR = 'dist' } = process.env;
 const live = process.argv.includes('--live');
 
 async function read(path) {
   if (live) {
-    const response = await fetch(new URL(path, SIAM_SITE_URL), {
+    const response = await fetch(new URL(path, SIAM_SMOKE_URL ?? SIAM_SITE_URL), {
       headers: { 'Cache-Control': 'no-cache' }, signal: AbortSignal.timeout(10000),
     });
     assert.equal(response.status, 200, path);
@@ -91,9 +91,9 @@ for (const locale of ['th', 'en']) {
 }
 assert.match(await read('/admin/'), /Siam tour Admin/);
 if (live) {
-  const denied = await fetch(new URL('/api/admin/tour-release', SIAM_SITE_URL), { method: 'POST' });
+  const denied = await fetch(new URL('/api/admin/tour-release', SIAM_SMOKE_URL ?? SIAM_SITE_URL), { method: 'POST' });
   assert.equal(denied.status, 401);
-  const config = await fetch(new URL('/api/admin/config', SIAM_SITE_URL));
+  const config = await fetch(new URL('/api/admin/config', SIAM_SMOKE_URL ?? SIAM_SITE_URL));
   assert.equal(config.status, 200);
   assert.ok((await config.json()).key);
 }

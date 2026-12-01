@@ -47,6 +47,7 @@ jobs:
       cancel-in-progress: false
     env:
       SIAM_SITE_URL: ${{ vars.SIAM_STAGING_URL }}
+      SIAM_SMOKE_URL: https://siam-staging.mark254741.workers.dev
       SIAM_RELEASE_ID: ${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v6
