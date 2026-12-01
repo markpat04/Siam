@@ -2,6 +2,10 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "siam-staging",
   "main": "./workers/admin.mjs",
+  "routes": [
+    { "pattern": "siamburitour.com", "custom_domain": true },
+    { "pattern": "www.siamburitour.com", "custom_domain": true }
+  ],
   "compatibility_date": "2026-11-28",
   "triggers": { "crons": ["* * * * *"] },
   "assets": {
