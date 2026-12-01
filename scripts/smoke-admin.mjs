@@ -204,7 +204,7 @@ async function checkRoutes(status) {
           await buyer.getByRole('button', { name: 'Select departure' }).click();
           const email = `buyer-${randomUUID()}@example.com`;
           await buyer.getByLabel('Email address').fill(email);
-          await buyer.getByRole('button', { name: 'Send code' }).click();
+          await buyer.getByRole('button', { name: 'Send sign-in email' }).click();
           const codeField = buyer.getByLabel('Email code');
           await codeField.waitFor();
           const mail = await inboxCode(email);
@@ -254,7 +254,7 @@ async function checkHostedCustomer(buyer) {
     await buyer.getByText(/3,751\.25/).waitFor();
     await buyer.getByRole('button', { name: 'Select departure' }).click();
     await buyer.getByLabel('Email address').fill(email);
-    await buyer.getByRole('button', { name: 'Send code' }).click();
+    await buyer.getByRole('button', { name: 'Send sign-in email' }).click();
     const codeField = buyer.getByLabel('Email code');
     await codeField.waitFor();
     await codeField.evaluate(input => { input.style.webkitTextSecurity = 'disc'; });
