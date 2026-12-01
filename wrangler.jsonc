@@ -2,6 +2,7 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "siam-staging",
   "main": "./workers/admin.mjs",
+  "workers_dev": true,
   "routes": [
     { "pattern": "siamburitour.com", "custom_domain": true },
     { "pattern": "www.siamburitour.com", "custom_domain": true }
