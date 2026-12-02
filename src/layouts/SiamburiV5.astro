@@ -62,6 +62,14 @@ if (page.id === 'index' || page.id === 'tours') {
   body = body.replace(/(<\/header>)/gi, `<a href="${englishPath}" hreflang="en" lang="en" style="position:absolute;right:16px;top:82px;background:#fff;color:#1f1a17;padding:8px 12px;border-radius:10px;z-index:2">English</a>$1`);
 }
 if (page.id === 'tours') body = body.replace('<b class="h" style="font-size: 22px">14</b>', `<b class="h" style="font-size: 22px">${publishedTours.length}</b>`);
+const localImages = import.meta.glob<{ default: ImageMetadata }>('../../siamburi-v5/assets/img/*.{jpg,png}', { eager: true });
+const imagePaths = [...new Set(body.match(/assets\/img\/[\w-]+\.(?:jpg|png)/g) ?? [])];
+for (const path of imagePaths) {
+  const image = localImages[`../../siamburi-v5/${path}`]?.default;
+  if (!image) continue;
+  const optimized = await getImage({ src: image, width: Math.min(image.width, path.endsWith('tour-fuji.jpg') ? 1280 : 960), format: 'webp', quality: 75 });
+  body = body.replaceAll(path, optimized.src);
+}
 const grid = '<div class="grid">';
 const bodyParts = page.id === 'tours' ? body.split(grid) : body.split('<!-- LIVE_TOURS -->');
 ---
