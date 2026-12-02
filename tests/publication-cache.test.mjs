@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import worker from '../workers/admin.mjs';
+
+for (const configFile of ['wrangler.jsonc', 'wrangler.production.jsonc']) {
+  test(`${configFile} sends public pages and release metadata through the deployed Worker`, async () => {
+    const config = JSON.parse(await readFile(new URL(`../${configFile}`, import.meta.url), 'utf8'));
+    assert.equal(config.assets.run_worker_first, true);
+    assert.equal(config.cache.enabled, false);
+  });
+}
+
+test('public asset requests resolve against the active deployment', async () => {
+  for (const release of ['old-release', 'new-release']) {
+    const seen = [];
+    const env = { ASSETS: { fetch: async request => {
+      seen.push(new URL(request.url).pathname);
+      return new Response(release);
+    } } };
+    for (const path of ['/release.json', '/', '/tour/example/']) {
+      const response = await worker.fetch(new Request(`https://siam.example${path}`), env, {});
+      assert.equal(await response.text(), release);
+    }
+    assert.deepEqual(seen, ['/release.json', '/', '/tour/example/']);
+  }
+});
