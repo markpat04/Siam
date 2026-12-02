@@ -78,7 +78,7 @@ const bodyParts = page.id === 'tours' ? body.split(grid) : body.split('<!-- LIVE
     {!page.indexable && <meta name="robots" content="noindex,follow" />}
     {metadata && <script type="application/ld+json" set:html={metadata} />}
   </head>
-  <body>
+  <body class={`v5-${page.id}`}>
     {bodyParts.map((part, i) => (
       <>
         {i > 0 && <><PublishedTourCards />{page.id === 'tours' && <Fragment set:html={'<div class="grid" style="display:none" aria-hidden="true">'} />}</>}
@@ -87,3 +87,20 @@ const bodyParts = page.id === 'tours' ? body.split(grid) : body.split('<!-- LIVE
     ))}
   </body>
 </html>
+<style is:global>
+  @media(max-width:860px){
+    .v5-index>header:first-of-type{padding:10px 18px!important;gap:4px 8px;flex-wrap:wrap;align-content:start}
+    .v5-index>header:first-of-type>a:first-child{padding:0!important;min-height:44px!important}
+    .v5-index>header:first-of-type>div{display:contents!important}
+    .v5-index>header:first-of-type>div>div{margin-left:auto!important;gap:4px!important;max-width:calc(100% - 105px)}
+    .v5-index>header:first-of-type>div>div>a{flex:none;width:36px!important;height:44px!important}
+    .v5-index>header:first-of-type .navlinks{display:flex!important;order:3;flex:0 0 100%;max-width:100%;min-width:0;overflow-x:auto;gap:16px!important;white-space:nowrap;flex-wrap:nowrap!important;margin:0!important;padding:0 0 2px}
+    .v5-index>header:first-of-type .navlinks a{flex:none;min-height:44px;display:inline-flex;align-items:center}
+    .v5-index>header:first-of-type .btn{display:none!important}
+    .v5-tours header>.wrap{grid-template-columns:minmax(0,1fr) auto!important;gap:4px 8px!important}
+    .v5-tours header .navlinks{grid-column:1/-1!important;grid-row:2!important;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:auto;justify-self:stretch!important}
+    .v5-index a.card[href="/tours#published-tours"]{max-width:100%;min-width:0;flex-wrap:wrap}
+    .v5-index a.card[href="/tours#published-tours"]>span:first-child{width:88px!important;height:88px!important}
+    .v5-index a.card[href="/tours#published-tours"]>span:last-child{max-width:100%;margin-left:auto}
+  }
+</style>
