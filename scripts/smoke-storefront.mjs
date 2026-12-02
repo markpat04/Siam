@@ -10,7 +10,7 @@ const live = process.argv.includes('--live');
 async function read(path) {
   if (live) {
     const response = await fetch(new URL(path, SIAM_SMOKE_URL ?? SIAM_SITE_URL), {
-      headers: { 'Cache-Control': 'no-cache' }, signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(10000),
     });
     assert.equal(response.status, 200, path);
     return response.text();

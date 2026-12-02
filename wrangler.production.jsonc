@@ -3,12 +3,13 @@
   "name": "siam-production",
   "main": "./workers/admin.mjs",
   "compatibility_date": "2026-11-28",
+  "cache": { "enabled": false },
   "triggers": { "crons": ["* * * * *"] },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
-    "run_worker_first": ["/th", "/th/*", "/en/my-bookings", "/en/my-bookings/*", "/api/admin/*", "/api/analytics/*", "/api/departures", "/api/customer/config", "/api/checkout", "/api/bookings", "/api/bookings/*", "/api/stripe/webhook"]
+    "run_worker_first": ["/*", "!/assets/*", "!/_astro/*"]
   }
 }
 
