@@ -238,6 +238,7 @@ async function checkRoutes(status) {
 async function checkHostedCustomer(buyer) {
   const email = `buyer-${randomUUID()}@example.com`;
   let customerId;
+  let linkCustomerId;
   let code;
   const endpoint = new URL('/auth/v1/otp', database).href;
   await buyer.route(endpoint, async route => {
@@ -269,10 +270,22 @@ async function checkHostedCustomer(buyer) {
     await buyer.reload();
     await buyer.getByText('Signed in', { exact: true }).waitFor();
     await buyer.getByText('2099-06-15 · 2 adults · 1 child', { exact: true }).waitFor();
+    const linkEmail = `buyer-link-${randomUUID()}@example.com`;
+    const selectionUrl = buyer.url();
+    const link = checked(await service.auth.admin.generateLink({
+      type: 'magiclink', email: linkEmail,
+      options: { redirectTo: selectionUrl },
+    }));
+    linkCustomerId = link.user.id;
+    await buyer.goto(link.properties.action_link);
+    await buyer.getByText('Signed in', { exact: true }).waitFor();
+    await buyer.getByText('2099-06-15 · 2 adults · 1 child', { exact: true }).waitFor();
+    assert.equal(new URL(buyer.url()).searchParams.get('departure'), new URL(selectionUrl).searchParams.get('departure'));
     console.info('Verified hosted customer OTP verification and selection resume using a generated code; email delivery was bypassed.');
   } finally {
     await buyer.unroute(endpoint);
     if (customerId) checked(await service.auth.admin.deleteUser(customerId));
+    if (linkCustomerId) checked(await service.auth.admin.deleteUser(linkCustomerId));
   }
 }
 
