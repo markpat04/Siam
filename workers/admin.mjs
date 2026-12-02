@@ -91,6 +91,10 @@ export default {
       }
     }
     if (pathname.startsWith('/api/admin/')) return new Response(null, { status: 404, headers: noStore });
-    return env.ASSETS.fetch(request);
+    const asset = await env.ASSETS.fetch(request);
+    if (pathname !== '/release.json' && pathname !== '/sitemap.xml' && !asset.headers.get('content-type')?.startsWith('text/html')) return asset;
+    const response = new Response(asset.body, asset);
+    response.headers.set('Cache-Control', 'no-store');
+    return response;
   },
 };

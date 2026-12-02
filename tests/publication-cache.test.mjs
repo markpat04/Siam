@@ -6,7 +6,7 @@ import worker from '../workers/admin.mjs';
 for (const configFile of ['wrangler.jsonc', 'wrangler.production.jsonc']) {
   test(`${configFile} sends public pages and release metadata through the deployed Worker`, async () => {
     const config = JSON.parse(await readFile(new URL(`../${configFile}`, import.meta.url), 'utf8'));
-    assert.equal(config.assets.run_worker_first, true);
+    assert.deepEqual(config.assets.run_worker_first, ['/*', '!/assets/*', '!/_astro/*']);
     assert.equal(config.cache.enabled, false);
   });
 }
@@ -16,12 +16,13 @@ test('public asset requests resolve against the active deployment', async () => 
     const seen = [];
     const env = { ASSETS: { fetch: async request => {
       seen.push(new URL(request.url).pathname);
-      return new Response(release);
+      return new Response(release, { headers: { 'Content-Type': 'text/html' } });
     } } };
-    for (const path of ['/release.json', '/', '/tour/example/']) {
+    for (const path of ['/release.json', '/', '/tour/example/', '/sitemap.xml']) {
       const response = await worker.fetch(new Request(`https://siam.example${path}`), env, {});
       assert.equal(await response.text(), release);
+      assert.equal(response.headers.get('cache-control'), 'no-store');
     }
-    assert.deepEqual(seen, ['/release.json', '/', '/tour/example/']);
+    assert.deepEqual(seen, ['/release.json', '/', '/tour/example/', '/sitemap.xml']);
   }
 });
