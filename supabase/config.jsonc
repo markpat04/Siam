@@ -5,6 +5,18 @@
         "verify_enabled": true,
         "enroll_enabled": true
       }
+    },
+    "email": {
+      "template": {
+        "magic_link": {
+          "subject": "Siam · รหัสเข้าสู่ระบบ / Sign-in code",
+          "content_path": "./supabase/templates/customer-code.html"
+        },
+        "confirmation": {
+          "subject": "Siam · รหัสเข้าสู่ระบบ / Sign-in code",
+          "content_path": "./supabase/templates/customer-code.html"
+        }
+      }
     }
   },
   "project_id": "Tour-ticket-2"

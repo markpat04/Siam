@@ -6,9 +6,8 @@ import { chromium } from 'playwright';
 const site = new URL(process.env.SIAM_SITE_URL);
 const destination = process.env.SIAM_DESIGN_EVIDENCE_DIR;
 const pages = [
-  ['home', '/'], ['tours', '/tours.html'], ['tour', '/tour.html'],
-  ['booking', '/booking.html'], ['booking-status', '/booking-status.html'],
-  ['outing', '/outing.html'], ['outing-detail', '/outing-detail.html'], ['about', '/about.html'],
+  ['home', '/'], ['tours', '/tours'], ['booking-status', '/booking-status'], ['bookings-en', '/en/booking-status/'],
+  ['proposal', '/proposal'], ['outing', '/outing'], ['about', '/about'],
 ];
 
 await mkdir(destination, { recursive: true });
@@ -29,7 +28,7 @@ try {
         const url = new URL(path, site);
         const response = await page.goto(url.href, { waitUntil: 'networkidle' });
         assert.equal(response.status(), 200, path);
-        assert.equal(await page.locator('html').getAttribute('lang'), 'th', path);
+        assert.equal(await page.locator('html').getAttribute('lang'), name === 'bookings-en' ? 'en' : 'th', path);
         if (name === 'home') {
           const hero = page.locator('section[aria-label="ปลายทางแนะนำ"] img[fetchpriority="high"]');
           await hero.first().waitFor();
@@ -47,11 +46,16 @@ try {
         await page.goto(site.href);
         await page.locator('a[href="tours.html"]:visible').first().click();
         await page.waitForURL(url => /^\/tours(?:\.html)?\/?$/.test(url.pathname));
-        await page.locator('a[href^="tour.html"]:visible').first().click();
-        await page.waitForURL(url => /^\/tour(?:\.html)?\/?$/.test(url.pathname));
-        await page.locator('a[href^="booking.html"]:visible').first().click();
-        await page.waitForURL(url => /^\/booking(?:\.html)?\/?$/.test(url.pathname));
-        await page.screenshot({ path: join(destination, 'desktop-booking-from-tour.png'), animations: 'disabled' });
+        const published = page.locator('#published-tours a[href^="/tour/"]:visible').first();
+        if (await published.count()) {
+          await published.click();
+          await page.waitForURL(url => /^\/tour\/[a-z0-9-]+\/?$/.test(url.pathname));
+          await page.screenshot({ path: join(destination, 'desktop-published-tour.png'), animations: 'disabled' });
+        } else {
+          await page.getByText('ขณะนี้ยังไม่มีทัวร์ที่เปิดจอง').first().waitFor();
+        }
+        await page.goto(new URL('/booking-status', site).href);
+        await page.getByRole('heading', { name: 'การจองของฉัน' }).waitFor();
       }
     } finally {
       await context.close();

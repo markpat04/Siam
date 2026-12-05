@@ -31,7 +31,7 @@ const canonical = new URL(paths[locale], Astro.site).href;
         <nav class="top-links" aria-label={locale === 'th' ? 'เมนูหลัก' : 'Main menu'}>
           <a href={`/${locale}/#tours`}>{locale === 'th' ? 'ทัวร์' : 'Tours'}</a>
         </nav>
-        <div class="tools">
+        <div class="tools"><a href={`/${locale}/my-bookings/`}>{locale === 'th' ? 'การจองของฉัน' : 'My bookings'}</a>
           <a class="lang" href={paths[other]} hreflang={other} lang={other}>{other === 'th' ? 'ไทย' : 'EN'}</a>
         </div>
       </div>
@@ -41,7 +41,14 @@ const canonical = new URL(paths[locale], Astro.site).href;
       <div class="wrap foot">
         <a class="brand" href={`/${locale}/`}>siam<span>.</span></a>
         <a href="/photo-credit.html">Photograph credit</a>
+        <button type="button" id="analytics-preferences">{locale === 'th' ? 'ตั้งค่าข้อมูลการใช้งาน' : 'Analytics preferences'}</button>
       </div>
     </footer>
+    <aside id="analytics-consent" aria-label="Analytics preference" style="padding:1rem;text-align:center" hidden>
+      <span>{locale === 'th' ? 'อนุญาตให้เก็บข้อมูลการใช้งานแบบไม่ระบุตัวตนหรือไม่' : 'Allow anonymous usage analytics?'}</span>
+      <button type="button" data-analytics-choice="yes">{locale === 'th' ? 'อนุญาต' : 'Allow'}</button>
+      <button type="button" data-analytics-choice="no">{locale === 'th' ? 'ไม่อนุญาต' : 'Decline'}</button>
+    </aside>
   </body>
+  <script src="../lib/analytics-client.mjs"></script>
 </html>

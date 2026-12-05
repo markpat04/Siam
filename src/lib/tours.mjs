@@ -44,5 +44,5 @@ export function tourImageSet(photo) {
 }
 
 export function tourPath(locale, slug) {
-  return `/${locale}/tours/${slug}/`;
+  return locale === 'th' ? `/tour/${slug}/` : `/en/tours/${slug}/`;
 }

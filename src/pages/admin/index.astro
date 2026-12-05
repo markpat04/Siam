@@ -1,5 +1,6 @@
 ---
 import { localeSchema, tourFields } from '../../lib/tours.mjs';
+import { importedTours } from '../../lib/itravels.mjs';
 const short = ['title', 'destination', 'seoTitle'];
 ---
 <!doctype html>
@@ -30,7 +31,79 @@ const short = ['title', 'destination', 'seoTitle'];
       </form>
       <button id="signout" type="button" hidden>Sign out</button>
       <section id="workspace" hidden>
-        <h2>Tours</h2>
+        <section aria-labelledby="analytics-title">
+          <h2 id="analytics-title">Acquisition and booking trends</h2>
+          <button id="analytics-refresh" type="button">Refresh analytics</button>
+          <p id="analytics-updated"></p>
+          <pre id="analytics-report" aria-live="polite"></pre>
+        </section>
+        <h2>Find booking</h2><search><form id="booking-search" aria-label="Find booking"><label for="booking-reference">Booking reference</label><input id="booking-reference" name="reference" required pattern="[a-fA-F0-9-]{36}"/><button>Search bookings</button></form></search><div id="booking-result"></div>
+        <form id="proposal-form">
+          <h2>Issue Messenger proposal / ออกข้อเสนอ</h2>
+          <label>
+            Recipient email
+            <input name="email" type="email" required />
+          </label>
+          <label>
+            Tour ID
+            <input name="tour" required />
+          </label>
+          <label>
+            Departure ID (empty for private tour)
+            <input name="departure" />
+          </label>
+          <label>
+            Travel date
+            <input name="date" type="date" required />
+          </label>
+          <label>
+            Adults
+            <input name="adults" type="number" min="0" value="1" required />
+          </label>
+          <label>
+            Children
+            <input name="children" type="number" min="0" value="0" required />
+          </label>
+          <label>
+            Total in satang (THB × 100)
+            <input name="amount" type="number" min="1" required />
+          </label>
+          <label>
+            Agreed terms<textarea name="terms" required></textarea>
+          </label>
+          <label>
+            Expires at (Asia/Bangkok)
+            <input name="expiry" type="datetime-local" required />
+          </label>
+          <label>
+            Language
+            <select name="locale">
+              <option value="en">English</option>
+              <option value="th">ไทย</option>
+            </select>
+          </label>
+          <label>
+            <input name="ready" type="checkbox" />I confirm supplier seats and payment deadline by phone /
+            ยืนยันที่นั่งและกำหนดชำระกับผู้จัดทางโทรศัพท์แล้ว
+          </label>
+          <button>Issue immutable proposal</button>
+          <p id="proposal-link" role="status"></p>
+        </form>
+        <section aria-labelledby="itravels-proposal-title">
+          <h2 id="itravels-proposal-title">iTravels: prepare a Messenger proposal</h2>
+          <p>Call iTravels to confirm the departure, seats, final price and payment deadline before issuing a Stripe proposal.</p>
+          <label>Tour <select id="itravels-tour"><option value="">Choose iTravels tour</option>{importedTours.map(tour => <option value={tour.code}>{tour.code} · {tour.name}</option>)}</select></label>
+          <label>Departure <select id="itravels-period"><option value="">Choose departure</option></select></label>
+          <label>Phone confirmation note (reference or staff name and time) <input id="itravels-reference" autocomplete="off" /></label>
+          <button id="itravels-prepare" type="button">Prepare proposal after phone confirmation</button>
+        </section>
+        <script id="itravels-data" type="application/json" set:html={JSON.stringify(importedTours).replaceAll('<', '\\u003c')} />
+<h2>Unresolved payment alerts</h2><button id="refresh-alerts" type="button">Refresh alerts</button><ul id="payment-alerts"></ul>
+        <section aria-labelledby="sales-title"><h2 id="sales-title">Stripe sales reconciliation</h2>
+          <form id="sales-filter"><label>Tour ID <input name="tour" /></label><label>Departure ID <input name="departure" placeholder="private for no departure" /></label>
+            <label>Channel <select name="channel"><option value="">All</option><option value="web">Web</option><option value="messenger">Messenger</option></select></label><button>Refresh sales</button></form>
+          <div id="sales-result" aria-live="polite"></div><ul id="sales-discrepancies"></ul>
+        </section><h2>Tours</h2>
         <label for="tour-select">Open a draft</label>
         <select id="tour-select"><option value="">New tour</option></select>
         <form id="editor" aria-labelledby="editor-title">
@@ -73,6 +146,17 @@ const short = ['title', 'destination', 'seoTitle'];
             <button id="retry-build" type="button">Rebuild storefront</button>
           </div>
         </form>
+        <form id="departure-editor" hidden>
+          <h2>Departures</h2>
+          <label>Departure<select name="departure"><option value="">New departure</option></select></label>
+          <label>Travel date<input name="travel_date" type="date" required /></label>
+          <label>Seat capacity<input name="capacity" type="number" min="0" required /></label>
+          <p id="committed-seats"></p>
+          <label>Adult price (THB)<input name="adult" type="number" min="0.01" step="0.01" required /></label>
+          <label>Child price (THB)<input name="child" type="number" min="0" step="0.01" required /></label>
+          <label><input type="checkbox" name="is_open" />Open for booking</label>
+          <button>Save departure</button>
+        </form>
         <section id="preview" aria-labelledby="preview-title" hidden>
           <h2 id="preview-title" tabindex="-1">Draft preview</h2>
           <div id="preview-content" class="translations"></div>
@@ -90,7 +174,10 @@ const short = ['title', 'destination', 'seoTitle'];
   fieldset { min-width: 0; margin: 0; padding: 1rem; }
   label { display: block; margin-block-start: .8rem; }
   input, select, textarea, button { font: inherit; min-height: 2.75rem; color: inherit; }
-  input, textarea { box-sizing: border-box; width: 100%; padding: .5rem; }
+  input, select, textarea { box-sizing: border-box; max-width: 100%; padding: .5rem; font-size: 1rem; }
+  input:not([type="checkbox"]), textarea { width: 100%; }
+  pre, #booking-result, #sales-result { max-width: 100%; overflow-x: auto; overflow-wrap: anywhere; }
+  #workspace, #workspace > section, form { min-width: 0; }
   button { padding: .5rem 1rem; cursor: pointer; }
   .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-start: 1rem; }
   #signin, #verify { max-width: 24rem; }
@@ -98,4 +185,5 @@ const short = ['title', 'destination', 'seoTitle'];
   .translations, #photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1rem; margin-block: 1rem; }
   #preview-content :global(img) { display: block; width: 100%; max-width: 25rem; height: auto; }
   #preview-content :global(p) { white-space: pre-line; overflow-wrap: anywhere; }
+  @media (max-width: 600px) { main { padding: 1.25rem .875rem; } h1 { font-size: 1.75rem; } h2 { font-size: 1.35rem; } fieldset { padding: .75rem; } .actions button { flex: 1 1 100%; min-height: 2.75rem; } #proposal-form > button, #departure-editor > button, #booking-search button, #sales-filter button { width: 100%; margin-block-start: .5rem; } }
 </style>

@@ -1,11 +1,63 @@
+import { refundRoute, reconcileRefunds } from './refunds.mjs';
+import { bookingRoute, deliverConfirmations } from './bookings.mjs';
+import { proposalRoute } from './proposals.mjs';
+import { checkoutRoute, reconcileCheckouts } from './checkout.mjs';
+import { analyticsRoute, purgeAnalytics } from './analytics.mjs';
+import { analyticsReportRoute } from './analytics-report.mjs';
+import { salesRoute, reconcileSales } from './sales.mjs';
 const noStore = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
 
 export default {
-  async fetch(request, env) {
+  async scheduled(_event, env, ctx) { ctx.waitUntil(Promise.allSettled([reconcileCheckouts(env), deliverConfirmations(env), reconcileRefunds(env), reconcileSales(env), purgeAnalytics(env)])); },
+  async fetch(request, env, ctx) {
+    const legacyPath = new URL(request.url).pathname;
+    if (request.method === 'GET' || request.method === 'HEAD') {
+      const tour = legacyPath.match(/^\/th\/tours\/([a-z0-9-]+)\/?$/);
+      const destination = legacyPath.match(/^\/th\/destinations\/([a-z0-9-]+)\/?$/);
+      const target = tour ? `/tour/${tour[1]}/` : destination ? `/destinations/${destination[1]}/` : /^\/th\/?$/.test(legacyPath) ? '/' : /^\/th\/my-bookings\/?$/.test(legacyPath) ? '/booking-status' : /^\/en\/my-bookings\/?$/.test(legacyPath) ? '/en/booking-status/' : null;
+      if (target) return Response.redirect(new URL(target, request.url), 301);
+    }
+    const analytics = await analyticsRoute(request, env);
+    if (analytics) return analytics;
+    const analyticsReport = await analyticsReportRoute(request, env);
+    if (analyticsReport) return analyticsReport;
+    const sales = await salesRoute(request, env);
+    if (sales) return sales;
+    const refund = await refundRoute(request, env);
+    if (refund) return refund;
+    const bookings = await bookingRoute(request, env);
+    if (bookings) return bookings;
+    const proposal = await proposalRoute(request, env);
+    if (proposal) return proposal;
+    const checkout = await checkoutRoute(request, env, ctx);
+    if (checkout) return checkout;
     const { pathname } = new URL(request.url);
     const supabaseUrl = env.SIAM_SUPABASE_URL;
     const publishableKey = env.SIAM_SUPABASE_PUBLISHABLE_KEY;
-    if (pathname === '/api/admin/config' && request.method === 'GET') {
+    if (pathname === '/api/departures') {
+      if (request.method !== 'GET') return new Response(null, { status: 405, headers: { ...noStore, Allow: 'GET' } });
+      const params = new URL(request.url).searchParams;
+      const tour = params.get('tour') ?? '';
+      const adults = params.get('adults') ?? '1';
+      const children = params.get('children') ?? '0';
+      if (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(tour)
+        || !/^\d{1,5}$/.test(adults) || !/^\d{1,5}$/.test(children)
+        || Number(adults) + Number(children) < 1 || Number(adults) + Number(children) > 10000) {
+        return new Response(null, { status: 400, headers: noStore });
+      }
+      if (!supabaseUrl || !publishableKey) return new Response(null, { status: 503, headers: noStore });
+      try {
+        const quotes = await fetch(new URL('/rest/v1/rpc/departure_quotes', supabaseUrl), {
+          method: 'POST', headers: { apikey: publishableKey, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ p_tour: tour, p_adults: Number(adults), p_children: Number(children) }),
+        });
+        if (!quotes.ok) return new Response(null, { status: 502, headers: noStore });
+        return Response.json(await quotes.json(), { headers: noStore });
+      } catch {
+        return new Response(null, { status: 502, headers: noStore });
+      }
+    }
+    if (['/api/admin/config', '/api/customer/config'].includes(pathname) && request.method === 'GET') {
       if (!supabaseUrl || !publishableKey) return new Response(null, { status: 503, headers: noStore });
       return Response.json({ url: supabaseUrl, key: publishableKey }, { headers: noStore });
     }
@@ -39,6 +91,10 @@ export default {
       }
     }
     if (pathname.startsWith('/api/admin/')) return new Response(null, { status: 404, headers: noStore });
-    return env.ASSETS.fetch(request);
+    const asset = await env.ASSETS.fetch(request);
+    if (pathname !== '/release.json' && pathname !== '/sitemap.xml' && !asset.headers.get('content-type')?.startsWith('text/html')) return asset;
+    const response = new Response(asset.body, asset);
+    response.headers.set('Cache-Control', 'no-store');
+    return response;
   },
 };

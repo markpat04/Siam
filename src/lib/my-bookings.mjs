@@ -1,0 +1,206 @@
+import { customerClient } from "./customer.mjs";
+const el = (id) => document.getElementById(id),
+  th = document.querySelector("main").dataset.locale === "th";
+const say = (en, thai) => {
+  el("status").textContent = th ? thai : en;
+};
+let client,
+  email = "",
+  version = 0,
+  busy = false;
+async function run(action) {
+  if (busy) return;
+  busy = true;
+  try {
+    await action();
+  } catch {
+    say(
+      "Unable to complete the request. Try again.",
+      "ไม่สามารถทำรายการได้ กรุณาลองอีกครั้ง",
+    );
+  } finally {
+    busy = false;
+  }
+}
+async function refresh() {
+  const current = ++version;
+  el("bookings").replaceChildren();
+  const { data, error } = await client.auth.getSession();
+  if (error) throw error;
+  const session = data.session;
+  el("email-form").hidden = !!session;
+  el("code-form").hidden = true;
+  el("refresh").hidden = !session;
+  el("signout").hidden = !session;
+  if (!session) {
+    say(
+      "Sign in with the email used for your booking.",
+      "เข้าสู่ระบบด้วยอีเมลที่ใช้จอง",
+    );
+    return;
+  }
+  say("Checking bookings…", "กำลังตรวจสอบการจอง…");
+  const response = await fetch("/api/bookings", {
+    headers: { Authorization: "Bearer " + session.access_token },
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error("Unavailable");
+  const rows = await response.json();
+  if (current !== version) return;
+  const states = th
+    ? {
+        held: "รอตรวจสอบการชำระเงิน",
+        confirmed: "ยืนยันแล้ว",
+        expired: "หมดเวลาชำระเงิน",
+        review: "เจ้าหน้าที่กำลังตรวจสอบ",
+      }
+    : {
+        held: "Payment pending",
+        confirmed: "Confirmed",
+        expired: "Payment window expired",
+        review: "Staff review required",
+      };
+  for (const b of rows) {
+    const item = document.createElement("li"),
+      s = b.snapshot;
+    if (/^(?:\/en)?\/booking-status\/?$/.test(location.pathname) && new URL(location.href).searchParams.get("booking") === b.id) {
+      item.classList.add("selected");
+      item.setAttribute("aria-current", "true");
+    }
+    const fields = [
+      s.tour?.[th ? "th" : "en"]?.title ?? "Siam",
+      (th ? "หมายเลขการจอง: " : "Reference: ") + b.id,
+      (th ? "สถานะ: " : "Status: ") + (states[b.state] ?? b.state),
+      (th ? "วันเดินทาง: " : "Travel date: ") + s.travel_date,
+      (th ? "จุดรับ: " : "Pickup: ") + (s.pickup ?? ""),
+      (th ? "ยอดชำระ: " : "Paid: ") +
+        new Intl.NumberFormat(th ? "th" : "en", {
+          style: "currency",
+          currency: b.currency,
+        }).format(b.paid_satang / 100),
+    ];
+    for (const value of fields) {
+      const p = document.createElement("p");
+      p.textContent = value;
+      item.append(p);
+    }
+    if (/^(?:\/en)?\/booking-status\/?$/.test(location.pathname)) {
+      const link = document.createElement("a");
+      link.href = (th ? "/booking-status" : "/en/booking-status/") + "?booking=" + encodeURIComponent(b.id);
+      link.textContent = th ? "ดูรายละเอียดการจอง" : "View booking details";
+      item.append(link);
+    }
+    if (b.cancelled_at) {
+      const canceled = document.createElement('p');
+      canceled.textContent = th ? 'ยกเลิกการจองแล้ว' : 'Booking canceled';
+      item.append(canceled);
+    }
+    for (const refund of b.refunds ?? []) {
+      const line = document.createElement('p');
+      const label = th ? { reserved: 'กำลังดำเนินการ', pending: 'รอคืนเงิน', succeeded: 'คืนเงินแล้ว', failed: 'คืนเงินไม่สำเร็จ', canceled: 'ยกเลิกการคืนเงิน', review: 'เจ้าหน้าที่กำลังตรวจสอบ', requires_action: 'ต้องดำเนินการเพิ่มเติม' } : {};
+      line.textContent = (th ? 'คืนเงิน: ' : 'Refund: ') +
+        new Intl.NumberFormat(th ? 'th' : 'en', { style: 'currency', currency: refund.currency }).format(refund.amount_satang / 100) + ' · ' + (label[refund.status] ?? refund.status);
+      item.append(line);
+    }
+    if (b.cancellation) {
+      const requested = document.createElement('p');
+      requested.textContent = th ? 'ได้รับคำขอยกเลิกแล้ว เจ้าหน้าที่จะตรวจสอบเงื่อนไข' : 'Cancellation requested. Staff will review the recorded terms.';
+      item.append(requested);
+    } else if (b.paid_satang > 0 && !b.cancelled_at) {
+      const reason = document.createElement('textarea');
+      reason.placeholder = th ? 'เหตุผลการยกเลิก' : 'Cancellation reason';
+      reason.setAttribute('aria-label', reason.placeholder);
+      reason.maxLength = 2000;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = th ? 'ขอยกเลิกการจอง' : 'Request cancellation';
+      button.addEventListener('click', async () => {
+        if (!reason.value.trim()) return;
+        button.disabled = true;
+        try {
+          const response = await fetch('/api/bookings/' + b.id + '/cancellation', {
+            method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ reason: reason.value }),
+          });
+          if (!response.ok) throw new Error('Unavailable');
+          await refresh();
+        } catch {
+          say('Unable to request cancellation. Please try again.', 'ไม่สามารถขอยกเลิกได้ โปรดลองอีกครั้ง');
+          button.disabled = false;
+        }
+      });
+      item.append(reason, button);
+    }
+    el("bookings").append(item);
+  }
+  const requested = /^(?:\/en)?\/booking-status\/?$/.test(location.pathname) && new URL(location.href).searchParams.get("booking");
+  const missing = requested && !rows.some((booking) => booking.id === requested);
+  say(
+    missing ? "Booking unavailable for this account." : rows.length ? "Bookings updated." : "No bookings yet.",
+    missing ? "ไม่พบการจองนี้ในบัญชีของคุณ" : rows.length ? "อัปเดตการจองแล้ว" : "ยังไม่มีการจอง",
+  );
+}
+el("email-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  void run(async () => {
+    email = el("email").value.trim();
+    const { error } = await client.auth.signInWithOtp({
+      email,
+      options: { shouldCreateUser: false },
+    });
+    if (error) throw error;
+    el("email-form").hidden = true;
+    el("code-form").hidden = false;
+    el("code").focus();
+    say("Enter the code from your email.", "กรอกรหัสจากอีเมล");
+  });
+});
+el("code-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  void run(async () => {
+    const { error } = await client.auth.verifyOtp({
+      email,
+      token: el("code").value,
+      type: "email",
+    });
+    if (error) throw error;
+    el("code").value = "";
+    await refresh();
+  });
+});
+el("change").addEventListener("click", () => {
+  el("code-form").hidden = true;
+  el("email-form").hidden = false;
+  el("code").value = "";
+  el("email").focus();
+});
+el("refresh").addEventListener("click", () => void run(refresh));
+el("signout").addEventListener(
+  "click",
+  () =>
+    void run(async () => {
+      ++version;
+      el("bookings").replaceChildren();
+      const { error } = await client.auth.signOut();
+      if (error) throw error;
+      await refresh();
+    }),
+);
+void run(async () => {
+  client = await customerClient();
+  client.auth.onAuthStateChange((event) => {
+    if (event === "SIGNED_OUT") {
+      ++version;
+      el("bookings").replaceChildren();
+      el("email-form").hidden = false;
+      el("code-form").hidden = true;
+      el("refresh").hidden = true;
+      el("signout").hidden = true;
+      say(
+        "Sign in with the email used for your booking.",
+        "เข้าสู่ระบบด้วยอีเมลที่ใช้จอง",
+      );
+    }
+  });
+  await refresh();
+});
