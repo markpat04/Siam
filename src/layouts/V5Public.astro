@@ -1,8 +1,9 @@
 ---
 import { siteUrl } from '../lib/publication.mjs';
-interface Props { locale: 'th' | 'en'; title: string; description: string; paths: { th: string; en: string }; }
+interface Props { locale: 'th' | 'en'; title: string; description: string; paths: { th: string; en?: string }; }
 const { locale, title, description, paths } = Astro.props;
 const other = locale === 'th' ? 'en' : 'th';
+const otherPath = paths[other];
 const absolute = (path: string) => new URL(path, siteUrl).href;
 ---
 <!doctype html>
@@ -10,10 +11,8 @@ const absolute = (path: string) => new URL(path, siteUrl).href;
   <head>
     <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>{title}</title><meta name="description" content={description} />
-    <link rel="canonical" href={absolute(paths[locale])} />
-    <link rel="alternate" hreflang="th" href={absolute(paths.th)} />
-    <link rel="alternate" hreflang="en" href={absolute(paths.en)} />
-    <link rel="alternate" hreflang="x-default" href={absolute(paths.th)} />
+    <link rel="canonical" href={absolute(paths[locale] ?? paths.th)} />
+    {paths.en && <><link rel="alternate" hreflang="th" href={absolute(paths.th)} /><link rel="alternate" hreflang="en" href={absolute(paths.en)} /><link rel="alternate" hreflang="x-default" href={absolute(paths.th)} /></>}
     <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Bricolage+Grotesque:wght@500;700;800&display=swap" rel="stylesheet" />
@@ -24,7 +23,7 @@ const absolute = (path: string) => new URL(path, siteUrl).href;
     <header class="site-header"><div class="wrap nav">
       <a class="logo" href={locale === 'th' ? '/' : '/en/'} aria-label="Siamburi home"><img src="/assets/img/logo-mark-white2.svg" alt="Siamburi" width="150" height="32" /></a>
       <nav aria-label={locale === 'th' ? 'เมนูหลัก' : 'Main menu'}><a href={locale === 'th' ? '/tours' : '/en/tours/'}>{locale === 'th' ? 'ทัวร์' : 'Tours'}</a><a href={locale === 'th' ? '/booking-status' : '/en/booking-status/'}>{locale === 'th' ? 'การจองของฉัน' : 'My bookings'}</a><a href="/outing">{locale === 'th' ? 'Outing บริษัท' : 'Company outings'}</a><a href="/about">{locale === 'th' ? 'เกี่ยวกับเรา' : 'About us'}</a></nav>
-      <a class="language" href={paths[other]} hreflang={other} lang={other}>{other === 'th' ? 'ไทย' : 'English'}</a>
+      {otherPath && <a class="language" href={otherPath} hreflang={other} lang={other}>{other === 'th' ? 'ไทย' : 'English'}</a>}
     </div></header>
     <main id="main"><slot /></main>
     <footer><div class="wrap"><strong>Siamburi Travel Tour</strong><p>{locale === 'th' ? 'พร้อมพาคุณออกเดินทาง' : 'Ready for your next journey.'}</p><a href="https://m.me/SIAMBURITRAVELTOUR">Messenger</a></div></footer>

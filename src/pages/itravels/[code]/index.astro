@@ -1,0 +1,36 @@
+---
+import V5Public from '../../../layouts/V5Public.astro';
+import { importedTours, importedInquiryLink, importedTourPath } from '../../../lib/itravels.mjs';
+
+export function getStaticPaths() {
+  return importedTours.map(tour => ({ params: { code: tour.code }, props: { tour } }));
+}
+const { tour } = Astro.props;
+const money = new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB' });
+const inquiry = importedInquiryLink(tour.code);
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const visiblePeriods = tour.periods.filter(period => period.status === 'AVAILABLE' && period.available !== null && period.available > 0 && period.start >= today);
+---
+<V5Public locale="th" title={`${tour.name} | สยามบุรี ทราเวล ทัวร์`} description={tour.highlight || `สอบถามทัวร์ ${tour.code} กับสยามบุรี ทราเวล ทัวร์`} paths={{th:importedTourPath(tour.code)}}>
+  <section class="hero"><div class="wrap"><p>ทัวร์ iTravels · รหัส {tour.code}</p><h1 style="font-size:clamp(2rem,4vw,3.1rem)">{tour.name}</h1><p>{tour.countries.join(', ')}</p></div></section>
+  <div class="section wrap detail">
+    <div>
+      {tour.image && <img src={tour.image} alt={tour.name} />}
+      {tour.highlight && <section><h2>จุดเด่น</h2><p>{tour.highlight}</p></section>}
+      {tour.itinerary.length > 0 && <section><h2>โปรแกรมเดินทาง</h2><ol>{tour.itinerary.map(day => <li><strong>วันที่ {day.day}</strong> {day.highlight}</li>)}</ol></section>}
+      {tour.pdf && <p><a href={tour.pdf} target="_blank" rel="noopener noreferrer">ดูโปรแกรมฉบับเต็ม (PDF)</a></p>}
+      <p>ข้อมูลจาก iTravels อาจเปลี่ยนแปลง โปรดให้ทีมยืนยันราคา รอบ และที่นั่งก่อนชำระเงิน</p>
+    </div>
+    <aside>
+      <h2>รอบเดินทาง</h2>
+      {visiblePeriods.length === 0 ? <p>ขณะนี้ยังไม่มีรอบที่แสดงว่าว่าง กรุณาทักทีมเพื่อสอบถาม</p> : <ul>{visiblePeriods.map(period => <li style="margin-bottom:14px">
+        <strong>{period.start} – {period.end}</strong><br />
+        {period.adultPrice !== null && <>ผู้ใหญ่เริ่มต้น {money.format(period.adultPrice)}<br /></>}
+        {period.available !== null && <>ที่นั่งตามข้อมูลล่าสุด {period.available} ที่<br /></>}
+        <a href={importedInquiryLink(tour.code, period.code)}>ถามรอบ {period.code}</a>
+      </li>)}</ul>}
+      <a class="button" href={inquiry} data-analytics-event="messenger_click">ทัก Facebook เพื่อจอง</a>
+      <p>ทีมจะโทรยืนยันที่นั่งกับ iTravels แล้วส่งข้อเสนอและลิงก์ Stripe ให้ชำระภายหลัง</p>
+    </aside>
+  </div>
+</V5Public>

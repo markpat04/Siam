@@ -3,8 +3,9 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { destinations, destinationPath } from '../src/lib/destinations.mjs';
 import { releasedTours, tourPath } from '../src/lib/tours.mjs';
+import { importedTourPath, importedInquiryLink } from '../src/lib/itravels.mjs';
 
-const { SIAM_TOURS_FILE, SIAM_RELEASE_ID, SIAM_SITE_URL, SIAM_SMOKE_URL, SIAM_ARTIFACT_DIR = 'dist' } = process.env;
+const { SIAM_TOURS_FILE, SIAM_ITRAVELS_FILE, SIAM_RELEASE_ID, SIAM_SITE_URL, SIAM_SMOKE_URL, SIAM_ARTIFACT_DIR = 'dist' } = process.env;
 const live = process.argv.includes('--live');
 
 async function read(path) {
@@ -38,7 +39,7 @@ for (const [name, path, indexable] of pages) {
 }
 const home = await read('/');
 assert.match(home, /"@type":"WebSite"/);
-assert.match(home, /fetchpriority="high" srcset="[^"]+\.webp[^"]+" sizes="max\(100vw, 150vh\)" src="assets\/img\/tour-fuji.jpg"/);
+assert.match(home, /fetchpriority="high" srcset="[^"]+\.webp[^"]+" sizes="max\(100vw, 150vh\)" src="[^"]+\.webp"/);
 assert.match(await read('/assets/css/site.css'), /@media/);
 assert.ok(!home.includes('href="/th/#tours"'));
 const bookingStatus = await read('/booking-status.html');
@@ -50,6 +51,7 @@ assert.ok(englishBookings.includes('lang="en"'));
 assert.ok(englishBookings.includes('My bookings'));
 
 const expected = SIAM_TOURS_FILE ? releasedTours.parse(JSON.parse(await readFile(SIAM_TOURS_FILE, 'utf8'))) : [];
+const imported = SIAM_ITRAVELS_FILE ? JSON.parse(await readFile(SIAM_ITRAVELS_FILE, 'utf8')) : [];
 const release = JSON.parse(await read('/release.json'));
 assert.equal(release.release, SIAM_RELEASE_ID ?? 'local');
 assert.deepEqual(release.tours, expected.map(({ slug }) => slug));
@@ -61,6 +63,19 @@ if (expected.length) {
     const detail = await read(`/tour/${slug}/`);
     assert.ok(detail.includes('รอบเดินทางและราคา'));
     assert.ok(detail.includes('rel="canonical"'));
+  }
+}
+if (imported.length) {
+  const catalogue = await read('/tours.html');
+  for (const tour of imported) {
+    const path = importedTourPath(tour.code);
+    assert.ok(catalogue.includes(path), `Catalogue links to ${path}`);
+    assert.ok(sitemap.includes(new URL(path, site).href), `Sitemap includes ${path}`);
+  }
+  for (const tour of live ? imported.slice(0, 2) : imported) {
+    const detail = await read(importedTourPath(tour.code));
+    assert.ok(detail.includes(importedInquiryLink(tour.code).replaceAll('&', '&amp;')), `Facebook inquiry for ${tour.code}`);
+    assert.ok(!detail.includes('/api/checkout'), `Supplier tour ${tour.code} cannot charge before staff confirmation`);
   }
 }
 for (const locale of ['th', 'en']) {

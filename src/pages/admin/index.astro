@@ -1,5 +1,6 @@
 ---
 import { localeSchema, tourFields } from '../../lib/tours.mjs';
+import { importedTours } from '../../lib/itravels.mjs';
 const short = ['title', 'destination', 'seoTitle'];
 ---
 <!doctype html>
@@ -82,12 +83,21 @@ const short = ['title', 'destination', 'seoTitle'];
             </select>
           </label>
           <label>
-            <input name="ready" type="checkbox" />I confirm private tour readiness /
-            ยืนยันความพร้อมทัวร์ส่วนตัว
+            <input name="ready" type="checkbox" />I confirm supplier seats and payment deadline by phone /
+            ยืนยันที่นั่งและกำหนดชำระกับผู้จัดทางโทรศัพท์แล้ว
           </label>
           <button>Issue immutable proposal</button>
           <p id="proposal-link" role="status"></p>
         </form>
+        <section aria-labelledby="itravels-proposal-title">
+          <h2 id="itravels-proposal-title">iTravels: prepare a Messenger proposal</h2>
+          <p>Call iTravels to confirm the departure, seats, final price and payment deadline before issuing a Stripe proposal.</p>
+          <label>Tour <select id="itravels-tour"><option value="">Choose iTravels tour</option>{importedTours.map(tour => <option value={tour.code}>{tour.code} · {tour.name}</option>)}</select></label>
+          <label>Departure <select id="itravels-period"><option value="">Choose departure</option></select></label>
+          <label>Phone confirmation note (reference or staff name and time) <input id="itravels-reference" autocomplete="off" /></label>
+          <button id="itravels-prepare" type="button">Prepare proposal after phone confirmation</button>
+        </section>
+        <script id="itravels-data" type="application/json" set:html={JSON.stringify(importedTours).replaceAll('<', '\\u003c')} />
 <h2>Unresolved payment alerts</h2><button id="refresh-alerts" type="button">Refresh alerts</button><ul id="payment-alerts"></ul>
         <section aria-labelledby="sales-title"><h2 id="sales-title">Stripe sales reconciliation</h2>
           <form id="sales-filter"><label>Tour ID <input name="tour" /></label><label>Departure ID <input name="departure" placeholder="private for no departure" /></label>

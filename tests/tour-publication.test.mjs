@@ -49,15 +49,19 @@ try {
   const malformed = { ...draft, photos: [{ ...photos[0], url: 'https://user:pass@example.com/photo.webp' }] };
   await assert.rejects(db.query("update public.tours set published = $1 where slug = 'sea-trip'", [malformed]), /violates check constraint/);
   await db.query("update public.tours set published = draft where slug = 'sea-trip'");
+  await db.query("insert into public.tours(slug, draft, published) values ('itravels-cvz349', $1, $1)", [draft]);
+  await db.exec('reset role');
+  await db.exec(await readFile(new URL('20261205000001_itravels_proposal_tours.sql', migrations), 'utf8'));
   await db.query("update public.tours set draft = '{}' where slug = 'sea-trip'");
   await db.exec('reset role; set role service_role');
-  assert.deepEqual((await db.query('select id, slug, published from public.tours where published is not null')).rows.map(({ slug, published }) => ({ slug, published })),
-    [{ slug: 'sea-trip', published: draft }]);
+  assert.deepEqual((await db.query('select id, slug, published from public.tours where published is not null order by slug')).rows.map(({ slug, published }) => ({ slug, published })),
+    [{ slug: 'itravels-cvz349', published: draft }, { slug: 'sea-trip', published: draft }]);
+  assert.deepEqual((await db.query('select public.tour_publication_snapshot() as tours')).rows[0].tours.map(({ slug }) => slug), ['sea-trip']);
 
   await login('aal2', 'staff');
   await db.query("update public.tours set published = null where slug = 'sea-trip'");
   await db.exec('reset role; set role service_role');
-  assert.equal((await db.query('select slug from public.tours where published is not null')).rows.length, 0);
+  assert.deepEqual((await db.query('select public.tour_publication_snapshot() as tours')).rows[0].tours, []);
   await db.exec('reset role; set role anon');
   await assert.rejects(db.query('select draft from public.tours'), /permission denied/);
 } finally {
