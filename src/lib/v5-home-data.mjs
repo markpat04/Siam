@@ -60,7 +60,7 @@ export const homeHero = [
   return { word, place, img, pos, code: match?.code ?? fallback?.code ?? '', title: match?.title ?? fallback?.name ?? '',
     country: match?.country ?? fallback?.countries.join(', ') ?? '', tplace: match?.place ?? fallback?.countries[0] ?? '',
     days: match?.days ?? (fallback?.days ? `${fallback.days} วัน` : ''), price: match?.price ?? '',
-    priceLabel: match?.price ? `เริ่มต้น ฿${match.price}` : 'สอบถามราคา',
+    priceLabel: match?.price ? `เริ่มต้น ฿${match.price}` : 'สอบถามราคา', air: 'สอบถามเที่ยวบิน',
     seats: match?.badge || 'สอบถามที่นั่ง', path: match?.path ?? (fallback ? importedTourPath(fallback.code) : '/tours') };
 });
 

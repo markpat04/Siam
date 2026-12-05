@@ -51,6 +51,8 @@ if (page.id === 'index') {
     .replace('n[t.id] = !sv; self.setState({ saved: n });', "n[t.id] = !sv; try { localStorage.setItem('siam-saved-tours', JSON.stringify(n)); } catch {} self.setState({ saved: n });")
     .replace(/tours: \[\[[^\n]*\]\] \}/g, 'tours: [] }')
     .replace('var themes = themeDefs.map(function (t) {', 'themeDefs.forEach(function (t) { t.tours = window.__SIAM_REAL_HOME.themes[t.id] || []; });\n    var themes = themeDefs.map(function (t) {')
+    .replace('var cur = { name: ct.name,', 'var cur = { id: ct.id, name: ct.name,')
+    .replace('href="#tours" style="align-self: flex-start; margin-top: auto; font-weight: 700; font-size: 15px; padding-top: 4px; text-align: left">ดูทัวร์{{cur.name}}ทั้งหมด', 'href="/tours?theme={{cur.id}}#itravels-tours" style="align-self: flex-start; margin-top: auto; font-weight: 700; font-size: 15px; padding-top: 4px; text-align: left">ดูทัวร์{{cur.name}}ทั้งหมด')
     .replace(/photo: \{ jp1:[\s\S]*?noPhoto: !\{ jp1:[\s\S]*?\}\[t.id\],/, "photo: t.image || '', hasPhoto: !!t.image, noPhoto: !t.image,");
   body = body.replace(/photo: \(\{ mu:[\s\S]*?thumb: 'flex: none;/,
     "photo: x[5] || '', hasPhoto: !!x[5], path: x[4], thumb: 'flex: none;");
@@ -60,6 +62,7 @@ if (page.id === 'index') {
     .replace(/\{ badge: '● เหลือ 3 ที่สุดท้าย', off: 0,/, "{ badge: 'รอบเดินทาง', off: 0,")
     .replace('badge: p.badge,', "badge: x[6] <= 6 ? 'เหลือ ' + x[6] + ' ที่นั่ง' : p.badge,")
     .replace("return { slides: slides, hcur: { code: c.code,", "return { slides: slides, hcur: { path: c.path, priceLabel: c.priceLabel, code: c.code,")
+    .replace("air: 'บินตรง', price: c.price", "air: c.air, price: c.price")
     .replace('เริ่มต้น ฿{{hcur.price}}', '{{hcur.priceLabel}}')
     .replace('href="tour.html" class="tourglass"', 'href="{{hcur.path}}" class="tourglass"')
     .replace('<a class="card" href="tour.html" style="{{x.card}}">', '<a class="card" href="{{x.path}}" style="{{x.card}}">')
@@ -71,9 +74,12 @@ if (page.id === 'index') {
   body = body.replace('SBT-JP01', escape(firstHero.code))
     .replace('โตเกียว ฟูจิ คาวากูจิโกะ</span>', `${escape(firstHero.title)}</span>`)
     .replace('เริ่มต้น ฿19,900', escape(firstHero.priceLabel))
+    .replace('>บินตรง</span>', `>${escape(firstHero.air)}</span>`)
     .replace('href="/tours" class="tourglass"', `href="${escape(firstHero.path)}" class="tourglass"`)
+    .replace('href="#tours" style="align-self: flex-start; margin-top: auto; font-weight: 700; font-size: 15px; padding-top: 4px; text-align: left">ดูทัวร์สายมูทั้งหมด', 'href="/tours?theme=mu#itravels-tours" style="align-self: flex-start; margin-top: auto; font-weight: 700; font-size: 15px; padding-top: 4px; text-align: left">ดูทัวร์สายมูทั้งหมด')
     .replaceAll('ดูทั้งหมด 107 โปรแกรม', `ดูทั้งหมด ${importedTours.length} โปรแกรม`)
     .replaceAll('104 โปรแกรม', `${importedTours.length} โปรแกรม`);
+  body = body.replaceAll('SECRET DEAL · ดีลลับ', 'ทัวร์น่าสนใจ');
   const firstDeal = homeDeals[0];
   body = body.replace('ฮอกไกโด ซัปโปโร โอตารุ 6 วัน 4 คืน', escape(firstDeal.title))
     .replace('เดินทาง ก.พ. 2570 · เหลือ 5 ที่นั่ง', escape(firstDeal.detail))
