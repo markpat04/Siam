@@ -1,5 +1,22 @@
 ---
-import SiamburiV5 from '../layouts/SiamburiV5.astro';
-import { storefrontPages } from '../lib/storefront-pages';
+import V5Public from '../layouts/V5Public.astro';
+import TourDiscovery from '../components/TourDiscovery.astro';
+import { importedTours, importedTourPath, availablePeriods } from '../lib/itravels.mjs';
+
+const featured = importedTours.find(tour => tour.image && availablePeriods(tour).length > 0);
 ---
-<SiamburiV5 page={storefrontPages[0]} />
+<V5Public locale="th" title="สยามบุรี ทราเวล ทัวร์ | ค้นหาทัวร์จริง" description={`ค้นหาทัวร์ ${importedTours.length} รายการจากข้อมูลจริง เลือกทริปและทัก Facebook เพื่อยืนยันราคาและที่นั่งก่อนชำระเงิน`} paths={{th:'/'}}>
+  <section class="home-hero" style={featured?.image ? `--hero-image:url('${featured.image}')` : ''}>
+    <div class="wrap hero-content">
+      <p>SIAMBURI TRAVEL TOUR</p>
+      <h1>เที่ยวที่ใช่<br />เริ่มจากทัวร์จริง</h1>
+      <p>เลือกจาก {importedTours.length} โปรแกรมทัวร์ ดูรอบและราคาเบื้องต้น แล้วให้ทีมยืนยันที่นั่งกับผู้จัดก่อนชำระเงิน</p>
+      <div class="hero-actions"><a href="#themes">เลือกสไตล์ทริป →</a><a href="#tours">ดูทัวร์ทั้งหมด</a></div>
+      {featured && <a class="hero-tour" href={importedTourPath(featured.code)}><small>ทัวร์แนะนำจากข้อมูลจริง · {featured.code}</small><strong>{featured.name}</strong><span>ดูรายละเอียด →</span></a>}
+    </div>
+  </section>
+  <TourDiscovery />
+</V5Public>
+<style>
+  .home-hero{min-height:680px;background:linear-gradient(90deg,rgba(24,17,14,.8),rgba(24,17,14,.18)),var(--hero-image),linear-gradient(135deg,#ff4d0d,#a34020);background-position:center;background-size:cover;color:#fff;display:flex;align-items:center}.hero-content{width:100%;padding-block:80px}.hero-content>p:first-child{letter-spacing:.18em;font-weight:800}.hero-content h1{font-size:clamp(3.2rem,7vw,6.7rem);line-height:1.05;margin:12px 0 20px}.hero-content>p:nth-of-type(2){font-size:1.2rem;max-width:650px;line-height:1.7}.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0}.hero-actions a{background:#ff4d0d;color:#fff;border-radius:12px;padding:14px 20px;text-decoration:none;font-weight:800}.hero-actions a+ a{background:#fff;color:#1f1a17}.hero-tour{display:grid;gap:5px;max-width:430px;margin-top:45px;padding:20px;border:1px solid #ffffff70;border-radius:18px;background:#201815aa;color:#fff;text-decoration:none;backdrop-filter:blur(10px)}.hero-tour strong{font-size:1.2rem}.hero-tour span{color:#ffd0a8;font-weight:800}@media(max-width:650px){.home-hero{min-height:600px}.hero-content{padding-block:55px}.hero-content h1{font-size:3.5rem}}
+</style>

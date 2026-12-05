@@ -29,7 +29,9 @@ const sitemap = await read('/sitemap.xml');
 for (const [name, path, indexable] of pages) {
   const source = await readFile(`siamburi-v5/${name}.html`, 'utf8');
   const html = await read(name === 'index' ? '/' : `/${name}.html`);
-  assert.ok(html.includes(source.match(/<title>[^<]+<\/title>/)[0]), `Preserves V5 title on ${path}`);
+  if (name !== 'index' && name !== 'tours') {
+    assert.ok(html.includes(source.match(/<title>[^<]+<\/title>/)[0]), `Preserves V5 title on ${path}`);
+  }
   assert.ok(html.includes('href="https://m.me/SIAMBURITRAVELTOUR"'), `Facebook chat link on ${path}`);
   assert.ok(!html.includes('https://line.me/'), `Retired contact link on ${path}`);
   const canonical = new URL(path, site).href;
@@ -39,7 +41,8 @@ for (const [name, path, indexable] of pages) {
 }
 const home = await read('/');
 assert.match(home, /"@type":"WebSite"/);
-assert.match(home, /fetchpriority="high" srcset="[^"]+\.webp[^"]+" sizes="max\(100vw, 150vh\)" src="[^"]+\.webp"/);
+assert.ok(home.includes('id="themes"'));
+assert.ok(home.includes('id="tour-search"'));
 assert.match(await read('/assets/css/site.css'), /@media/);
 assert.ok(!home.includes('href="/th/#tours"'));
 const bookingStatus = await read('/booking-status.html');
@@ -56,10 +59,7 @@ const release = JSON.parse(await read('/release.json'));
 assert.equal(release.release, SIAM_RELEASE_ID ?? 'local');
 assert.deepEqual(release.tours, expected.map(({ slug }) => slug));
 if (expected.length) {
-  assert.ok(home.includes('href="/tours#published-tours"'));
-  const catalogue = await read('/tours.html');
   for (const { slug } of expected) {
-    assert.ok(catalogue.includes(`/tour/${slug}/`));
     const detail = await read(`/tour/${slug}/`);
     assert.ok(detail.includes('รอบเดินทางและราคา'));
     assert.ok(detail.includes('rel="canonical"'));
@@ -67,15 +67,18 @@ if (expected.length) {
 }
 if (imported.length) {
   const catalogue = await read('/tours.html');
+  assert.ok(!home.includes('ทัวร์ทดสอบ: มูไต้หวัน'));
   for (const tour of imported) {
     const path = importedTourPath(tour.code);
     assert.ok(catalogue.includes(path), `Catalogue links to ${path}`);
+    assert.ok(home.includes(path), `Home links to ${path}`);
     assert.ok(sitemap.includes(new URL(path, site).href), `Sitemap includes ${path}`);
   }
   for (const tour of live ? imported.slice(0, 2) : imported) {
     const detail = await read(importedTourPath(tour.code));
     assert.ok(detail.includes(importedInquiryLink(tour.code).replaceAll('&', '&amp;')), `Facebook inquiry for ${tour.code}`);
     assert.ok(!detail.includes('/api/checkout'), `Supplier tour ${tour.code} cannot charge before staff confirmation`);
+    assert.ok(detail.includes('ข้อมูลอาจเปลี่ยนแปลง โปรดให้ทีมยืนยันราคา รอบ และที่นั่งก่อนชำระเงิน'));
   }
 }
 for (const locale of ['th', 'en']) {

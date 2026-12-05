@@ -63,6 +63,7 @@ for (const program of programs) {
     available: Number.isInteger(period.seat_available) ? period.seat_available : null,
     status: String(period.status ?? ''),
     adultPrice: price(period.prices?.find(item => item.type === 'ADULT')?.price ?? period.final_price),
+    originalAdultPrice: price(period.prices?.find(item => item.type === 'ADULT')?.price_before_discount ?? period.original_price),
   })).filter(period => /^\d{4}-\d{2}-\d{2}$/.test(period.start));
   rows.sort((a, b) => a.start.localeCompare(b.start));
   results.push({
@@ -72,6 +73,7 @@ for (const program of programs) {
     image: https(detail.banner_url || program.banner_url),
     pdf: https(detail.pdf_url || program.pdf_url),
     countries: (detail.countries ?? []).map(country => plain(country.name)).filter(Boolean),
+    tags: (detail.tags ?? []).map(tag => plain(tag.name)).filter(Boolean),
     days: Number.isInteger(detail.day) ? detail.day : null,
     nights: Number.isInteger(detail.night) ? detail.night : null,
     itinerary: (detail.itinerary ?? []).map(day => ({ day: day.day, highlight: plain(day.highlight) })).filter(day => day.highlight),

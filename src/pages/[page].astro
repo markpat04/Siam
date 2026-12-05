@@ -1,5 +1,7 @@
 ---
 import SiamburiV5 from '../layouts/SiamburiV5.astro';
+import V5Public from '../layouts/V5Public.astro';
+import TourDiscovery from '../components/TourDiscovery.astro';
 import { storefrontPages } from '../lib/storefront-pages';
 
 export function getStaticPaths() {
@@ -8,4 +10,7 @@ export function getStaticPaths() {
 
 const { page } = Astro.props;
 ---
-<SiamburiV5 page={page} />
+{page.id === 'tours' ? <V5Public locale="th" title="ทัวร์ทั้งหมด | สยามบุรี ทราเวล ทัวร์" description="ค้นหาทัวร์จริงตามปลายทาง เดือน ราคา และสไตล์ทริป" paths={{th:'/tours'}}>
+  <section class="hero"><div class="wrap"><h1>ทัวร์ทั้งหมด</h1><p>ค้นหาทริปที่สนใจจากข้อมูล iTravels แล้วทักทีมเพื่อยืนยันราคาและที่นั่ง</p></div></section>
+  <TourDiscovery />
+</V5Public> : <SiamburiV5 page={page} />}
