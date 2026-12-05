@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { destinations, destinationPath } from '../src/lib/destinations.mjs';
 import { releasedTours, tourPath } from '../src/lib/tours.mjs';
 import { importedTourPath, importedInquiryLink } from '../src/lib/itravels.mjs';
+import { homeTours } from '../src/lib/v5-home-data.mjs';
 
 const { SIAM_TOURS_FILE, SIAM_ITRAVELS_FILE, SIAM_RELEASE_ID, SIAM_SITE_URL, SIAM_SMOKE_URL, SIAM_ARTIFACT_DIR = 'dist' } = process.env;
 const live = process.argv.includes('--live');
@@ -39,6 +40,10 @@ for (const [name, path, indexable] of pages) {
 }
 const home = await read('/');
 assert.match(home, /"@type":"WebSite"/);
+assert.ok(home.includes('id="themes"'));
+assert.ok(home.includes('window.__SIAM_REAL_HOME'));
+assert.ok(!home.includes('มูไต้หวัน ขอคู่ที่วัดหลงซาน'));
+assert.ok(!home.includes('SBT-JP01'));
 assert.match(home, /fetchpriority="high" srcset="[^"]+\.webp[^"]+" sizes="max\(100vw, 150vh\)" src="[^"]+\.webp"/);
 assert.match(await read('/assets/css/site.css'), /@media/);
 assert.ok(!home.includes('href="/th/#tours"'));
@@ -56,10 +61,7 @@ const release = JSON.parse(await read('/release.json'));
 assert.equal(release.release, SIAM_RELEASE_ID ?? 'local');
 assert.deepEqual(release.tours, expected.map(({ slug }) => slug));
 if (expected.length) {
-  assert.ok(home.includes('href="/tours#published-tours"'));
-  const catalogue = await read('/tours.html');
   for (const { slug } of expected) {
-    assert.ok(catalogue.includes(`/tour/${slug}/`));
     const detail = await read(`/tour/${slug}/`);
     assert.ok(detail.includes('รอบเดินทางและราคา'));
     assert.ok(detail.includes('rel="canonical"'));
@@ -67,15 +69,19 @@ if (expected.length) {
 }
 if (imported.length) {
   const catalogue = await read('/tours.html');
+  assert.ok(!home.includes('ทัวร์ทดสอบ: มูไต้หวัน'));
   for (const tour of imported) {
     const path = importedTourPath(tour.code);
     assert.ok(catalogue.includes(path), `Catalogue links to ${path}`);
     assert.ok(sitemap.includes(new URL(path, site).href), `Sitemap includes ${path}`);
   }
+  for (const tour of homeTours) assert.ok(home.includes(tour.path), `Home links to featured ${tour.code}`);
+  assert.equal(home.split('<!-- TOURS -->')[1].split('<!-- OUTING -->')[0].match(/<article class="card"/g)?.length ?? 0, homeTours.length);
   for (const tour of live ? imported.slice(0, 2) : imported) {
     const detail = await read(importedTourPath(tour.code));
     assert.ok(detail.includes(importedInquiryLink(tour.code).replaceAll('&', '&amp;')), `Facebook inquiry for ${tour.code}`);
     assert.ok(!detail.includes('/api/checkout'), `Supplier tour ${tour.code} cannot charge before staff confirmation`);
+    assert.ok(detail.includes('ข้อมูลอาจเปลี่ยนแปลง โปรดให้ทีมยืนยันราคา รอบ และที่นั่งก่อนชำระเงิน'));
   }
 }
 for (const locale of ['th', 'en']) {

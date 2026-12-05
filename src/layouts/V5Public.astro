@@ -11,6 +11,7 @@ const absolute = (path: string) => new URL(path, siteUrl).href;
   <head>
     <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>{title}</title><meta name="description" content={description} />
+    <script type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'สยามบุรี ทราเวล ทัวร์', url: siteUrl })} />
     <link rel="canonical" href={absolute(paths[locale] ?? paths.th)} />
     {paths.en && <><link rel="alternate" hreflang="th" href={absolute(paths.th)} /><link rel="alternate" hreflang="en" href={absolute(paths.en)} /><link rel="alternate" hreflang="x-default" href={absolute(paths.th)} /></>}
     <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg" />

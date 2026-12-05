@@ -4,7 +4,8 @@ import PublishedTourCards from '../components/PublishedTourCards.astro';
 import ImportedTourCards from '../components/ImportedTourCards.astro';
 import fuji from '../../siamburi-v5/assets/img/tour-fuji.jpg';
 import { siteUrl, publishedTours } from '../lib/publication.mjs';
-import { importedTours } from '../lib/itravels.mjs';
+import { importedTours, availablePeriods } from '../lib/itravels.mjs';
+import { homeTours, homeThemes, homeHero, homeDeals } from '../lib/v5-home-data.mjs';
 import { storefrontPages } from '../lib/storefront-pages';
 
 interface Props {
@@ -14,7 +15,7 @@ const { page } = Astro.props;
 const sources = import.meta.glob('../../siamburi-v5/*.html', { query: '?raw', import: 'default', eager: true });
 const source = sources[`../../siamburi-v5/${page.id}.html`];
 if (typeof source !== 'string') throw new Error(`Missing Siamburi V5 template for ${page.id}`);
-const head = source.match(/<head>([\s\S]*?)<\/head>/i)?.[1];
+let head = source.match(/<head>([\s\S]*?)<\/head>/i)?.[1];
 const originalBody = source.match(/<body>([\s\S]*?)<\/body>/i)?.[1];
 if (!head || !originalBody) throw new Error(`Incomplete Siamburi V5 template for ${page.id}`);
 
@@ -37,9 +38,130 @@ let body = originalBody.replace(/<img\b[^>]*\bsrc="assets\/img\/[^"]+\.(?:jpg|pn
   }
   return element.replace('<img', '<img loading="lazy" decoding="async"');
 });
-body = body.replaceAll('href="tour.html"', 'href="/tours#published-tours"')
-  .replaceAll('href="booking.html"', 'href="/tours#published-tours"');
+body = body.replaceAll('href="booking.html"', 'href="/tours"');
 if (page.id === 'index') {
+  head = head.replaceAll('107 โปรแกรม', `${importedTours.length} โปรแกรม`);
+  const data = JSON.stringify({ tours: homeTours, themes: homeThemes, hero: homeHero, deals: homeDeals }).replaceAll('<', '\\u003c');
+  body = body.replace('class DCLogic', `window.__SIAM_REAL_HOME = ${data};\nclass DCLogic`)
+    .replace(/var S = \[[\s\S]*?\n    \];/, 'var S = window.__SIAM_REAL_HOME.hero;')
+    .replace(/var tours = \[[\s\S]*?\n    \];/, 'var tours = window.__SIAM_REAL_HOME.tours;')
+    .replace(/var deals = \[[\s\S]*?\n    \];/, 'var deals = window.__SIAM_REAL_HOME.deals;')
+    .replace('saved: { jp1: true }', 'saved: {}')
+    .replace(/componentDidMount\(\) \{\s*var self = this;/, "componentDidMount() {\n    try { this.setState({ saved: JSON.parse(localStorage.getItem('siam-saved-tours') || '{}') }); } catch {}\n    var self = this;")
+    .replace('n[t.id] = !sv; self.setState({ saved: n });', "n[t.id] = !sv; try { localStorage.setItem('siam-saved-tours', JSON.stringify(n)); } catch {} self.setState({ saved: n });")
+    .replace(/tours: \[\[[^\n]*\]\] \}/g, 'tours: [] }')
+    .replace('var themes = themeDefs.map(function (t) {', 'themeDefs.forEach(function (t) { t.tours = window.__SIAM_REAL_HOME.themes[t.id] || []; });\n    var themes = themeDefs.map(function (t) {')
+    .replace('var cur = { name: ct.name,', 'var cur = { id: ct.id, name: ct.name,')
+    .replace('href="#tours" style="align-self: flex-start; margin-top: auto; font-weight: 700; font-size: 15px; padding-top: 4px; text-align: left">ดูทัวร์{{cur.name}}ทั้งหมด', 'href="/tours?theme={{cur.id}}#itravels-tours" style="align-self: flex-start; margin-top: auto; font-weight: 700; font-size: 15px; padding-top: 4px; text-align: left">ดูทัวร์{{cur.name}}ทั้งหมด')
+    .replace(/photo: \{ jp1:[\s\S]*?noPhoto: !\{ jp1:[\s\S]*?\}\[t.id\],/, "photo: t.image || '', hasPhoto: !!t.image, noPhoto: !t.image,");
+  body = body.replace(/photo: \(\{ mu:[\s\S]*?thumb: 'flex: none;/,
+    "photo: x[5] || '', hasPhoto: !!x[5], path: x[4], thumb: 'flex: none;");
+  body = body.replace("var promos = [", "var promos = [")
+    .replace(/\{ badge: '🔥 ลดเดือด −฿2,000', off: 2000,/, "{ badge: 'รอบเดินทาง', off: 0,")
+    .replace(/\{ badge: '⚡ มาแรงสัปดาห์นี้', off: 0,/, "{ badge: 'รอบเดินทาง', off: 0,")
+    .replace(/\{ badge: '● เหลือ 3 ที่สุดท้าย', off: 0,/, "{ badge: 'รอบเดินทาง', off: 0,")
+    .replace('badge: p.badge,', "badge: x[6] <= 6 ? 'เหลือ ' + x[6] + ' ที่นั่ง' : p.badge,")
+    .replace("return { slides: slides, hcur: { code: c.code,", "return { slides: slides, hcur: { path: c.path, priceLabel: c.priceLabel, code: c.code,")
+    .replace("air: 'บินตรง', price: c.price", "air: c.air, price: c.price")
+    .replace('เริ่มต้น ฿{{hcur.price}}', '{{hcur.priceLabel}}')
+    .replace('href="tour.html" class="tourglass"', 'href="{{hcur.path}}" class="tourglass"')
+    .replace('<a class="card" href="tour.html" style="{{x.card}}">', '<a class="card" href="{{x.path}}" style="{{x.card}}">')
+    .replace('<a href="tour.html" aria-label="ดูรายละเอียดทัวร์" style="flex: none;', '<a href="{{t.path}}" aria-label="ดูรายละเอียดทัวร์" style="flex: none;')
+    .replace('<span style="text-decoration: line-through; color: #6E5F56">฿{{deal.was}}</span>', '')
+    .replaceAll('href="tour.html"', 'href="/tours"');
+  const escape = (value: unknown) => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+  const firstHero = homeHero[0];
+  body = body.replace('SBT-JP01', escape(firstHero.code))
+    .replace('โตเกียว ฟูจิ คาวากูจิโกะ</span>', `${escape(firstHero.title)}</span>`)
+    .replace('เริ่มต้น ฿19,900', escape(firstHero.priceLabel))
+    .replace('>บินตรง</span>', `>${escape(firstHero.air)}</span>`)
+    .replace('href="/tours" class="tourglass"', `href="${escape(firstHero.path)}" class="tourglass"`)
+    .replace('href="#tours" style="align-self: flex-start; margin-top: auto; font-weight: 700; font-size: 15px; padding-top: 4px; text-align: left">ดูทัวร์สายมูทั้งหมด', 'href="/tours?theme=mu#itravels-tours" style="align-self: flex-start; margin-top: auto; font-weight: 700; font-size: 15px; padding-top: 4px; text-align: left">ดูทัวร์สายมูทั้งหมด')
+    .replaceAll('ดูทั้งหมด 107 โปรแกรม', `ดูทั้งหมด ${importedTours.length} โปรแกรม`)
+    .replaceAll('104 โปรแกรม', `${importedTours.length} โปรแกรม`);
+  body = body.replaceAll('SECRET DEAL · ดีลลับ', 'ทัวร์น่าสนใจ');
+  const firstDeal = homeDeals[0];
+  body = body.replace('ฮอกไกโด ซัปโปโร โอตารุ 6 วัน 4 คืน', escape(firstDeal.title))
+    .replace('เดินทาง ก.พ. 2570 · เหลือ 5 ที่นั่ง', escape(firstDeal.detail))
+    .replace('฿32,900', `฿${escape(firstDeal.price)}`)
+    .replace('฿35,900', '')
+    .replace('ลด ฿3,000', escape(firstDeal.tag))
+    .replaceAll('href="#" style="font-weight: 700; font-size: 16px; text-decoration: none; display: inline-flex; align-items: center; gap: 10px">ดูทั้งหมด',
+      'href="/tours#itravels-tours" style="font-weight: 700; font-size: 16px; text-decoration: none; display: inline-flex; align-items: center; gap: 10px">ดูทั้งหมด');
+  const months = [...new Set(importedTours.flatMap(tour => availablePeriods(tour).map(period => period.start.slice(0, 7))))].sort();
+  const monthOptions = months.map(month => {
+    const label = new Intl.DateTimeFormat('th-TH', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`));
+    return `<option value="${month}">${label}</option>`;
+  }).join('');
+  body = body.replace(/(เดินทางเดือนไหน\s*<select[^>]*>)[\s\S]*?(<\/select>)/g, `$1<option value="">ทุกเดือน</option>${monthOptions}$2`);
+  body = body.replace('<script src="assets/js/dc-boot.js"></script>', `<script>
+document.addEventListener('click', function(event) {
+  var target = event.target instanceof Element ? event.target : null;
+  var search = target && target.closest('#search button');
+  var chip = target && target.closest('#search a[href="#tours"]');
+  if (!search && !chip) return;
+  event.preventDefault();
+  var country = '', month = '', budget = '';
+  if (search) {
+    var selects = search.closest('form').querySelectorAll('select');
+    country = selects[0].value;
+    month = selects[1].value;
+    var b = selects[2].selectedIndex;
+    budget = ['', '15000', '30000', '60000', '60001'][b] || '';
+  } else {
+    var label = chip.textContent || '';
+    if (label.includes('ญี่ปุ่น')) country = 'ญี่ปุ่น';
+    if (label.includes('เกาหลี')) country = 'เกาหลีใต้';
+    if (label.includes('ยุโรป')) country = 'europe';
+    if (label.includes('15,000')) budget = '15000';
+  }
+  if (country === 'เกาหลี') country = 'เกาหลีใต้';
+  if (country === 'ยุโรป') country = 'europe';
+  if (country === 'ทุกปลายทาง') country = '';
+  var params = new URLSearchParams();
+  if (country) params.set('country', country);
+  if (month) params.set('month', month);
+  if (budget) params.set('budget', budget);
+  location.href = '/tours' + (params.size ? '?' + params : '') + '#itravels-tours';
+});
+</script><script src="assets/js/dc-boot.js"></script>`);
+  const themeStatic = homeThemes.mu ?? [];
+  body = body.replace(/(<div class="themepanel"[\s\S]*?)(<!-- TOURS -->)/, (_, section, end) => {
+    if (!themeStatic.length) {
+      section = section.replace(/<a class="card"[\s\S]*?<\/a>/g, '');
+    }
+    const oldNames = ['มูไต้หวัน ขอคู่ที่วัดหลงซาน ไหว้เทพเจ้าแห่งความรัก', 'เกียวโต มูทะลุประตูแดง ศาลเจ้าจิ้งจอกฟูชิมิ อินาริ', 'ไหว้พระ 9 วัด เสริมดวงรับปีใหม่ (One Day)'];
+    const oldPrices = ['15,900', '22,900', '1,290'];
+    const oldImages = ['assets/img/mu-longshan.jpg', 'assets/img/mu-inari.jpg', 'assets/img/wat-ratchanatda.jpg'];
+    for (let i = 0; i < 3; i++) {
+      const tour = themeStatic[i];
+      if (!tour) continue;
+      section = section.replace(oldNames[i], escape(tour[0])).replace(oldPrices[i], escape(tour[2]))
+        .replace(oldImages[i], escape(tour[5] || ''));
+      section = section.replace('href="/tours" class="card"', `href="${escape(tour[4])}" class="card"`);
+    }
+    section = section.replace(/^.*(?:ลดเดือด|มาแรงสัปดาห์นี้|เหลือ 3 ที่สุดท้าย).*$/gm, '');
+    section = section.replace('฿17,900', 'ราคาเริ่มต้น');
+    return section + end;
+  });
+  body = body.replace(/(<!-- TOURS -->[\s\S]*?<div class="tours">)([\s\S]*?)(<\/div>\s*<\/section><\/section>\s*<!-- OUTING -->)/, (_, start, cards, end) => {
+    let i = 0;
+    const rendered = cards.replace(/<article class="card"[\s\S]*?<\/article>/g, (article: string) => {
+      const tour = homeTours[i++];
+      if (!tour) return '';
+      article = article.replace(/^.*position: absolute; left: 14px; top: 14px.*$/gm, '');
+      article = article.replace(/<img src="[^"]+" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block">/,
+        tour.image ? `<img src="${escape(tour.image)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block">` : '');
+      article = article.replace(/SBT-[A-Z0-9]+ · [^<]+/, `${escape(tour.code)} · ${escape(tour.country)}`)
+        .replace(/(<h3 class="h"[^>]*>)[\s\S]*?(<\/h3>)/, `$1${escape(tour.title)}$2`)
+        .replace(/>บินตรง<\/span>/, `>${escape(tour.air)}<\/span>`)
+        .replace(/เดินทาง [^<]+<\/span>/, `เดินทาง ${escape(tour.period)}<\/span>`)
+        .replace(/>฿[\d,]+<\/div>/, `>฿${escape(tour.price)}<\/div>`)
+        .replace('href="/tours" aria-label="ดูรายละเอียดทัวร์"', `href="${escape(tour.path)}" aria-label="ดูรายละเอียดทัวร์"`);
+      return article;
+    });
+    return start + rendered + end;
+  });
   const mobile = await getImage({ src: fuji, width: 640, format: 'webp', quality: 82 });
   const desktop = await getImage({ src: fuji, width: fuji.width, format: 'webp', quality: 82 });
   const srcset = `${mobile.src} 640w, ${desktop.src} ${fuji.width}w`;
@@ -50,10 +172,6 @@ if (page.id === 'index') {
       'src="{{s.img}}" srcset="{{s.srcset}}" sizes="max(100vw, 150vh)" fetchpriority="{{s.priority}}" loading="{{s.loading}}" alt="{{s.place}}"')
     .replace("img: x.img, pressed:",
       `img: x.img, srcset: i === 0 ? ${JSON.stringify(srcset)} : null, priority: on ? 'high' : 'low', loading: on ? 'eager' : 'lazy', pressed:`);
-  body = body.replace(/<!-- TOURS -->[\s\S]*?<!-- OUTING -->/g,
-    '<section id="tours" class="wrap" style="padding-top:88px;padding-bottom:88px"><!-- LIVE_TOURS --></section><!-- OUTING -->');
-  body = body.replace(/<a href="\/tours#published-tours" class="tourglass"[\s\S]*?<\/a>/g,
-    '<a href="/tours#published-tours" class="tourglass" style="width:330px;border-radius:20px;padding:24px;text-decoration:none;color:#fff;background:rgba(24,18,15,.48);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.25);font-weight:700">ดูทัวร์ที่เปิดจองจริง ↗</a>');
 }
 if (page.id === 'index' && publishedTours.length > 0) {
   body = body.replaceAll(/(<header\b[^>]*>[\s\S]*?<nav\b[^>]*>[\s\S]*?)(<\/nav>)/g,
@@ -91,7 +209,7 @@ const bodyParts = page.id === 'tours' ? body.split(grid) : body.split('<!-- LIVE
   <body class={`v5-${page.id}`}>
     {bodyParts.map((part, i) => (
       <>
-        {i > 0 && <><PublishedTourCards /><ImportedTourCards homepage={page.id === 'index'} />{page.id === 'tours' && <Fragment set:html={'<div class="grid" style="display:none" aria-hidden="true">'} />}</>}
+        {i > 0 && <><PublishedTourCards /><ImportedTourCards homepage={false} />{page.id === 'tours' && <Fragment set:html={'<div class="grid" style="display:none" aria-hidden="true">'} />}</>}
         <Fragment set:html={part} />
       </>
     ))}
