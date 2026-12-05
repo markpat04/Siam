@@ -11,10 +11,51 @@ const editor = element('editor');
 const selection = element('tour-select');
 const photos = element('photos');
 const preview = element('preview');
+const supplierTours = JSON.parse(element('itravels-data')?.textContent || '[]');
 let client;
 let factor;
 let tours = [];
 let busy = false;
+
+const supplierSelect = element('itravels-tour');
+const supplierPeriod = element('itravels-period');
+supplierSelect.addEventListener('change', () => {
+  const tour = supplierTours.find(item => item.code === supplierSelect.value);
+  supplierPeriod.replaceChildren(new Option('Choose departure', ''));
+  for (const period of tour?.periods ?? []) {
+    if (period.status === 'AVAILABLE' && period.available > 0 && period.start >= new Date().toISOString().slice(0, 10)) {
+      supplierPeriod.add(new Option(`${period.start} · ${period.code} · ${period.available} seats shown`, period.code));
+    }
+  }
+});
+element('itravels-prepare').addEventListener('click', () => void run(async () => {
+  const tour = supplierTours.find(item => item.code === supplierSelect.value);
+  const period = tour?.periods.find(item => item.code === supplierPeriod.value);
+  const reference = element('itravels-reference').value.trim();
+  if (!tour || !period || !reference || period.status !== 'AVAILABLE' || period.available <= 0) throw new Error('Select an available iTravels departure and enter a phone confirmation note.');
+  const slug = `itravels-${tour.code.toLowerCase()}`;
+  let record = tours.find(item => item.slug === slug);
+  if (!record) {
+    const text = tour.highlight || tour.name;
+    const itinerary = tour.itinerary.map(day => `วันที่ ${day.day}: ${day.highlight}`).join('\n') || text;
+    const common = { title: tour.name, destination: tour.countries.join(', ') || 'ต่างประเทศ', description: text,
+      itinerary, pickup: 'จุดนัดพบตามข้อเสนอที่ทีมยืนยัน', inclusions: 'รายการที่รวมตามโปรแกรมและข้อเสนอที่ทีมยืนยัน',
+      cancellation: 'ตามเงื่อนไขในข้อเสนอที่ทีมยืนยัน', seoTitle: tour.name, seoDescription: text };
+    const content = tourContent.parse({ th: common, en: common, photos: [{ url: tour.image, alt: { th: tour.name, en: tour.name } }] });
+    record = checked(await client.from('tours').insert({ slug, draft: content, published: content }).select('id,slug,draft,published,revision').single());
+    await refreshTours(slug);
+  }
+  const form = element('proposal-form');
+  form.elements.tour.value = record.id;
+  form.elements.departure.value = '';
+  form.elements.date.value = period.start;
+  form.elements.locale.value = 'th';
+  form.elements.ready.checked = true;
+  form.elements.terms.value = `iTravels ${tour.code} · รอบ ${period.code} · เลขยืนยัน ${reference}\nกรุณากรอกราคา เงื่อนไขยกเลิก และเวลาหมดอายุตามที่ยืนยันทางโทรศัพท์`;
+  form.elements.amount.value = '';
+  status.textContent = 'Proposal prepared. Enter verified total, full terms and expiry, then issue it to the customer.';
+  form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}));
 
 async function run(action) {
   if (busy) return;

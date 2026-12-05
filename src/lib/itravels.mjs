@@ -11,6 +11,7 @@ export function importedTourPath(code) {
   return `/itravels/${encodeURIComponent(code)}/`;
 }
 
-export function importedInquiryLink(code) {
-  return `https://m.me/SIAMBURITRAVELTOUR?ref=${encodeURIComponent(`ITRAVELS-${code}`)}`;
+export function importedInquiryLink(code, periodCode) {
+  const reference = periodCode ? `ITRAVELS-${code}-${periodCode}` : `ITRAVELS-${code}`;
+  return `https://m.me/SIAMBURITRAVELTOUR?ref=${encodeURIComponent(reference)}`;
 }
