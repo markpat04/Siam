@@ -172,6 +172,11 @@ document.addEventListener('click', function(event) {
       'src="{{s.img}}" srcset="{{s.srcset}}" sizes="max(100vw, 150vh)" fetchpriority="{{s.priority}}" loading="{{s.loading}}" alt="{{s.place}}"')
     .replace("img: x.img, pressed:",
       `img: x.img, srcset: i === 0 ? ${JSON.stringify(srcset)} : null, priority: on ? 'high' : 'low', loading: on ? 'eager' : 'lazy', pressed:`);
+  body = body.replaceAll('style="padding-top: 0px; height: 1305px"', 'style="padding-top: 0; padding-bottom: 88px; height: auto"');
+}
+if (page.id === 'tours') {
+  body = body.replace(/<template id="dc-template">[\s\S]*$/, '');
+  body = body.replace(/<div class="grid">[\s\S]*?<\/div>(?=\s*<\/div>\s*<\/div>\s*<\/div>\s*<footer)/, '<!-- LIVE_CATALOG -->');
 }
 if (page.id === 'index' && publishedTours.length > 0) {
   body = body.replaceAll(/(<header\b[^>]*>[\s\S]*?<nav\b[^>]*>[\s\S]*?)(<\/nav>)/g,
@@ -190,8 +195,7 @@ for (const path of imagePaths) {
   const optimized = await getImage({ src: image, width: Math.min(image.width, path.endsWith('tour-fuji.jpg') ? 1280 : 960), format: 'webp', quality: 75 });
   body = body.replaceAll(path, optimized.src);
 }
-const grid = '<div class="grid">';
-const bodyParts = page.id === 'tours' ? body.split(grid) : body.split('<!-- LIVE_TOURS -->');
+const bodyParts = body.split(page.id === 'tours' ? '<!-- LIVE_CATALOG -->' : '<!-- LIVE_TOURS -->');
 ---
 <!doctype html>
 <html lang="th">
@@ -209,13 +213,17 @@ const bodyParts = page.id === 'tours' ? body.split(grid) : body.split('<!-- LIVE
   <body class={`v5-${page.id}`}>
     {bodyParts.map((part, i) => (
       <>
-        {i > 0 && <><PublishedTourCards /><ImportedTourCards homepage={false} />{page.id === 'tours' && <Fragment set:html={'<div class="grid" style="display:none" aria-hidden="true">'} />}</>}
+        {i > 0 && page.id === 'tours' && <>
+          {publishedTours.length > 0 && <PublishedTourCards compact />}
+          <ImportedTourCards compact />
+        </>}
         <Fragment set:html={part} />
       </>
     ))}
   </body>
 </html>
 <style is:global>
+  html:has(> .v5-index),.v5-index{overflow-x:clip}
   @media(max-width:860px){
     .v5-index>header:first-of-type{padding:10px 18px!important;gap:4px 8px;flex-wrap:wrap;align-content:start}
     .v5-index>header:first-of-type>a:first-child{padding:0!important;min-height:44px!important}

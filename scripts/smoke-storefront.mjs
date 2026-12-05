@@ -70,6 +70,10 @@ if (expected.length) {
 if (imported.length) {
   const catalogue = await read('/tours.html');
   assert.ok(!home.includes('ทัวร์ทดสอบ: มูไต้หวัน'));
+  assert.ok(!catalogue.includes('ขณะนี้ยังไม่มีทัวร์ที่เปิดจอง'));
+  assert.ok(!catalogue.includes('<h2 class="h" style="font-size:22px;margin:0 0 8px">ทัวร์จาก iTravels</h2>'));
+  assert.equal(catalogue.match(/<article class="card" data-imported-tour/g)?.length, imported.length);
+  assert.ok(!home.includes('height: 1305px'), 'Featured tours must grow with real content');
   for (const tour of imported) {
     const path = importedTourPath(tour.code);
     assert.ok(catalogue.includes(path), `Catalogue links to ${path}`);
