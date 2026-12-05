@@ -69,6 +69,7 @@ jobs:
           SIAM_EMAIL_PROVIDER: ${{ vars.SIAM_EMAIL_PROVIDER }}
           SIAM_EMAIL_FROM: ${{ vars.SIAM_EMAIL_FROM }}
           SIAM_EMAIL_API_KEY: ${{ secrets.SIAM_EMAIL_API_KEY }}
+          ITRAVELS_API_TOKEN: ${{ secrets.ITRAVELS_API_TOKEN }}
         run: |
           echo "SIAM_TOURS_FILE=$RUNNER_TEMP/siam-tours.json" >> "$GITHUB_ENV"
           test -n "$SIAM_SITE_URL"
@@ -81,6 +82,8 @@ jobs:
           test -n "$SIAM_EMAIL_PROVIDER"
           test -n "$SIAM_EMAIL_FROM"
           test -n "$SIAM_EMAIL_API_KEY"
+          test -n "$ITRAVELS_API_TOKEN"
+          echo "SIAM_ITRAVELS_FILE=$RUNNER_TEMP/siam-itravels.json" >> "$GITHUB_ENV"
           node scripts/worker-secrets.mjs "$RUNNER_TEMP/siam-worker-secrets.json"
       - name: Apply production migrations
         env:
@@ -94,6 +97,10 @@ jobs:
           SIAM_SUPABASE_URL: ${{ vars.SIAM_SUPABASE_URL }}
           SIAM_SUPABASE_SECRET_KEY: ${{ secrets.SIAM_SUPABASE_SECRET_KEY }}
         run: node scripts/export-tours.mjs
+      - name: Export iTravels public catalog
+        env:
+          ITRAVELS_API_TOKEN: ${{ secrets.ITRAVELS_API_TOKEN }}
+        run: node scripts/export-itravels.mjs
       - run: npm run build
       - run: node scripts/smoke-storefront.mjs
       - name: Deploy production
