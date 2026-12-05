@@ -1,20 +1,20 @@
 ---
 import { importedTours, importedTourPath, importedInquiryLink, availablePeriods, tourThemes } from '../lib/itravels.mjs';
-const { homepage = false } = Astro.props;
+const { homepage = false, compact = false } = Astro.props;
 const tours = homepage ? importedTours.slice(0, 6) : importedTours;
 const lowestPrice = (tour: typeof importedTours[number]) => {
   const prices = availablePeriods(tour).map(period => period.adultPrice).filter((value): value is number => value !== null);
   return prices.length ? Math.min(...prices) : '';
 };
 ---
-{tours.length > 0 && <section id="itravels-tours" aria-label="ทัวร์จาก iTravels" style="position:relative;z-index:10;margin:32px 0">
-  <h2 class="h" style="font-size:22px;margin:0 0 8px">ทัวร์จาก iTravels</h2>
-  <p style="margin:0 0 18px">เลือกทัวร์ที่สนใจ แล้วทัก Facebook ให้ทีมตรวจราคาและยืนยันที่นั่งก่อนชำระเงิน</p>
+{tours.length > 0 && <section id="itravels-tours" aria-label="ทัวร์จาก iTravels" style={compact ? 'margin:0;scroll-margin-top:100px' : 'position:relative;z-index:10;margin:32px 0'}>
+  {!compact && <><h2 class="h" style="font-size:22px;margin:0 0 8px">ทัวร์จาก iTravels</h2>
+  <p style="margin:0 0 18px">เลือกทัวร์ที่สนใจ แล้วทัก Facebook ให้ทีมตรวจราคาและยืนยันที่นั่งก่อนชำระเงิน</p></>}
   <div class="grid">
-    {tours.map(tour => <article class="card" data-imported-tour data-countries={tour.countries.join('|')} data-months={[...new Set(availablePeriods(tour).map(period => period.start.slice(0, 7)))].join('|')} data-themes={tourThemes(tour).join('|') + (tour.days && tour.days <= 5 ? '|family' : '')} data-price={lowestPrice(tour)} style="background:#fff;border:1px solid #f3e3d3;border-radius:22px;overflow:hidden;display:flex;flex-direction:column">
+    {tours.map(tour => <article class="card" data-imported-tour data-countries={tour.countries.join('|')} data-months={[...new Set(availablePeriods(tour).map(period => period.start.slice(0, 7)))].join('|')} data-themes={tourThemes(tour).join('|') + (tour.days && tour.days <= 5 ? '|family' : '')} data-price={lowestPrice(tour)} data-next={availablePeriods(tour)[0]?.start ?? ''} data-seats={availablePeriods(tour)[0]?.available ?? ''} data-search={`${tour.name} ${tour.code} ${tour.countries.join(' ')} ${tour.highlight}`.toLocaleLowerCase('th')} style="background:#fff;border:1px solid #f3e3d3;border-radius:22px;overflow:hidden;display:flex;flex-direction:column">
       <a href={importedTourPath(tour.code)} style="color:inherit;text-decoration:none">
         {tour.image && <img src={tour.image} alt={tour.name} loading="lazy" decoding="async" style="width:100%;height:190px;object-fit:cover" />}
-        <span style="display:grid;gap:6px;padding:16px"><strong class="h" style="font-size:19px">{tour.name}</strong><span>รหัส {tour.code} · {tour.countries.join(', ')}</span></span>
+        <span style="display:grid;gap:6px;padding:16px"><strong class="h" style="font-size:19px">{tour.name}</strong><span>รหัส {tour.code} · {tour.countries.join(', ')}</span><span style="font-size:14px;color:#744b36">{availablePeriods(tour)[0]?.start ? `เดินทาง ${availablePeriods(tour)[0].start}` : 'สอบถามรอบเดินทาง'}{lowestPrice(tour) !== '' && ` · เริ่ม ฿${Number(lowestPrice(tour)).toLocaleString('th-TH')}`}</span></span>
       </a>
       <div style="padding:0 16px 16px;margin-top:auto;display:flex;gap:10px;flex-wrap:wrap">
         <a href={importedTourPath(tour.code)} style="color:#d9480f;font-weight:700">ดูรอบเดินทาง</a>
@@ -28,26 +28,103 @@ const lowestPrice = (tour: typeof importedTours[number]) => {
 <style is:global>[data-imported-tour][hidden],#itravels-empty[hidden]{display:none!important}</style>
 {!homepage && <script is:inline>
   (() => {
-  const params = new URLSearchParams(location.search);
-  const country = params.get('country') || '';
-  const theme = params.get('theme') || '';
-  const month = params.get('month') || '';
-  const budget = Number(params.get('budget') || 0);
-  if (country || theme || month || budget) {
-    let shown = 0;
-    for (const card of document.querySelectorAll('[data-imported-tour]')) {
-      const price = Number(card.dataset.price || 0);
-      const matches = (!theme || card.dataset.themes?.split('|').includes(theme))
-        && (!country || card.dataset.countries?.split('|').some(name => country === 'europe'
-        ? /สวิตเซอร์แลนด์|ออสเตรีย|เยอรมนี|ฝรั่งเศส|อิตาลี|เช็กเกีย|เนเธอร์แลนด์|เบลเยียม|นอร์เวย์|สวีเดน|ฟินแลนด์|ฮังการี|สโลวาเกีย/.test(name)
-        : name.includes(country)))
-        && (!month || card.dataset.months?.split('|').includes(month))
-        && (!budget || price > 0 && (budget === 60001 ? price > 60000 : price <= budget));
-      card.hidden = !matches;
-      if (matches) shown++;
-    }
+    const section = document.getElementById('itravels-tours');
+    if (!section) return;
+    const cards = [...section.querySelectorAll('[data-imported-tour]')];
+    const grid = section.querySelector('.grid');
+    const aside = document.querySelector('aside[aria-label="ตัวกรอง"]');
+    const search = document.querySelector('input[type="search"]');
+    const count = document.querySelector('.lay > div > div:first-child b.h');
     const empty = document.getElementById('itravels-empty');
-    if (empty) empty.hidden = shown !== 0;
-  }
+    const sortGroup = document.querySelector('[role="radiogroup"][aria-label="เรียงลำดับ"]');
+    const params = new URLSearchParams(location.search);
+    const state = {
+      country: params.get('country') || '', theme: params.get('theme') || '',
+      month: params.get('month') || '', budget: params.get('budget') || '',
+      search: params.get('q') || '', sort: 'เดินทางเร็วสุด'
+    };
+    const countryNames = { เกาหลี: 'เกาหลีใต้', ยุโรป: 'europe' };
+    const themes = { สายมู: 'mu', ประวัติศาสตร์: 'history', สายกิน: 'food', วิวสวย: 'nature', ช้อปปิ้ง: 'shop', ครอบครัว: 'family' };
+    const months = { 'ม.ค.': '01', 'ก.พ.': '02', 'มี.ค.': '03', 'เม.ย.': '04', 'พ.ค.': '05', 'มิ.ย.': '06', 'ก.ค.': '07', 'ส.ค.': '08', 'ก.ย.': '09', 'ต.ค.': '10', 'พ.ย.': '11', 'ธ.ค.': '12' };
+    const budgets = { 'ไม่เกิน ฿15,000': '15000', '฿15,000–25,000': '15001-25000', '฿25,000–40,000': '25001-40000', '฿40,000 ขึ้นไป': '40001' };
+    const groups = { ประเทศ: ['country', label => countryNames[label] || label], สไตล์ทริป: ['theme', label => themes[label] || label], งบต่อท่าน: ['budget', label => budgets[label] || label], เดือนที่ว่าง: ['month', label => months[label] || label] };
+    const valueOf = (group, button) => button.textContent.trim() === 'ทั้งหมด' ? '' : groups[group][1](button.textContent.trim());
+    const select = (button, active, sort = false) => {
+      button.setAttribute('aria-checked', String(active));
+      button.style.background = active ? (sort ? '#1F1A17' : 'linear-gradient(135deg,#FF4D0D,#FF8A4C)') : (sort ? 'transparent' : '#FFFFFF');
+      button.style.color = active ? '#FFFFFF' : '#1F1A17';
+      button.style.border = active ? '0' : (sort ? '0' : '1.5px solid #F3E3D3');
+      button.style.boxShadow = active && !sort ? '0 6px 14px rgba(255,77,13,.28)' : 'none';
+    };
+    const syncControls = () => {
+      for (const [label, [key]] of Object.entries(groups)) {
+        const group = [...aside.querySelectorAll('[role="radiogroup"]')].find(node => node.getAttribute('aria-label') === label);
+        for (const button of group?.querySelectorAll('[role="radio"]') || []) select(button, valueOf(label, button) === state[key]);
+      }
+      for (const button of sortGroup?.querySelectorAll('[role="radio"]') || []) select(button, button.textContent.trim() === state.sort, true);
+      if (search && search.value !== state.search) search.value = state.search;
+    };
+    const budgetMatches = (price) => {
+      if (!state.budget) return true;
+      if (!price) return false;
+      if (state.budget.includes('-')) {
+        const [min, max] = state.budget.split('-').map(Number);
+        return price >= min && price <= max;
+      }
+      const limit = Number(state.budget);
+      return limit >= 40001 && limit <= 60001 ? price >= limit : price <= limit;
+    };
+    const render = (updateUrl = false) => {
+      let shown = 0;
+      for (const card of cards) {
+        const price = Number(card.dataset.price || 0);
+        const matches = (!state.search || card.dataset.search.includes(state.search.toLocaleLowerCase('th').trim()))
+          && (!state.theme || card.dataset.themes.split('|').includes(state.theme))
+          && (!state.country || card.dataset.countries.split('|').some(name => state.country === 'europe'
+            ? /สวิตเซอร์แลนด์|ออสเตรีย|เยอรมนี|ฝรั่งเศส|อิตาลี|เช็กเกีย|เนเธอร์แลนด์|เบลเยียม|นอร์เวย์|สวีเดน|ฟินแลนด์|ฮังการี|สโลวาเกีย/.test(name)
+            : name.includes(state.country)))
+          && (!state.month || card.dataset.months.split('|').some(value => value === state.month || value.endsWith('-' + state.month)))
+          && budgetMatches(price);
+        card.hidden = !matches;
+        if (matches) shown++;
+      }
+      const sorted = [...cards].sort((a, b) => {
+        const ap = Number(a.dataset.price || 0), bp = Number(b.dataset.price || 0);
+        if (state.sort === 'ราคาต่ำ–สูง') return (ap || Infinity) - (bp || Infinity);
+        if (state.sort === 'ราคาสูง–ต่ำ') return bp - ap;
+        if (state.sort === 'ใกล้เต็ม') return (Number(a.dataset.seats || Infinity)) - (Number(b.dataset.seats || Infinity));
+        return (a.dataset.next || '9999').localeCompare(b.dataset.next || '9999');
+      });
+      grid.append(...sorted);
+      if (count) count.textContent = String(shown);
+      if (empty) empty.hidden = shown !== 0;
+      syncControls();
+      if (updateUrl) {
+        const query = new URLSearchParams();
+        for (const key of ['country', 'theme', 'month', 'budget']) if (state[key]) query.set(key, state[key]);
+        if (state.search.trim()) query.set('q', state.search.trim());
+        history.replaceState(null, '', location.pathname + (query.size ? '?' + query : '') + location.hash);
+      }
+    };
+    aside?.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      if (button.textContent.trim() === 'ล้างทั้งหมด') {
+        Object.assign(state, { country: '', theme: '', month: '', budget: '', search: '' });
+      } else {
+        const group = button.closest('[role="radiogroup"]')?.getAttribute('aria-label');
+        if (!groups[group]) return;
+        state[groups[group][0]] = valueOf(group, button);
+      }
+      render(true);
+    });
+    sortGroup?.addEventListener('click', event => {
+      const button = event.target.closest('[role="radio"]');
+      if (!button) return;
+      state.sort = button.textContent.trim();
+      render();
+    });
+    search?.addEventListener('input', () => { state.search = search.value; render(true); });
+    render();
   })();
 </script>}
