@@ -1,13 +1,17 @@
 ---
-import { importedTours, importedTourPath, importedInquiryLink } from '../lib/itravels.mjs';
+import { importedTours, importedTourPath, importedInquiryLink, availablePeriods } from '../lib/itravels.mjs';
 const { homepage = false } = Astro.props;
 const tours = homepage ? importedTours.slice(0, 6) : importedTours;
+const lowestPrice = (tour: typeof importedTours[number]) => {
+  const prices = availablePeriods(tour).map(period => period.adultPrice).filter((value): value is number => value !== null);
+  return prices.length ? Math.min(...prices) : '';
+};
 ---
 {tours.length > 0 && <section id="itravels-tours" aria-label="ทัวร์จาก iTravels" style="position:relative;z-index:10;margin:32px 0">
   <h2 class="h" style="font-size:22px;margin:0 0 8px">ทัวร์จาก iTravels</h2>
   <p style="margin:0 0 18px">เลือกทัวร์ที่สนใจ แล้วทัก Facebook ให้ทีมตรวจราคาและยืนยันที่นั่งก่อนชำระเงิน</p>
   <div class="grid">
-    {tours.map(tour => <article class="card" style="background:#fff;border:1px solid #f3e3d3;border-radius:22px;overflow:hidden;display:flex;flex-direction:column">
+    {tours.map(tour => <article class="card" data-imported-tour data-countries={tour.countries.join('|')} data-months={[...new Set(availablePeriods(tour).map(period => period.start.slice(0, 7)))].join('|')} data-price={lowestPrice(tour)} style="background:#fff;border:1px solid #f3e3d3;border-radius:22px;overflow:hidden;display:flex;flex-direction:column">
       <a href={importedTourPath(tour.code)} style="color:inherit;text-decoration:none">
         {tour.image && <img src={tour.image} alt={tour.name} loading="lazy" decoding="async" style="width:100%;height:190px;object-fit:cover" />}
         <span style="display:grid;gap:6px;padding:16px"><strong class="h" style="font-size:19px">{tour.name}</strong><span>รหัส {tour.code} · {tour.countries.join(', ')}</span></span>
@@ -18,5 +22,30 @@ const tours = homepage ? importedTours.slice(0, 6) : importedTours;
       </div>
     </article>)}
   </div>
+  {!homepage && <p id="itravels-empty" hidden>ไม่พบทัวร์ตามเงื่อนไขนี้ ลองเลือกใหม่</p>}
   {homepage && importedTours.length > tours.length && <a href="/tours#itravels-tours" style="display:inline-block;margin-top:18px;color:#d9480f;font-weight:700">ดูทัวร์ทั้งหมด {importedTours.length} รายการ →</a>}
 </section>}
+<style is:global>[data-imported-tour][hidden],#itravels-empty[hidden]{display:none!important}</style>
+{!homepage && <script is:inline>
+  (() => {
+  const params = new URLSearchParams(location.search);
+  const country = params.get('country') || '';
+  const month = params.get('month') || '';
+  const budget = Number(params.get('budget') || 0);
+  if (country || month || budget) {
+    let shown = 0;
+    for (const card of document.querySelectorAll('[data-imported-tour]')) {
+      const price = Number(card.dataset.price || 0);
+      const matches = (!country || card.dataset.countries?.split('|').some(name => country === 'europe'
+        ? /สวิตเซอร์แลนด์|ออสเตรีย|เยอรมนี|ฝรั่งเศส|อิตาลี|เช็กเกีย|เนเธอร์แลนด์|เบลเยียม|นอร์เวย์|สวีเดน|ฟินแลนด์|ฮังการี|สโลวาเกีย/.test(name)
+        : name.includes(country)))
+        && (!month || card.dataset.months?.split('|').includes(month))
+        && (!budget || price > 0 && (budget === 60001 ? price > 60000 : price <= budget));
+      card.hidden = !matches;
+      if (matches) shown++;
+    }
+    const empty = document.getElementById('itravels-empty');
+    if (empty) empty.hidden = shown !== 0;
+  }
+  })();
+</script>}
