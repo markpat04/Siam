@@ -89,6 +89,12 @@ const short = ['title', 'destination', 'seoTitle'];
           <button>Issue immutable proposal</button>
           <p id="proposal-link" role="status"></p>
         </form>
+        <section aria-labelledby="deposit-queue-title">
+          <h2 id="deposit-queue-title">iTravels deposits awaiting seat confirmation</h2>
+          <p>Call iTravels for each paid deposit. If seats are confirmed, send the balance as a proposal. If not, refund the deposit in full.</p>
+          <button id="refresh-deposits" type="button">Refresh deposits</button>
+          <ul id="deposit-queue"></ul>
+        </section>
         <section aria-labelledby="itravels-proposal-title">
           <h2 id="itravels-proposal-title">iTravels: prepare a Messenger proposal</h2>
           <p>Call iTravels to confirm the departure, seats, final price and payment deadline before issuing a Stripe proposal.</p>

@@ -33,6 +33,20 @@ element('itravels-prepare').addEventListener('click', () => void run(async () =>
   const period = tour?.periods.find(item => item.code === supplierPeriod.value);
   const reference = element('itravels-reference').value.trim();
   if (!tour || !period || !reference || period.status !== 'AVAILABLE' || period.available <= 0) throw new Error('Select an available iTravels departure and enter a phone confirmation note.');
+  const record = await supplierTourRecord(tour);
+  const form = element('proposal-form');
+  form.elements.tour.value = record.id;
+  form.elements.departure.value = '';
+  form.elements.date.value = period.start;
+  form.elements.locale.value = 'th';
+  form.elements.ready.checked = true;
+  form.elements.terms.value = `iTravels ${tour.code} · รอบ ${period.code} · เลขยืนยัน ${reference}\nกรุณากรอกราคา เงื่อนไขยกเลิก และเวลาหมดอายุตามที่ยืนยันทางโทรศัพท์`;
+  form.elements.amount.value = '';
+  status.textContent = 'Proposal prepared. Enter verified total, full terms and expiry, then issue it to the customer.';
+  form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}));
+
+async function supplierTourRecord(tour) {
   const slug = `itravels-${tour.code.toLowerCase()}`;
   let record = tours.find(item => item.slug === slug);
   if (!record) {
@@ -45,17 +59,8 @@ element('itravels-prepare').addEventListener('click', () => void run(async () =>
     record = checked(await client.from('tours').insert({ slug, draft: content, published: content }).select('id,slug,draft,published,revision').single());
     await refreshTours(slug);
   }
-  const form = element('proposal-form');
-  form.elements.tour.value = record.id;
-  form.elements.departure.value = '';
-  form.elements.date.value = period.start;
-  form.elements.locale.value = 'th';
-  form.elements.ready.checked = true;
-  form.elements.terms.value = `iTravels ${tour.code} · รอบ ${period.code} · เลขยืนยัน ${reference}\nกรุณากรอกราคา เงื่อนไขยกเลิก และเวลาหมดอายุตามที่ยืนยันทางโทรศัพท์`;
-  form.elements.amount.value = '';
-  status.textContent = 'Proposal prepared. Enter verified total, full terms and expiry, then issue it to the customer.';
-  form.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}));
+  return record;
+}
 
 async function run(action) {
   if (busy) return;
@@ -100,6 +105,7 @@ async function openWorkspace() {
   }
   await refreshPaymentAlerts();
   await refreshTours();
+  await refreshDeposits();
   await loadEditor();
   verify.hidden = true;
   workspace.hidden = false;
@@ -435,3 +441,66 @@ onSubmit(element("proposal-form"), async (data) => {
   element("proposal-link").textContent =
     location.origin + "/proposal?proposal=" + offer.id;
 });
+
+// iTravels deposits: confirm seats by phone, then send the balance as a proposal, or refund in full.
+const thb = satang => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'THB' }).format(Number(satang) / 100);
+async function refreshDeposits() {
+  const rows = checked(await client.from('bookings').select('id,created_at,snapshot,supplier_status')
+    .eq('supplier_status', 'awaiting_supplier_confirmation').eq('state', 'confirmed').is('cancelled_at', null)
+    .order('created_at').limit(100));
+  const refunder = checked(await client.rpc('can_refund_bookings'));
+  const list = element('deposit-queue'); list.replaceChildren();
+  if (!rows.length) text(list, 'li', 'No paid deposits awaiting supplier confirmation.');
+  for (const b of rows) {
+    const d = b.snapshot.deposit, item = document.createElement('li');
+    const due = new Date(Date.parse(b.created_at) + d.confirm_hours * 3600000);
+    text(item, 'p', `${d.tour_code} · period ${d.period_code} · ${d.start} – ${d.end} · ${d.travellers} traveller(s)`);
+    text(item, 'p', `${b.snapshot.customer_email} · booking ${b.id}`);
+    text(item, 'p', `Total ${thb(d.total_satang)} · deposit paid ${thb(d.deposit_satang)} · balance ${thb(d.balance_satang)} · confirm by ${due.toLocaleString('en-GB', { timeZone: 'Asia/Bangkok' })}${due < new Date() ? ' · OVERDUE' : ''}`);
+    const note = document.createElement('input');
+    note.placeholder = 'Phone confirmation note or reason';
+    note.setAttribute('aria-label', note.placeholder);
+    note.maxLength = 500;
+    const confirm = document.createElement('button'); confirm.type = 'button'; confirm.textContent = 'Seats confirmed → prepare balance proposal';
+    confirm.addEventListener('click', () => void run(async () => {
+      if (!note.value.trim()) throw new Error('Enter the phone confirmation note.');
+      checked(await client.rpc('confirm_itravels_deposit', { p_booking: b.id, p_note: note.value.trim() }));
+      const tour = supplierTours.find(t => t.code === d.tour_code) ?? { code: d.tour_code, name: b.snapshot.tour.th.title, highlight: '', countries: [], itinerary: [], image: null };
+      const record = await supplierTourRecord(tour);
+      const form = element('proposal-form');
+      form.elements.email.value = b.snapshot.customer_email;
+      form.elements.tour.value = record.id;
+      form.elements.departure.value = '';
+      form.elements.date.value = d.start;
+      form.elements.adults.value = String(d.travellers);
+      form.elements.children.value = '0';
+      form.elements.amount.value = String(d.balance_satang);
+      form.elements.locale.value = b.snapshot.locale;
+      form.elements.ready.checked = true;
+      form.elements.terms.value = `ยอดคงเหลือ iTravels ${d.tour_code} · รอบ ${d.period_code} · มัดจำแล้ว ${thb(d.deposit_satang)} (การจอง ${b.id}) · ยืนยันทางโทรศัพท์: ${note.value.trim()}
+กรุณาเพิ่มเงื่อนไขยกเลิกและกำหนดชำระตามที่ยืนยัน`;
+      status.textContent = 'Seats confirmed. Check the balance proposal, set the expiry, then issue it.';
+      await refreshDeposits();
+      form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
+    item.append(note, confirm);
+    if (refunder) {
+      const key = crypto.randomUUID();
+      const unavailable = document.createElement('button'); unavailable.type = 'button'; unavailable.textContent = 'Seats unavailable → refund deposit in full';
+      unavailable.addEventListener('click', () => void run(async () => {
+        if (!note.value.trim()) throw new Error('Enter the reason (for example, the supplier said the period is full).');
+        const session = checked(await client.auth.getSession()).session;
+        const response = await fetch('/api/admin/bookings/' + b.id + '/unavailable', {
+          method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ request_key: key, reason: note.value.trim() }),
+        });
+        if (!response.ok) throw new Error('Refund unavailable. Retry the same request if uncertain.');
+        status.textContent = 'Marked unavailable. Full deposit refund is queued.';
+        await refreshDeposits();
+      }));
+      item.append(unavailable);
+    } else text(item, 'p', 'Refund authority with MFA is required to refund an unavailable deposit.');
+    list.append(item);
+  }
+}
+element('refresh-deposits').addEventListener('click', () => void run(refreshDeposits));

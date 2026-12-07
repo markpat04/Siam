@@ -1,0 +1,167 @@
+---
+import { depositCapacity, depositQuote, depositPercent, confirmHours } from '../lib/deposit.mjs';
+import type { ImportedPeriod } from '../lib/itravels.mjs';
+interface Props { code: string; periods: ImportedPeriod[] }
+const { code, periods } = Astro.props;
+const percent = depositPercent(process.env.SIAM_DEPOSIT_PERCENT);
+const hours = confirmHours(process.env.SIAM_SUPPLIER_CONFIRM_HOURS);
+const options = periods.map(p => ({ code: p.code, start: p.start, end: p.end, price: p.adultPrice, max: depositCapacity(p) }));
+const first = options.find(o => o.max > 0);
+const quote = first ? depositQuote(periods.find(p => p.code === first.code), 1, percent) : null;
+const money = new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB', maximumFractionDigits: 0 });
+---
+{first && quote && (
+<form class="deposit" id="deposit" data-tour={code} data-percent={percent} novalidate>
+  <script type="application/json" id="deposit-periods" set:html={JSON.stringify(options).replaceAll('<', '\\u003c')} />
+  <label for="deposit-travellers">จำนวนผู้เดินทาง <span lang="en">Travellers</span></label>
+  <div class="stepper">
+    <button type="button" data-step="-1" aria-label="ลดจำนวนผู้เดินทาง">−</button>
+    <input id="deposit-travellers" name="travellers" type="number" inputmode="numeric" min="1" max={first.max} value="1" />
+    <button type="button" data-step="1" aria-label="เพิ่มจำนวนผู้เดินทาง">+</button>
+  </div>
+  <dl class="sum" aria-live="polite">
+    <div><dt>ยอดรวม <span lang="en">Total</span></dt><dd data-total>{money.format(quote.total_satang / 100)}</dd></div>
+    <div class="due"><dt>มัดจำ {percent}% ชำระวันนี้ <span lang="en">Deposit due today</span></dt><dd data-deposit>{money.format(quote.deposit_satang / 100)}</dd></div>
+    <div><dt>ยอดคงเหลือ ชำระหลังยืนยันที่นั่ง <span lang="en">Balance after confirmation</span></dt><dd data-balance>{money.format(quote.balance_satang / 100)}</dd></div>
+  </dl>
+  <p data-ineligible class="warn" hidden>รอบนี้ชำระมัดจำออนไลน์ไม่ได้ (ใกล้วันเดินทางหรือที่นั่งไม่พอ) กรุณาทักทีมทาง Messenger</p>
+  <ul class="assure">
+    <li>ทีมงานโทรยืนยันที่นั่งกับผู้จัดภายใน <strong>{hours} ชั่วโมง</strong> <span lang="en">Seats confirmed by phone within {hours} hours</span></li>
+    <li>หากที่นั่งเต็ม <strong>คืนเงินมัดจำเต็มจำนวน</strong> <span lang="en">Full deposit refund if unavailable</span></li>
+  </ul>
+  <div data-signin hidden>
+    <label for="deposit-email">อีเมลสำหรับการจอง <span lang="en">Booking email</span></label>
+    <input id="deposit-email" name="email" type="email" autocomplete="email" />
+    <div data-code-step hidden>
+      <label for="deposit-code">รหัสจากอีเมล (ถ้ามี) <span lang="en">Email code</span></label>
+      <input id="deposit-code" name="code" inputmode="numeric" pattern="[0-9]{6,10}" autocomplete="one-time-code" />
+    </div>
+  </div>
+  <button class="pay" type="submit" data-pay>ชำระมัดจำ <span data-deposit>{money.format(quote.deposit_satang / 100)}</span> ผ่าน Stripe</button>
+  <p class="status" data-status role="status"></p>
+</form>
+)}
+<script>
+  import { depositQuote } from '../lib/deposit.mjs';
+  const form = document.getElementById('deposit') as HTMLFormElement | null;
+  if (form) {
+    type Option = { code: string; start: string; end: string; price: number; max: number };
+    const options: Option[] = JSON.parse(document.getElementById('deposit-periods')!.textContent!);
+    const select = document.getElementById('period-select') as HTMLSelectElement;
+    const count = form.elements.namedItem('travellers') as HTMLInputElement;
+    const email = form.elements.namedItem('email') as HTMLInputElement;
+    const codeInput = form.elements.namedItem('code') as HTMLInputElement;
+    const signin = form.querySelector<HTMLElement>('[data-signin]')!;
+    const codeStep = form.querySelector<HTMLElement>('[data-code-step]')!;
+    const pay = form.querySelector<HTMLButtonElement>('[data-pay]')!;
+    const status = form.querySelector<HTMLElement>('[data-status]')!;
+    const percent = Number(form.dataset.percent);
+    const money = new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB', maximumFractionDigits: 0 });
+    const url = new URL(location.href);
+    const pendingKey = 'siam-otp:itravels';
+    let signedIn = false;
+    const option = () => options.find(o => o.code === select.value);
+    function render() {
+      const o = option();
+      const max = o?.max ?? 0;
+      count.max = String(Math.max(max, 1));
+      const n = Math.min(Math.max(1, Math.floor(Number(count.value) || 1)), Math.max(max, 1));
+      count.value = String(n);
+      const quote = o && max ? depositQuote({ status: 'AVAILABLE', available: max, adultPrice: o.price, start: o.start }, n, percent) : null;
+      form!.querySelector<HTMLElement>('[data-ineligible]')!.hidden = Boolean(quote);
+      pay.disabled = !quote;
+      for (const [key, value] of [['total', quote?.total_satang], ['deposit', quote?.deposit_satang], ['balance', quote?.balance_satang]] as const)
+        for (const el of form!.querySelectorAll(`[data-${key}]`)) el.textContent = value === undefined ? '–' : money.format(value / 100);
+    }
+    function step(pending: string | null) {
+      signin.hidden = signedIn;
+      codeStep.hidden = signedIn || !pending;
+      if (pending) email.value = pending;
+      pay.firstChild!.textContent = signedIn ? 'ชำระมัดจำ ' : pending ? 'ยืนยันรหัสและชำระมัดจำ ' : 'ชำระมัดจำ ';
+    }
+    const client = () => import('../lib/customer.mjs').then(m => m.customerClient());
+    async function checkout(session: { access_token: string }) {
+      const selection = { tour: form!.dataset.tour, period: select.value, travellers: Number(count.value), locale: 'th' };
+      const storageKey = 'siam-deposit:' + JSON.stringify(selection);
+      let request_key = null;
+      try { request_key = localStorage.getItem(storageKey); } catch {}
+      request_key ||= crypto.randomUUID();
+      try { localStorage.setItem(storageKey, request_key); } catch {}
+      const response = await fetch('/api/itravels/deposit', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ ...selection, request_key }) });
+      if (response.status === 409) throw new Error('รอบนี้ไม่พร้อมรับมัดจำแล้ว กรุณาเลือกรอบอื่นหรือทักทีม');
+      if (!response.ok) throw new Error('ชำระเงินไม่สำเร็จ กรุณาลองอีกครั้งเพื่อดำเนินการจองเดิม');
+      const result = await response.json();
+      location.assign(result.url || '/booking-status?booking=' + result.booking_id);
+    }
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (pay.disabled) return;
+      let stored = null;
+      try { stored = localStorage.getItem('siam-customer'); } catch {}
+      // No saved sign-in: ask for the email first, before loading the sign-in client.
+      if (!stored && signin.hidden) { signin.hidden = false; email.focus(); status.textContent = 'กรอกอีเมลเพื่อรับลิงก์เข้าสู่ระบบ แล้วกดปุ่มอีกครั้ง'; return; }
+      form.inert = true; status.textContent = 'กำลังดำเนินการ…';
+      try {
+        const supabase = await client();
+        let { data } = await supabase.auth.getSession();
+        if (!data.session) {
+          let pending = null;
+          try { pending = sessionStorage.getItem(pendingKey); } catch {}
+          if (pending && codeInput.value.trim()) {
+            const { error } = await supabase.auth.verifyOtp({ type: 'email', email: pending, token: codeInput.value.trim() });
+            if (error) throw new Error('รหัสไม่ถูกต้องหรือหมดอายุ กรุณาลองอีกครั้ง');
+            try { sessionStorage.removeItem(pendingKey); } catch {}
+            ({ data } = await supabase.auth.getSession());
+          } else {
+            if (signin.hidden) { signin.hidden = false; email.focus(); status.textContent = 'กรอกอีเมลเพื่อรับลิงก์เข้าสู่ระบบ'; return; }
+            if (!email.checkValidity() || !email.value.trim()) throw new Error('กรุณากรอกอีเมลให้ถูกต้อง');
+            const back = new URL(location.href);
+            back.hash = '';
+            for (const [k, v] of [['period', select.value], ['travellers', count.value], ['deposit', '1']]) back.searchParams.set(k, v);
+            const { error } = await supabase.auth.signInWithOtp({ email: email.value.trim(), options: { emailRedirectTo: back.href } });
+            if (error) throw new Error('ส่งอีเมลไม่สำเร็จ กรุณาลองอีกครั้ง');
+            try { sessionStorage.setItem(pendingKey, email.value.trim()); } catch {}
+            step(email.value.trim());
+            status.textContent = 'ส่งลิงก์ไปที่ ' + email.value.trim() + ' แล้ว เปิดลิงก์ในอีเมล หรือกรอกรหัสแล้วกดชำระมัดจำ';
+            return;
+          }
+        }
+        if (!data.session) throw new Error('กรุณาเข้าสู่ระบบอีกครั้ง');
+        signedIn = true;
+        await checkout(data.session);
+      } catch (error) {
+        status.textContent = error instanceof Error && /[฀-๿]/.test(error.message) ? error.message : 'ระบบไม่พร้อม กรุณาลองอีกครั้ง';
+      } finally { form.inert = false; }
+    });
+    for (const button of form.querySelectorAll<HTMLButtonElement>('[data-step]'))
+      button.addEventListener('click', () => { count.value = String(Number(count.value) + Number(button.dataset.step)); render(); });
+    count.addEventListener('change', render);
+    select.addEventListener('change', render);
+    // Returning from the magic link: restore the selection and resume sign-in.
+    const period = url.searchParams.get('period');
+    if (period && options.some(o => o.code === period)) select.value = period;
+    const travellers = url.searchParams.get('travellers');
+    if (travellers && /^\d{1,2}$/.test(travellers)) count.value = travellers;
+    select.dispatchEvent(new Event('change'));
+    render();
+    let pending = null;
+    try { pending = sessionStorage.getItem(pendingKey); } catch {}
+    if (url.searchParams.has('deposit') || pending || /access_token|code=/.test(location.hash + location.search)) {
+      client().then(async supabase => {
+        const { data } = await supabase.auth.getSession();
+        signedIn = Boolean(data.session);
+        if (signedIn) try { sessionStorage.removeItem(pendingKey); } catch {}
+        step(signedIn ? null : pending);
+        status.textContent = signedIn ? 'เข้าสู่ระบบแล้ว ตรวจสอบรอบและจำนวนผู้เดินทาง แล้วกดชำระมัดจำ' : '';
+        if (signedIn) form.scrollIntoView({ block: 'center' });
+      }).catch(() => { status.textContent = 'เข้าสู่ระบบไม่สำเร็จ กรุณาลองอีกครั้ง'; });
+    }
+  }
+</script>
+<style>
+  .deposit{display:grid;gap:12px;margin-top:18px}.deposit label{font-weight:700;margin:6px 0 0}.deposit [lang=en]{display:block;font-weight:500;font-size:13px;color:#6e5f56}
+  .stepper{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px}.stepper button{min-height:50px;border:1px solid #e8cdb8;border-radius:12px;background:#fffbf7;font:inherit;font-size:22px;cursor:pointer}.stepper input,.deposit input{width:100%;min-height:50px;border:1px solid #e8cdb8;border-radius:12px;padding:8px 12px;font:inherit;background:#fff;box-sizing:border-box}.stepper input{text-align:center;font-weight:800}
+  .sum{margin:4px 0 0;display:grid;gap:8px}.sum div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;overflow-wrap:anywhere}.sum dt{min-width:0}.sum dd{margin:0;font-weight:800;white-space:nowrap}.sum .due{padding:12px;border-radius:12px;background:#fff1e6}.sum .due dd{color:#c2410c;font-size:1.35rem}
+  .assure{list-style:none;padding:12px;margin:0;display:grid;gap:8px;border-radius:12px;background:#eefbf3;color:#14532d;font-size:14px;line-height:1.5}.assure li{padding-left:22px;position:relative;overflow-wrap:anywhere}.assure li::before{content:"✓";position:absolute;left:0;font-weight:800}.assure [lang=en]{color:#3f6b4f}
+  .pay{min-height:56px;border:0;border-radius:14px;background:#ff4d0d;color:#fff;font:inherit;font-weight:800;cursor:pointer;padding:12px}.pay:disabled{background:#d6c4b8;cursor:not-allowed}.warn{margin:0;padding:10px;border-radius:10px;background:#fff7d6;font-size:14px}.status{margin:0;font-size:14px;color:#6e5f56;overflow-wrap:anywhere}.status:empty{display:none}
+</style>

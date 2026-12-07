@@ -5,6 +5,7 @@ import { checkoutRoute, reconcileCheckouts } from './checkout.mjs';
 import { analyticsRoute, purgeAnalytics } from './analytics.mjs';
 import { analyticsReportRoute } from './analytics-report.mjs';
 import { salesRoute, reconcileSales } from './sales.mjs';
+import { depositRoute } from './deposits.mjs';
 const noStore = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
 
 export default {
@@ -29,6 +30,8 @@ export default {
     if (bookings) return bookings;
     const proposal = await proposalRoute(request, env);
     if (proposal) return proposal;
+    const deposit = await depositRoute(request, env);
+    if (deposit) return deposit;
     const checkout = await checkoutRoute(request, env, ctx);
     if (checkout) return checkout;
     const { pathname } = new URL(request.url);

@@ -4,7 +4,7 @@ const rpc = (env, name, body) => database(env, 'rpc/' + name, { method: 'POST', 
 
 export async function refundRoute(request, env) {
   const path = new URL(request.url).pathname;
-  const match = path.match(/^\/api\/(admin\/)?bookings\/([\da-f-]{36})\/(cancellation|refunds)$/i);
+  const match = path.match(/^\/api\/(admin\/)?bookings\/([\da-f-]{36})\/(cancellation|refunds|unavailable)$/i);
   if (!match) return null;
   const authorization = request.headers.get('authorization');
   if (!authorization?.startsWith('Bearer ')) return new Response(null, { status: 401, headers });
@@ -12,18 +12,21 @@ export async function refundRoute(request, env) {
   try {
     const input = await request.json();
     const staff = Boolean(match[1]);
-    if ((!staff && match[3] !== 'cancellation') || (staff && match[3] !== 'refunds'))
+    const unavailable = match[3] === 'unavailable';
+    if ((!staff && match[3] !== 'cancellation') || (staff && match[3] === 'cancellation'))
       return new Response(null, { status: 404, headers });
     if (typeof input.reason !== 'string' || !input.reason.trim() || input.reason.length > 2000)
       return new Response(null, { status: 400, headers });
     if (staff && (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(input.request_key ?? '') ||
       (input.amount_satang != null && (!Number.isSafeInteger(input.amount_satang) || input.amount_satang <= 0)) ||
-      typeof input.organizer !== 'boolean')) return new Response(null, { status: 400, headers });
+      (!unavailable && typeof input.organizer !== 'boolean'))) return new Response(null, { status: 400, headers });
     // User JWT is forwarded to the database: owner, permission and MFA are checked there.
-    const response = await fetch(new URL('/rest/v1/rpc/' + (staff ? 'approve_booking_refund' : 'request_booking_cancellation'), env.SIAM_SUPABASE_URL), {
+    // iTravels seats unavailable: one transaction marks the deposit and reserves its full refund.
+    const name = unavailable ? 'mark_itravels_deposit_unavailable' : staff ? 'approve_booking_refund' : 'request_booking_cancellation';
+    const response = await fetch(new URL('/rest/v1/rpc/' + name, env.SIAM_SUPABASE_URL), {
       method: 'POST',
       headers: { apikey: env.SIAM_SUPABASE_PUBLISHABLE_KEY, authorization, 'Content-Type': 'application/json' },
-      body: JSON.stringify(staff ? {
+      body: JSON.stringify(unavailable ? { p_booking: match[2], p_key: input.request_key, p_reason: input.reason.trim() } : staff ? {
         p_booking: match[2], p_key: input.request_key, p_amount: input.amount_satang ?? null,
         p_organizer: input.organizer, p_reason: input.reason.trim(),
       } : { p_booking: match[2], p_reason: input.reason.trim() }),
