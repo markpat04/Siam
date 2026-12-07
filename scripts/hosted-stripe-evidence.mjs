@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 
 const env = process.env;
 for (const key of ['SIAM_SITE_URL', 'SIAM_SUPABASE_URL', 'SIAM_SUPABASE_PUBLISHABLE_KEY', 'SIAM_SUPABASE_SECRET_KEY', 'STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET']) assert.ok(env[key], `Missing ${key}`);
-assert.equal(new URL(env.SIAM_SITE_URL).origin, 'https://siam-staging.mark254741.workers.dev');
+assert.ok(['https://siam-staging.mark254741.workers.dev', 'https://siamburitour.com'].includes(new URL(env.SIAM_SITE_URL).origin), 'Refuse non-staging site');
 assert.equal(new URL(env.SIAM_SUPABASE_URL).hostname, 'ovqejzknhfffnytkxkcx.supabase.co');
 assert.match(env.STRIPE_SECRET_KEY, /^(sk|rk)_test_/);
 const directory = env.SIAM_HOSTED_EVIDENCE_DIR || 'stripe-evidence';
