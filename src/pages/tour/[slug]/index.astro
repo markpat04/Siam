@@ -4,14 +4,15 @@ import DepartureQuotes from '../../../components/DepartureQuotes.astro';
 import { publishedTours } from '../../../lib/publication.mjs';
 import { tourImageSet, tourPath } from '../../../lib/tours.mjs';
 import { inquiryLink } from '../../../lib/destinations.mjs';
+import { detailImageSizes, publishedTourSeo } from '../../../lib/seo.mjs';
 export function getStaticPaths(){return publishedTours.map(tour=>({params:{slug:tour.slug},props:{tour}}));}
 const {tour}=Astro.props;
 const content=tour.published.th;
 const headings={itinerary:'โปรแกรมทัวร์',pickup:'จุดรับและส่ง',inclusions:'สิ่งที่รวม',cancellation:'เงื่อนไขการยกเลิก'};
-const structured=JSON.stringify({'@context':'https://schema.org','@type':'TouristTrip',identifier:tour.id,name:content.title,description:content.description,url:new URL(tourPath('th',tour.slug),Astro.site).href,image:tour.published.photos.map(({url})=>url)}).replaceAll('<','\\u003c');
+const seo=publishedTourSeo(tour,'th');
+const photo=seo.photo;
 ---
-<V5Public locale="th" title={content.seoTitle} description={content.seoDescription} paths={{th:tourPath('th',tour.slug),en:tourPath('en',tour.slug)}}>
-  <script type="application/ld+json" set:html={structured} />
+<V5Public locale="th" title={content.seoTitle} description={content.seoDescription} paths={{th:seo.path,en:tourPath('en',tour.slug)}} type="product" image={photo.url} imageAlt={photo.alt.th} structured={seo.structured} preload={seo.preload}>
   <section class="hero"><div class="wrap"><p>{content.destination}</p><h1>{content.title}</h1><p>{content.description}</p></div></section>
-  <div class="section wrap detail"><div><img src={tour.published.photos[0].url} srcset={tourImageSet(tour.published.photos[0])} alt={tour.published.photos[0].alt.th} /><p>รหัสทัวร์: <code>{tour.id}</code></p>{Object.entries(headings).map(([key,heading])=><section><h2>{heading}</h2><p>{content[key as keyof typeof headings]}</p></section>)}</div><aside><DepartureQuotes id={tour.id} locale="th" /><a class="button" href={inquiryLink(tour.id)} data-analytics-event="messenger_click" data-tour-id={tour.id}>สอบถามทาง Messenger</a></aside></div>
+  <div class="section wrap detail"><div><img src={photo.url} srcset={tourImageSet(photo)} sizes={detailImageSizes} alt={photo.alt.th} fetchpriority="high" /><p>รหัสทัวร์: <code>{tour.id}</code></p>{Object.entries(headings).map(([key,heading])=><section><h2>{heading}</h2><p>{content[key as keyof typeof headings]}</p></section>)}</div><aside><DepartureQuotes id={tour.id} locale="th" /><a class="button" href={inquiryLink(tour.id)} data-analytics-event="messenger_click" data-tour-id={tour.id}>สอบถามทาง Messenger</a></aside></div>
 </V5Public>

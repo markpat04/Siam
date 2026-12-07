@@ -3,13 +3,15 @@ import V5Public from '../../../../layouts/V5Public.astro';
 import { publishedTours } from '../../../../lib/publication.mjs';
 import { destinations, destinationPath } from '../../../../lib/destinations.mjs';
 import { tourPath, tourImageSet } from '../../../../lib/tours.mjs';
+import { cardImageSizes, destinationSeo } from '../../../../lib/seo.mjs';
 export function getStaticPaths(){return destinations(publishedTours).flatMap(group=>['en','th'].map(locale=>({params:{locale,key:group.key},props:{group,locale}})));}
 const {group,locale}=Astro.props;
 const th=locale==='th';
 const path=destinationPath(th?'th':'en',group.key);
 const title=th?`ทัวร์${group.names.th}`:`Tours in ${group.names.en}`;
+const seo=destinationSeo(group,'en');
 ---
 {th ? <html lang="th"><head><meta http-equiv="refresh" content={`0; url=${path}`} /><link rel="canonical" href={new URL(path,Astro.site).href} /><meta name="robots" content="noindex" /></head><body><a href={path}>{title}</a></body></html> :
-<V5Public locale="en" title={title} description={title} paths={{th:destinationPath('th',group.key),en:path}}>
-  <section class="hero"><div class="wrap"><h1>{title}</h1></div></section><section class="section wrap"><div class="grid">{group.tours.map((tour: typeof publishedTours[number])=><a class="card" href={tourPath('en',tour.slug)}><img src={tour.published.photos[0].url} srcset={tourImageSet(tour.published.photos[0])} alt={tour.published.photos[0].alt.en} loading="lazy" /><div class="card-content"><h2>{tour.published.en.title}</h2></div></a>)}</div></section>
+<V5Public locale="en" title={seo.title} description={seo.description} paths={{th:destinationPath('th',group.key),en:path}} image={seo.image} structured={seo.structured}>
+  <section class="hero"><div class="wrap"><h1>{title}</h1></div></section><section class="section wrap"><div class="grid">{group.tours.map((tour: typeof publishedTours[number])=><a class="card" href={tourPath('en',tour.slug)}><img src={tour.published.photos[0].url} srcset={tourImageSet(tour.published.photos[0])} sizes={cardImageSizes} alt={tour.published.photos[0].alt.en} width="600" height="400" loading="lazy" decoding="async" /><div class="card-content"><h2>{tour.published.en.title}</h2></div></a>)}</div></section>
 </V5Public>}

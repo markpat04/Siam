@@ -1,6 +1,7 @@
 ---
 import V5Public from '../../../layouts/V5Public.astro';
 import { importedTours, importedInquiryLink, importedTourPath, availablePeriods } from '../../../lib/itravels.mjs';
+import { importedTourSeo } from '../../../lib/seo.mjs';
 
 export function getStaticPaths() {
   return importedTours.map(tour => ({ params: { code: tour.code }, props: { tour } }));
@@ -13,13 +14,14 @@ const periods = availablePeriods(tour).sort((a, b) => a.start.localeCompare(b.st
 const money = new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB', maximumFractionDigits: 0 });
 const prices = periods.map(period => period.adultPrice).filter((value): value is number => value !== null);
 const lowest = prices.length ? Math.min(...prices) : null;
+const seo = importedTourSeo(tour, prices);
 ---
-<V5Public locale="th" title={`${tour.name} | สยามบุรี ทราเวล ทัวร์`} description={tour.highlight || `สอบถามทัวร์ ${tour.code} กับสยามบุรี ทราเวล ทัวร์`} paths={{th:importedTourPath(tour.code)}}>
+<V5Public locale="th" title={seo.title} description={seo.description} paths={{th:importedTourPath(tour.code)}} type="product" image={tour.image} imageAlt={tour.name} structured={seo.structured} preload={tour.image ? { src: tour.image } : null}>
   <section class="tour-hero"><div class="wrap">
     <nav class="breadcrumb" aria-label="เส้นทางหน้าเว็บ"><a href="/">หน้าแรก</a><span>/</span><a href="/tours">ทัวร์ทั้งหมด</a><span>/</span><span>{tour.code}</span></nav>
     <div class="hero-heading"><div><span class="eyebrow">TOUR DETAIL · {tour.code}</span><h1>{tour.name}</h1><p>{tour.countries.join(', ')}{tour.days && ` · ${tour.days} วัน`}{tour.nights !== null && ` ${tour.nights} คืน`}</p></div>
       {importedTours.length > 1 && <div class="siblings"><a href={importedTourPath(previous.code)} aria-label={`ทัวร์ก่อนหน้า: ${previous.name}`}>← ก่อนหน้า</a><a href={importedTourPath(next.code)} aria-label={`ทัวร์ถัดไป: ${next.name}`}>ถัดไป →</a></div>}</div>
-    {tour.image && <div class="gallery"><img src={tour.image} alt={tour.name} fetchpriority="high" /></div>}
+    {tour.image && <div class="gallery"><img src={tour.image} alt={tour.name} width="1200" height="420" fetchpriority="high" /></div>}
   </div></section>
   <div class="wrap content-layout">
     <div class="main-content">

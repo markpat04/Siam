@@ -1,23 +1,37 @@
 ---
 import AnalyticsConsent from '../components/AnalyticsConsent.astro';
-import { siteUrl } from '../lib/publication.mjs';
-interface Props { locale: 'th' | 'en'; title: string; description: string; paths: { th: string; en?: string }; }
-const { locale, title, description, paths } = Astro.props;
+import SeoMeta from '../components/SeoMeta.astro';
+interface Props {
+  locale: 'th' | 'en';
+  title: string;
+  description: string;
+  paths: { th?: string; en?: string };
+  image?: string | null;
+  imageAlt?: string;
+  type?: 'website' | 'article' | 'product';
+  structured?: object[];
+  noindex?: boolean;
+  /** Largest-contentful-paint image to preload with high priority. */
+  preload?: { src: string; srcset?: string; sizes?: string } | null;
+}
+const { locale, title, description, paths, image, imageAlt, type, structured = [], noindex, preload } = Astro.props;
 const other = locale === 'th' ? 'en' : 'th';
 const otherPath = paths[other];
-const absolute = (path: string) => new URL(path, siteUrl).href;
+const fonts = 'https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Bricolage+Grotesque:wght@500;700;800&display=swap';
 ---
 <!doctype html>
 <html lang={locale}>
   <head>
     <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>{title}</title><meta name="description" content={description} />
-    <script type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'สยามบุรี ทราเวล ทัวร์', url: siteUrl })} />
-    <link rel="canonical" href={absolute(paths[locale] ?? paths.th)} />
-    {paths.en && <><link rel="alternate" hreflang="th" href={absolute(paths.th)} /><link rel="alternate" hreflang="en" href={absolute(paths.en)} /><link rel="alternate" hreflang="x-default" href={absolute(paths.th)} /></>}
+    <title>{title}</title>
+    <SeoMeta locale={locale} title={title} description={description} path={paths[locale] ?? paths.th ?? '/'} alternates={paths} image={image} imageAlt={imageAlt} type={type} noindex={noindex} structured={structured} />
     <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg" />
+    {preload && <link rel="preload" as="image" href={preload.src} imagesrcset={preload.srcset} imagesizes={preload.sizes} fetchpriority="high" />}
     <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Bricolage+Grotesque:wght@500;700;800&display=swap" rel="stylesheet" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preload" as="style" href={fonts} />
+    <link rel="stylesheet" href={fonts} media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href={fonts} /></noscript>
     <link rel="stylesheet" href="/assets/css/site.css" />
   </head>
   <body>

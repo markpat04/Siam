@@ -1,0 +1,47 @@
+---
+import { getImage } from 'astro:assets';
+import fuji from '../../siamburi-v5/assets/img/tour-fuji.jpg';
+import { absoluteUrl, brand, graph, jsonLd, organization } from '../lib/seo.mjs';
+
+interface Props {
+  locale: 'th' | 'en';
+  title: string;
+  description: string;
+  /** Path of this page; also the canonical URL unless noindex. */
+  path: string;
+  /** Paths of every language version of this page. Thai is x-default. */
+  alternates: { th?: string; en?: string };
+  image?: string | null;
+  imageAlt?: string;
+  type?: 'website' | 'article' | 'product';
+  /** Extra JSON-LD nodes; the Organization node is always included on indexable pages. */
+  structured?: object[];
+  noindex?: boolean;
+}
+const { locale, title, description, path, alternates, image, imageAlt, type = 'website', structured = [], noindex = false } = Astro.props;
+const fallback = await getImage({ src: fuji, width: 1200, height: 630, fit: 'cover', format: 'jpg', quality: 80 });
+const ogImage = absoluteUrl(image || fallback.src);
+const languages = (['th', 'en'] as const).filter(code => alternates[code]);
+const xDefault = alternates.th ?? alternates.en;
+---
+<meta name="description" content={description} />
+{noindex ? <meta name="robots" content="noindex,follow" /> : <>
+  <link rel="canonical" href={absoluteUrl(path)} />
+  {languages.map(code => <link rel="alternate" hreflang={code} href={absoluteUrl(alternates[code]!)} />)}
+  {xDefault && <link rel="alternate" hreflang="x-default" href={absoluteUrl(xDefault)} />}
+</>}
+<meta property="og:site_name" content={brand[locale]} />
+<meta property="og:type" content={type === 'product' ? 'product' : type} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={absoluteUrl(path)} />
+<meta property="og:locale" content={locale === 'th' ? 'th_TH' : 'en_US'} />
+{languages.filter(code => code !== locale).map(code => <meta property="og:locale:alternate" content={code === 'th' ? 'th_TH' : 'en_US'} />)}
+<meta property="og:image" content={ogImage} />
+{!image && <><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /></>}
+<meta property="og:image:alt" content={imageAlt || title} />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={ogImage} />
+{!noindex && <script type="application/ld+json" set:html={jsonLd(graph([organization(), ...structured]))} />}
