@@ -353,7 +353,9 @@ element('sales-filter').addEventListener('submit', event => { event.preventDefau
   for (const label of ['Tour', 'Departure', 'Channel', 'Payments', 'Refunds', 'After refunds', 'Fees', 'Net', 'Payouts']) { const cell = document.createElement('th'); cell.textContent = label; head.append(cell); }
   table.append(head);
   for (const row of rows) { const tr = document.createElement('tr');
-    for (const value of [row.tour_id, row.departure_id || 'Private', row.channel, row.payments_satang, row.refunds_satang, row.after_refunds_satang, row.fees_satang, row.net_satang, row.payout_count]) { const cell = document.createElement('td'); cell.textContent = String(value ?? ''); tr.append(cell); }
+    const thb = satang => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'THB' }).format(Number(satang) / 100);
+    const short = id => id ? String(id).slice(0, 8) : 'Private';
+    for (const [value, title] of [[short(row.tour_id), row.tour_id], [short(row.departure_id), row.departure_id], [row.channel], [thb(row.payments_satang)], [thb(row.refunds_satang)], [thb(row.after_refunds_satang)], [thb(row.fees_satang)], [thb(row.net_satang)], [row.payout_count]]) { const cell = document.createElement('td'); cell.textContent = String(value ?? ''); if (title) cell.title = title; tr.append(cell); }
     table.append(tr); }
   result.append(table);
   const payoutTitle = document.createElement('h3'); payoutTitle.textContent = 'Payouts'; result.append(payoutTitle);
