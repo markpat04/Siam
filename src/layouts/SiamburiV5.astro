@@ -11,6 +11,7 @@ import { storefrontPages } from '../lib/storefront-pages';
 import SeoMeta from '../components/SeoMeta.astro';
 import { breadcrumbs, itemList, website } from '../lib/seo.mjs';
 import { importedTourPath } from '../lib/itravels.mjs';
+import { tourPath } from '../lib/tours.mjs';
 
 interface Props {
   page: typeof storefrontPages[number];
@@ -33,7 +34,10 @@ const crumbs = page.id === 'index' ? [] : [{ name: 'หน้าแรก', path
 const structured: object[] = [
   ...(page.id === 'index' ? [website('th')] : []),
   ...(crumbs.length ? [breadcrumbs(crumbs)] : []),
-  ...(page.id === 'tours' && importedTours.length ? [itemList(importedTours.map(tour => ({ name: tour.name, path: importedTourPath(tour.code) })))] : []),
+  ...(page.id === 'tours' && publishedTours.length + importedTours.length ? [itemList([
+    ...publishedTours.map(tour => ({ name: tour.published.th.title, path: tourPath('th', tour.slug) })),
+    ...importedTours.map(tour => ({ name: tour.name, path: importedTourPath(tour.code) })),
+  ])] : []),
 ];
 const aboveFold = page.id !== 'booking-status';
 let imageCount = 0;

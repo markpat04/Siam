@@ -1,6 +1,7 @@
 import { siteUrl } from '../lib/publication.mjs';
 
-const privatePaths = ['/admin/', '/api/', '/booking-result', '/proposal'];
+// Private flows (booking results, proposals) stay crawlable so crawlers can read their noindex.
+const privatePaths = ['/admin/', '/api/'];
 
 export function GET() {
   const body = ['User-agent: *', 'Allow: /', ...privatePaths.map(path => `Disallow: ${path}`), '', `Sitemap: ${new URL('/sitemap.xml', siteUrl).href}`, ''].join('\n');

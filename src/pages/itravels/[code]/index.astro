@@ -14,7 +14,7 @@ const periods = availablePeriods(tour).sort((a, b) => a.start.localeCompare(b.st
 const money = new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB', maximumFractionDigits: 0 });
 const prices = periods.map(period => period.adultPrice).filter((value): value is number => value !== null);
 const lowest = prices.length ? Math.min(...prices) : null;
-const seo = importedTourSeo(tour, prices);
+const seo = importedTourSeo(tour, prices, periods.at(-1)?.start);
 ---
 <V5Public locale="th" title={seo.title} description={seo.description} paths={{th:importedTourPath(tour.code)}} type="product" image={tour.image} imageAlt={tour.name} structured={seo.structured} preload={tour.image ? { src: tour.image } : null}>
   <section class="tour-hero"><div class="wrap">

@@ -32,7 +32,7 @@ export function organization() {
 export function website(locale) {
   return {
     '@type': 'WebSite',
-    '@id': absoluteUrl('/#website'),
+    '@id': absoluteUrl(locale === 'th' ? '/#website' : '/en/#website'),
     name: brand[locale],
     url: absoluteUrl(locale === 'th' ? '/' : '/en/'),
     inLanguage: locale,
@@ -59,7 +59,7 @@ export function breadcrumbs(items) {
  * Tour structured data. A tour with known prices is also a Product with an AggregateOffer,
  * which makes it eligible for price rich results; without prices it stays a TouristTrip.
  * @param {{ path: string, name: string, description: string, images: string[], sku: string, locale: 'th' | 'en',
- *   prices?: number[], itinerary?: string[], destinations?: string[] }} tour
+ *   prices?: number[], validUntil?: string, itinerary?: string[], destinations?: string[] }} tour
  */
 export function tourTrip(tour) {
   const url = absoluteUrl(tour.path);
@@ -84,6 +84,7 @@ export function tourTrip(tour) {
         highPrice: Math.max(...prices),
         offerCount: prices.length,
         availability: 'https://schema.org/InStock',
+        ...(tour.validUntil ? { priceValidUntil: tour.validUntil } : {}),
         url,
         seller: { '@id': absoluteUrl('/#organization') },
       },
@@ -153,8 +154,9 @@ export function clip(text, max = 155) {
 /**
  * @param {import('./itravels.mjs').ImportedTour} tour
  * @param {number[]} prices adult prices of the departures still on sale
+ * @param {string} [validUntil] start date of the last departure on sale; the offer expires after it
  */
-export function importedTourSeo(tour, prices) {
+export function importedTourSeo(tour, prices, validUntil) {
   const path = importedTourPath(tour.code);
   const length = tour.days ? ` ${tour.days} วัน${tour.nights !== null ? ` ${tour.nights} คืน` : ''}` : '';
   const from = prices.length ? ` ราคาเริ่มต้น ${Math.min(...prices).toLocaleString('en-US')} บาท` : '';
@@ -165,7 +167,7 @@ export function importedTourSeo(tour, prices) {
     structured: [
       tourTrip({
         path, name: tour.name, description: tour.highlight || tour.name, locale: 'th', sku: tour.code,
-        images: tour.image ? [tour.image] : [], prices, destinations: tour.countries,
+        images: tour.image ? [tour.image] : [], prices, validUntil, destinations: tour.countries,
         itinerary: tour.itinerary.map(day => `วันที่ ${day.day}: ${day.highlight}`),
       }),
       breadcrumbs([
