@@ -177,6 +177,9 @@ const short = ['title', 'destination', 'seoTitle'];
   input, select, textarea { box-sizing: border-box; max-width: 100%; padding: .5rem; font-size: 1rem; }
   input:not([type="checkbox"]), textarea { width: 100%; }
   pre, #booking-result, #sales-result { max-width: 100%; overflow-x: auto; overflow-wrap: anywhere; }
+  #sales-result :global(table) { border-collapse: collapse; }
+  #sales-result :global(th), #sales-result :global(td) { white-space: nowrap; overflow-wrap: normal; padding: .35rem .6rem; text-align: end; border-bottom: 1px solid #ddd; }
+  #sales-result :global(th:nth-child(-n+3)), #sales-result :global(td:nth-child(-n+3)) { text-align: start; }
   #workspace, #workspace > section, form { min-width: 0; }
   button { padding: .5rem 1rem; cursor: pointer; }
   .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-start: 1rem; }
