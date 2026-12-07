@@ -5,10 +5,12 @@ on:
       refund: { description: Stripe refund id, required: false }
       booking: { description: Booking id, required: false }
       tour: { description: Tour id for sales evidence, required: false }
+      load: { description: Run the peak booking and page load tests (issue 13), type: boolean, default: false }
 permissions:
   contents: read
 jobs:
   diagnose:
+    if: ${{ !inputs.load }}
     runs-on: ubuntu-latest
     environment: staging
     env:
@@ -44,3 +46,34 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: always()
         with: { name: sales-evidence, path: sales-evidence/, retention-days: 7 }
+  load-test:
+    if: ${{ inputs.load }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: staging
+    concurrency:
+      group: siam-tour-staging
+      cancel-in-progress: false
+    env:
+      SIAM_SITE_URL: https://siam-staging.mark254741.workers.dev
+      SIAM_SUPABASE_URL: ${{ vars.SIAM_SUPABASE_URL }}
+      SIAM_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SIAM_SUPABASE_PUBLISHABLE_KEY }}
+      SIAM_SUPABASE_SECRET_KEY: ${{ secrets.SIAM_SUPABASE_SECRET_KEY }}
+      STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: '24', cache: npm }
+      - run: npm ci
+      - run: mkdir -p load-evidence
+      - name: Peak booking contention (no overselling, p95)
+        run: node scripts/load-booking-staging.mjs
+        env: { SIAM_LOAD_REPORT: load-evidence/booking-load.json }
+      - name: Storefront page bursts up to 1,000 concurrent
+        if: always()
+        run: |
+          SIAM_LOAD_PATH=/ SIAM_LOAD_REPORT=load-evidence/home-load.json node scripts/load-staging.mjs
+          SIAM_LOAD_PATH=/tours SIAM_LOAD_REPORT=load-evidence/tours-load.json node scripts/load-staging.mjs
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with: { name: load-evidence, path: load-evidence/, retention-days: 7 }

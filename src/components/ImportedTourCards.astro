@@ -1,7 +1,8 @@
 ---
+import { remoteImage } from '../lib/remote-image';
 import { importedTours, importedTourPath, importedInquiryLink, availablePeriods, tourThemes } from '../lib/itravels.mjs';
 const { homepage = false, compact = false } = Astro.props;
-const tours = homepage ? importedTours.slice(0, 6) : importedTours;
+const tours = await Promise.all((homepage ? importedTours.slice(0, 6) : importedTours).map(async tour => ({ ...tour, image: await remoteImage(tour.image, 480) })));
 const lowestPrice = (tour: typeof importedTours[number]) => {
   const prices = availablePeriods(tour).map(period => period.adultPrice).filter((value): value is number => value !== null);
   return prices.length ? Math.min(...prices) : '';

@@ -6,7 +6,8 @@ import ImportedTourCards from '../components/ImportedTourCards.astro';
 import fuji from '../../siamburi-v5/assets/img/tour-fuji.jpg';
 import { publishedTours } from '../lib/publication.mjs';
 import { importedTours, availablePeriods } from '../lib/itravels.mjs';
-import { homeTours, homeThemes, homeHero, homeDeals } from '../lib/v5-home-data.mjs';
+import { homeTours as rawHomeTours, homeThemes as rawHomeThemes, homeHero, homeDeals } from '../lib/v5-home-data.mjs';
+import { remoteImage } from '../lib/remote-image';
 import { storefrontPages } from '../lib/storefront-pages';
 import SeoMeta from '../components/SeoMeta.astro';
 import { breadcrumbs, itemList, website } from '../lib/seo.mjs';
@@ -17,6 +18,9 @@ interface Props {
   page: typeof storefrontPages[number];
 }
 const { page } = Astro.props;
+const homeTours = page.id === 'index' ? await Promise.all(rawHomeTours.map(async tour => tour && ({ ...tour, image: await remoteImage(tour.image) }))) : rawHomeTours;
+const homeThemes = page.id === 'index' ? Object.fromEntries(await Promise.all(Object.entries(rawHomeThemes).map(async ([id, tours]) =>
+  [id, await Promise.all(tours.map(async tour => tour.with(5, await remoteImage(tour[5] as string | null, 480))))]))) : rawHomeThemes;
 const sources = import.meta.glob('../../siamburi-v5/*.html', { query: '?raw', import: 'default', eager: true });
 const source = sources[`../../siamburi-v5/${page.id}.html`];
 if (typeof source !== 'string') throw new Error(`Missing Siamburi V5 template for ${page.id}`);
@@ -41,7 +45,6 @@ const structured: object[] = [
 ];
 const aboveFold = page.id !== 'booking-status';
 let imageCount = 0;
-let heroPreload: { src: string; srcset: string } | undefined;
 let body = originalBody.replace(/<img\b[^>]*\bsrc="assets\/img\/[^"]+\.(?:jpg|png)"[^>]*>/gi, element => {
   const first = imageCount++ === 0;
   if (first && aboveFold) return element.replace('<img', '<img fetchpriority="high"');
@@ -65,6 +68,7 @@ if (page.id === 'index') {
     .replace('var themes = themeDefs.map(function (t) {', 'themeDefs.forEach(function (t) { t.tours = window.__SIAM_REAL_HOME.themes[t.id] || []; });\n    var themes = themeDefs.map(function (t) {')
     .replace('var cur = { name: ct.name,', 'var cur = { id: ct.id, name: ct.name,')
     .replace('href="#tours" style="align-self: flex-start; margin-top: auto; font-weight: 700; font-size: 15px; padding-top: 4px; text-align: left">ดูทัวร์{{cur.name}}ทั้งหมด', 'href="/tours?theme={{cur.id}}#itravels-tours" style="align-self: flex-start; margin-top: auto; font-weight: 700; font-size: 15px; padding-top: 4px; text-align: left">ดูทัวร์{{cur.name}}ทั้งหมด')
+    .replace('<img src="{{t.photo}}" alt="" style="position: absolute;', '<img loading="lazy" decoding="async" src="{{t.photo}}" alt="" style="position: absolute;')
     .replace(/photo: \{ jp1:[\s\S]*?noPhoto: !\{ jp1:[\s\S]*?\}\[t.id\],/, "photo: t.image || '', hasPhoto: !!t.image, noPhoto: !t.image,");
   body = body.replace(/photo: \(\{ mu:[\s\S]*?thumb: 'flex: none;/,
     "photo: x[5] || '', hasPhoto: !!x[5], path: x[4], thumb: 'flex: none;");
@@ -162,8 +166,9 @@ document.addEventListener('click', function(event) {
       const tour = homeTours[i++];
       if (!tour) return '';
       article = article.replace(/^.*position: absolute; left: 14px; top: 14px.*$/gm, '');
-      article = article.replace(/<img src="[^"]+" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block">/,
-        tour.image ? `<img src="${escape(tour.image)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block">` : '');
+      // Same markup as the hydrated template card, so the client render keeps this image instead of swapping it.
+      article = article.replace(/<img[^>]*src="[^"]+" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block">/,
+        tour.image ? `<img loading="lazy" decoding="async" src="${escape(tour.image)}" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block">` : '');
       article = article.replace(/SBT-[A-Z0-9]+ · [^<]+/, `${escape(tour.code)} · ${escape(tour.country)}`)
         .replace(/(<h3 class="h"[^>]*>)[\s\S]*?(<\/h3>)/, `$1${escape(tour.title)}$2`)
         .replace(/>บินตรง<\/span>/, `>${escape(tour.air)}<\/span>`)
@@ -177,7 +182,8 @@ document.addEventListener('click', function(event) {
   const mobile = await getImage({ src: fuji, width: 640, format: 'avif', quality: 60 });
   const desktop = await getImage({ src: fuji, width: fuji.width, format: 'avif', quality: 60 });
   const srcset = `${mobile.src} 640w, ${desktop.src} ${fuji.width}w`;
-  heroPreload = { src: desktop.src, srcset };
+  // No hero <link rel=preload>: Chrome treats the full-bleed hero as background, so LCP is the headline text and an
+  // early 80 KB image fetch only competes with it (simulated mobile FCP 2.9 s -> 1.1 s).
   body = body
     .replace('fetchpriority="high" src="assets/img/tour-fuji.jpg"',
       `fetchpriority="high" srcset="${srcset}" sizes="max(100vw, 150vh)" src="assets/img/tour-fuji.jpg"`)
@@ -185,6 +191,13 @@ document.addEventListener('click', function(event) {
       'src="{{s.img}}" srcset="{{s.srcset}}" sizes="max(100vw, 150vh)" fetchpriority="{{s.priority}}" loading="{{s.loading}}" alt="{{s.place}}"')
     .replace("img: x.img, pressed:",
       `img: x.img, srcset: i === 0 ? ${JSON.stringify(srcset)} : null, priority: on ? 'high' : 'low', loading: on ? 'eager' : 'lazy', pressed:`);
+  // Inactive hero slides stay out of rendering: their lazy images otherwise paint as alt text, then grow (CLS) and become late LCP candidates.
+  // Hero images fill their layer even before they load, so a pending image never grows from its alt-text box.
+  body = body.replaceAll('style="width: 100%; height: 100%; object-fit: cover; object-position: center', 'style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center')
+    .replace("imgStyle: 'width: 100%; height: 100%; object-fit: cover; object-position: ' + x.pos", "imgStyle: 'position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: ' + x.pos");
+  body = body.replaceAll('transition: opacity 1.2s ease; opacity: 0"', 'transition: opacity 1.2s ease, visibility 1.2s; opacity: 0; visibility: hidden"')
+    .replace("layer: 'position: absolute; inset: 0; transition: opacity 1.2s ease; opacity: ' + (on ? 1 : 0),",
+      "layer: 'position: absolute; inset: 0; transition: opacity 1.2s ease, visibility 1.2s; opacity: ' + (on ? 1 : 0) + '; visibility: ' + (on ? 'visible' : 'hidden'),");
   body = body.replaceAll('style="padding-top: 0px; height: 1305px"', 'style="padding-top: 0; padding-bottom: 88px; height: auto"');
 }
 if (page.id === 'tours') {
@@ -199,6 +212,8 @@ if (englishPath) {
   body = body.replace(/(<\/header>)/gi, `<a class="lang-switch" href="${englishPath}" hreflang="en" lang="en">English</a>$1`);
 }
 if (page.id === 'tours') body = body.replace('<b class="h" style="font-size: 22px">14</b>', `<b class="h" style="font-size: 22px">${publishedTours.length + importedTours.length}</b>`);
+// The runtime only hydrates already-rendered HTML, so it must not hold back first paint.
+body = body.replace(/<script src="(assets\/js\/(?:morphdom-umd\.min|dc-core|dc-boot)\.js)"><\/script>/g, '<script defer src="$1"></script>');
 const localImages = import.meta.glob<{ default: ImageMetadata }>('../../siamburi-v5/assets/img/*.{jpg,png}', { eager: true });
 const imagePaths = [...new Set(body.match(/assets\/img\/[\w-]+\.(?:jpg|png)/g) ?? [])];
 for (const path of imagePaths) {
@@ -220,7 +235,6 @@ const bodyParts = body.split(page.id === 'tours' ? '<!-- LIVE_CATALOG -->' : '<!
   <head>
     <Fragment set:html={head} />
     <SeoMeta locale="th" title={pageTitle} description={decode(pageDescription)} path={page.path} alternates={{ th: page.path, en: englishPath }} noindex={!page.indexable} structured={structured} />
-    {heroPreload && <link rel="preload" as="image" href={heroPreload.src} imagesrcset={heroPreload.srcset} imagesizes="max(100vw, 150vh)" fetchpriority="high" />}
   </head>
   <body class={`v5-${page.id}`}>
     {bodyParts.map((part, i) => (
