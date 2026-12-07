@@ -6,3 +6,4 @@
 /.wrangler/
 /.dev.vars*
 /coverage/
+lighthouse-reports/

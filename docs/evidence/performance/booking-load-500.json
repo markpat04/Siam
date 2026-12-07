@@ -1,0 +1,66 @@
+{
+  "site": "https://siam-staging.mark254741.workers.dev",
+  "startedAt": "2026-12-07T11:13:39.371Z",
+  "customers": 50,
+  "perCustomer": 10,
+  "capacity": 20,
+  "p95BudgetMs": 5000,
+  "wallMs": 27357,
+  "requests": 500,
+  "statuses": {
+    "200": 20,
+    "503": 480
+  },
+  "latencyMs": {
+    "p50": 23540,
+    "p95": 26832,
+    "p99": 27161,
+    "max": 27337
+  },
+  "successLatencyMs": {
+    "p50": 18804,
+    "p95": 19094,
+    "p99": 26895,
+    "max": 26895
+  },
+  "serverStagesMs": {
+    "auth": {
+      "p50": 7648,
+      "p95": 14075,
+      "p99": 14240,
+      "max": 14270
+    },
+    "limit": {
+      "p50": 11841,
+      "p95": 18464,
+      "p99": 19149,
+      "max": 19227
+    },
+    "failed": {
+      "p50": 650,
+      "p95": 10793,
+      "p99": 12301,
+      "max": 16942
+    },
+    "hold": {
+      "p50": 1108,
+      "p95": 5639,
+      "p99": 6766,
+      "max": 6766
+    },
+    "stripe": {
+      "p50": 1820,
+      "p95": 2686,
+      "p99": 10286,
+      "max": 10286
+    }
+  },
+  "bookings": {
+    "held": 20
+  },
+  "committedSeats": 20,
+  "sessionsCreated": 20,
+  "result": "FAIL",
+  "error": "p95 26832 ms exceeds 5000 ms",
+  "finishedAt": "2026-12-07T11:18:16.718Z"
+}
