@@ -1,6 +1,7 @@
 import { database, stripe } from './checkout.mjs';
 
 const headers = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
+export const SALES_BATCH = 4;
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 
 async function put(env, path, value) {
@@ -54,35 +55,29 @@ export async function reconcileSale(env, booking) {
 
 export async function reconcileSales(env) {
   if (!env.SIAM_SUPABASE_URL || !(env.SIAM_SUPABASE_SECRET_KEY || env.SIAM_SUPABASE_SERVICE_ROLE_KEY) || !(env.STRIPE_SECRET_KEY || env.SIAM_STRIPE_SECRET_KEY)) return;
-  for (let offset = 0; ; offset += 100) {
-    const bookings = await database(env, `bookings?select=id,amount_satang,currency,stripe_payment_intent_id&stripe_payment_intent_id=not.is.null&order=id.asc&limit=100&offset=${offset}`);
-    await Promise.allSettled(bookings.map(booking => reconcileSale(env, booking)));
-    if (bookings.length < 100) break;
-  }
-  let after;
+  // Only unreconciled bookings, a few per run: each costs ~6 subrequests and Workers cap them per invocation.
+  const bookings = await database(env, `sales_pending_bookings?select=id,amount_satang,currency,stripe_payment_intent_id&order=checked_at.asc.nullsfirst,id.asc&limit=${SALES_BATCH}`);
+  for (const booking of bookings) await reconcileSale(env, booking).catch(() => {});
+  // Recent payouts only; one unsettled payout per run. Settled payouts never change their lines.
+  const payouts = await stripe(env, 'payouts?limit=10');
+  const known = new Map((await database(env, 'sales_payouts?select=stripe_payout_id,status&order=arrival_at.desc&limit=100')).map(p => [p.stripe_payout_id, p.status]));
+  const payout = (payouts.data ?? []).find(p => p.currency === 'thb' && Number.isSafeInteger(p.amount)
+    && !(known.get(p.id) === p.status && ['paid', 'failed', 'canceled'].includes(p.status)));
+  if (!payout) return;
+  let lineAfter;
   do {
-    const payouts = await stripe(env, `payouts?limit=100${after ? '&starting_after=' + encodeURIComponent(after) : ''}`);
-    for (const payout of payouts.data ?? []) {
-    if (payout.currency !== 'thb' || !Number.isSafeInteger(payout.amount)) continue;
-    await put(env, 'sales_payouts?on_conflict=stripe_payout_id', { stripe_payout_id: payout.id,
-      amount_satang: payout.amount, currency: payout.currency, status: payout.status,
-      arrival_at: new Date(payout.arrival_date * 1000).toISOString() });
-    let lineAfter;
-    do {
-      const lines = await stripe(env, `balance_transactions?payout=${encodeURIComponent(payout.id)}&limit=100${lineAfter ? '&starting_after=' + encodeURIComponent(lineAfter) : ''}`);
-      for (const line of lines.data ?? []) {
-        if (line.type !== 'charge' && line.type !== 'refund') continue;
-        await database(env, `sales_ledger?stripe_balance_transaction_id=eq.${encodeURIComponent(line.id)}`, {
-          method: 'PATCH', body: JSON.stringify({ stripe_payout_id: payout.id }),
-        });
-      }
-      lineAfter = lines.has_more ? lines.data.at(-1)?.id : undefined;
-      if (lines.has_more && !lineAfter) throw new Error('Stripe payout pagination incomplete');
-    } while (lineAfter);
-    }
-    after = payouts.has_more ? payouts.data.at(-1)?.id : undefined;
-    if (payouts.has_more && !after) throw new Error('Stripe payout pagination incomplete');
-  } while (after);
+    const lines = await stripe(env, `balance_transactions?payout=${encodeURIComponent(payout.id)}&limit=100${lineAfter ? '&starting_after=' + encodeURIComponent(lineAfter) : ''}`);
+    const ids = (lines.data ?? []).filter(line => line.type === 'charge' || line.type === 'refund').map(line => line.id);
+    if (ids.length) await database(env, `sales_ledger?stripe_balance_transaction_id=in.(${ids.map(encodeURIComponent).join(',')})`, {
+      method: 'PATCH', body: JSON.stringify({ stripe_payout_id: payout.id }),
+    });
+    lineAfter = lines.has_more ? lines.data.at(-1)?.id : undefined;
+    if (lines.has_more && !lineAfter) throw new Error('Stripe payout pagination incomplete');
+  } while (lineAfter);
+  // Recorded last, so an interrupted run retries this payout.
+  await put(env, 'sales_payouts?on_conflict=stripe_payout_id', { stripe_payout_id: payout.id,
+    amount_satang: payout.amount, currency: payout.currency, status: payout.status,
+    arrival_at: new Date(payout.arrival_date * 1000).toISOString() });
 }
 
 export async function salesRoute(request, env) {

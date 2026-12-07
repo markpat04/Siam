@@ -50,4 +50,18 @@ test('owner request, partial approval, failed settlement and duplicate events pr
  assert.equal((await db.query('select committed_seats from departures')).rows[0].committed_seats,0);
  assert.equal(full.terms_snapshot.terms_version,1);
 });
+
+test('sales_pending_bookings lists paid bookings until payment and every succeeded refund are in the ledger', async () => {
+ const pending = async () => (await db.query('select id from public.sales_pending_bookings')).rows.map(r => r.id);
+ assert.deepEqual(await pending(), [booking]);
+ await db.query(`insert into public.sales_ledger values('txn_pay',$1,null,'payment',1000,40,960,'thb',now())`, [booking]);
+ const succeeded = Number((await db.query(`select count(*) from booking_refunds where booking_id=$1 and status='succeeded'`, [booking])).rows[0].count);
+ for (let i = 0; i < succeeded; i++) await db.query(`insert into public.sales_ledger values($2,$1,null,'refund',-1,0,-1,'thb',now())`, [booking, 'txn_ref' + i]);
+ assert.deepEqual(await pending(), []);
+ await db.query(`update booking_refunds set status='succeeded', stripe_refund_id='re_new' where id=(select id from booking_refunds where booking_id=$1 and status<>'succeeded' limit 1)`, [booking]);
+ assert.deepEqual(await pending(), [booking]);
+ await db.query(`insert into public.sales_ledger values('txn_ref_new',$1,null,'refund',-1,0,-1,'thb',now())`, [booking]);
+ await db.query(`insert into public.sales_discrepancies(booking_id,reason) values($1,'Charge differs')`, [booking]);
+ assert.deepEqual(await pending(), [booking]);
+});
 test.after(async()=>db.close());
