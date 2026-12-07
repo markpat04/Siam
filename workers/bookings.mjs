@@ -67,7 +67,7 @@ export async function bookingRoute(request, env) {
       env,
       "bookings?" +
         filter +
-        "&select=id,state,amount_satang,currency,snapshot,created_at,cancelled_at,stripe_payment_intent_id&order=created_at.desc&limit=100",
+        "&select=id,state,amount_satang,currency,snapshot,created_at,cancelled_at,stripe_payment_intent_id,supplier_status&order=created_at.desc&limit=100",
     );
     if (staff && rows.length) {
       const jobs = await database(
@@ -107,11 +107,17 @@ export function confirmationMessage(booking) {
     currency: booking.currency,
   }).format(booking.amount_satang / 100);
   return {
-    subject: th ? "ยืนยันการจอง Siam" : "Siam booking confirmed",
+    subject: s.deposit
+      ? th ? "ได้รับเงินมัดจำแล้ว รอยืนยันที่นั่ง" : "Deposit received, seats being confirmed"
+      : th ? "ยืนยันการจอง Siam" : "Siam booking confirmed",
     text: [
-      th
-        ? "ยืนยันการจองและรับชำระเงินแล้ว"
-        : "Your booking is confirmed and payment received.",
+      s.deposit
+        ? th
+          ? `ได้รับเงินมัดจำแล้ว ทีมงานจะโทรยืนยันที่นั่งกับผู้จัดภายใน ${s.deposit.confirm_hours} ชั่วโมง หากที่นั่งเต็มจะคืนเงินมัดจำเต็มจำนวน`
+          : `Deposit received. We will confirm seats with the operator by phone within ${s.deposit.confirm_hours} hours. If seats are unavailable, the deposit is refunded in full.`
+        : th
+          ? "ยืนยันการจองและรับชำระเงินแล้ว"
+          : "Your booking is confirmed and payment received.",
       title,
       (th ? "หมายเลขการจอง: " : "Booking reference: ") + booking.id,
       (th ? "วันเดินทาง: " : "Travel date: ") + s.travel_date,

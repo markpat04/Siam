@@ -22,6 +22,34 @@ async function run(action) {
     busy = false;
   }
 }
+// iTravels deposit: payment first, then staff confirm seats by phone or refund in full.
+function depositLines(b, d, money) {
+  const refunded = (b.refunds ?? []).filter((r) => r.status === "succeeded").reduce((sum, r) => sum + Number(r.amount_satang), 0);
+  const status = b.state === "held"
+    ? (th ? "รอชำระเงินมัดจำ" : "Deposit payment pending")
+    : b.state !== "confirmed"
+      ? null
+      : b.supplier_status === "supplier_confirmed"
+      ? (th ? "ยืนยันที่นั่งแล้ว · รอชำระยอดคงเหลือ" : "Seats confirmed · balance due")
+      : b.supplier_status === "supplier_unavailable"
+        ? refunded >= b.amount_satang
+          ? (th ? "ที่นั่งเต็ม · คืนเงินมัดจำเต็มจำนวนแล้ว" : "Seats unavailable · deposit refunded in full")
+          : (th ? "ที่นั่งเต็ม · กำลังคืนเงินมัดจำเต็มจำนวน" : "Seats unavailable · full deposit refund in progress")
+        : (th ? "ชำระมัดจำแล้ว · รอยืนยันที่นั่ง" : "Deposit paid · awaiting seat confirmation");
+  const lines = [
+    (th ? "ผู้เดินทาง: " : "Travellers: ") + d.travellers,
+    (th ? "ยอดรวมทริป: " : "Trip total: ") + money(d.total_satang),
+    (th ? `มัดจำ ${d.percent}%: ` : `Deposit ${d.percent}%: `) + money(d.deposit_satang),
+    (th ? "ยอดคงเหลือ: " : "Balance: ") + money(d.balance_satang),
+  ];
+  if (b.state === "confirmed" && b.supplier_status === "awaiting_supplier_confirmation")
+    lines.push(th
+      ? `ทีมงานจะโทรยืนยันที่นั่งกับผู้จัดภายใน ${d.confirm_hours} ชั่วโมง หากที่นั่งเต็มจะคืนเงินมัดจำเต็มจำนวน`
+      : `We confirm seats with the operator by phone within ${d.confirm_hours} hours. If seats are unavailable, your deposit is refunded in full.`);
+  if (b.supplier_status === "supplier_confirmed")
+    lines.push(th ? "เราจะส่งลิงก์ชำระยอดคงเหลือทางอีเมล" : "We will email you a link to pay the balance.");
+  return { status, lines };
+}
 async function refresh() {
   const current = ++version;
   el("bookings").replaceChildren();
@@ -67,10 +95,13 @@ async function refresh() {
       item.classList.add("selected");
       item.setAttribute("aria-current", "true");
     }
+    const money = (satang) => new Intl.NumberFormat(th ? "th" : "en", { style: "currency", currency: b.currency }).format(satang / 100);
+    const deposit = s.deposit && b.supplier_status ? depositLines(b, s.deposit, money) : null;
     const fields = [
       s.tour?.[th ? "th" : "en"]?.title ?? "Siam",
       (th ? "หมายเลขการจอง: " : "Reference: ") + b.id,
-      (th ? "สถานะ: " : "Status: ") + (states[b.state] ?? b.state),
+      (th ? "สถานะ: " : "Status: ") + (deposit?.status || states[b.state] || b.state),
+      ...(deposit?.lines ?? []),
       (th ? "วันเดินทาง: " : "Travel date: ") + s.travel_date,
       (th ? "จุดรับ: " : "Pickup: ") + (s.pickup ?? ""),
       (th ? "ยอดชำระ: " : "Paid: ") +

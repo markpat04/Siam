@@ -55,7 +55,7 @@ export async function verifySignature(
     });
 }
 const headers = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
-function ready(env) {
+export function ready(env) {
   return (
     env.SIAM_SUPABASE_URL &&
     (env.SIAM_SUPABASE_SECRET_KEY || env.SIAM_SUPABASE_SERVICE_ROLE_KEY) &&
@@ -88,7 +88,7 @@ export async function database(env, path, options = {}) {
   const text = await r.text();
   return text ? JSON.parse(text) : null;
 }
-async function rpc(env, name, args) {
+export async function rpc(env, name, args) {
   const result = await database(env, "rpc/" + name, {
     method: "POST",
     body: JSON.stringify(args),
@@ -150,8 +150,9 @@ export async function checkoutSession(env, b) {
     "payment_intent_data[metadata][booking_id]": b.id,
     "line_items[0][price_data][currency]": b.currency,
     "line_items[0][price_data][unit_amount]": String(b.amount_satang),
-    "line_items[0][price_data][product_data][name]":
-      "Siam departure " + b.snapshot.travel_date,
+    "line_items[0][price_data][product_data][name]": b.snapshot.deposit
+      ? "Deposit " + b.snapshot.deposit.percent + "% · iTravels " + b.snapshot.deposit.tour_code + " · " + b.snapshot.travel_date
+      : "Siam departure " + b.snapshot.travel_date,
     "line_items[0][quantity]": "1",
     success_url: origin + "/booking-result?booking=" + b.id + (b.snapshot.locale === "en" ? "&lang=en" : ""),
     cancel_url: origin + "/booking-result?booking=" + b.id + (b.snapshot.locale === "en" ? "&lang=en" : ""),
@@ -301,7 +302,7 @@ export async function reconcileCheckouts(env) {
     }
 }
 // Read incrementally so chunked requests cannot bypass the checkout body limit.
-async function checkoutInput(request) {
+export async function checkoutInput(request) {
   const reader = request.body?.getReader();
   if (!reader) return { status: 400 };
   const chunks = [];
