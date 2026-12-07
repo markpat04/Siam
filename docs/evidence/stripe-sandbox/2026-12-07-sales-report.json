@@ -1,0 +1,36 @@
+{
+  "checks": [
+    "#10 Admin sales from Stripe balance transactions: web 150 paid / 150 refunded / 0 after refunds, fees and net separate; messenger 120 paid with fees; tour, departure and channel filters isolate rows; unauthenticated denied",
+    "Admin booking refund status and sales table captured at 390px and 1440px"
+  ],
+  "rows": [
+    {
+      "tour_id": "2c87cbaf-1356-425b-b5b1-a13e6d5913ac",
+      "departure_id": "2f40b860-68a4-423d-b939-c69e56bd3d37",
+      "channel": "messenger",
+      "currency": "thb",
+      "payments_satang": 12000,
+      "refunds_satang": 0,
+      "after_refunds_satang": 12000,
+      "fees_satang": 1680,
+      "net_satang": 10320,
+      "payout_count": 0
+    },
+    {
+      "tour_id": "2c87cbaf-1356-425b-b5b1-a13e6d5913ac",
+      "departure_id": "2f40b860-68a4-423d-b939-c69e56bd3d37",
+      "channel": "web",
+      "currency": "thb",
+      "payments_satang": 15000,
+      "refunds_satang": 15000,
+      "after_refunds_satang": 0,
+      "fees_satang": 1833,
+      "net_satang": -1833,
+      "payout_count": 0
+    }
+  ],
+  "discrepancies": 0,
+  "overflow390": 0,
+  "overflow1440": 0,
+  "passed": true
+}
