@@ -82,3 +82,16 @@ The storefront meets the 1,000-concurrent-user peak. The checkout path does not,
 2. **Merge `allow_checkout_attempt` into `hold_booking`** (one RPC instead of two). This removes the `limit` round trip; it is a code-only change.
 3. **Shed sold-out traffic at the edge:** cache "departure full" per isolate for a few seconds so later requests skip Supabase entirely.
 4. **Scale Supabase compute for campaign days** (larger pooler and Auth capacity). This is a cost decision.
+
+## Final staging Lighthouse (release 47814292972-1, median of 3, `lighthouse-final.json`)
+
+| Page | Mobile | Mobile LCP | Mobile CLS | Desktop |
+| --- | --- | --- | --- | --- |
+| Home th / en | 100 / 100 | 1.5 s / 0.9 s | 0.009 / 0.01 | 100 / 100 |
+| Tours th / en | 100 / 100 | 1.3 s / 0.9 s | 0 / 0.006 | 100 / 100 |
+| Tour detail (iTravels) | **88** | 3.4 s | 0.001 | 99 |
+| Outing detail | 100 | 1.8 s | 0.001 | 100 |
+| Booking | 100 | 1.1 s | 0 | 100 |
+| My bookings th / en | 99 / 99 | 1.7 s | 0.065 / 0.059 | 97 / 98 (CLS 0.10) |
+
+Overflow check on staging: 17 pages × 320/390/768/1440, no horizontal scroll. Tour detail mobile scored 98 before the deposit page change (#38) landed and needs a follow-up.
