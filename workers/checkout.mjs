@@ -84,7 +84,9 @@ export async function database(env, path, options = {}) {
     },
   });
   if (!r.ok) throw new Error("Booking storage unavailable: " + r.status);
-  return r.status === 204 ? null : await r.json();
+  // return=minimal inserts answer 201 with an empty body.
+  const text = await r.text();
+  return text ? JSON.parse(text) : null;
 }
 async function rpc(env, name, args) {
   const result = await database(env, "rpc/" + name, {
