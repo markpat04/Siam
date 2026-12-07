@@ -55,7 +55,8 @@ try {
     const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
     const page = await context.newPage();
     for (const [name, path] of pages) {
-      await page.goto(origin + path, { waitUntil: 'networkidle' }).catch(() => page.goto(origin + path));
+      const response = await page.goto(origin + path, { waitUntil: 'networkidle' }).catch(() => page.goto(origin + path));
+      if (!response?.ok()) failures.push(`${name}@${width}: HTTP ${response?.status() ?? 'no response'} for ${path}`);
       const result = await page.evaluate(() => {
         const doc = document.documentElement;
         const wide = [...document.querySelectorAll('body *')].filter(el => {

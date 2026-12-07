@@ -3,7 +3,7 @@
 // Proves no overselling and reports latency percentiles.
 //
 // Env: SIAM_SITE_URL, SIAM_SUPABASE_URL, SIAM_SUPABASE_PUBLISHABLE_KEY, SIAM_SUPABASE_SECRET_KEY, STRIPE_SECRET_KEY
-// Tuning: SIAM_LOAD_CUSTOMERS (25), SIAM_LOAD_PER_CUSTOMER (20, the per-customer limit per minute),
+// Tuning: SIAM_LOAD_CUSTOMERS (50; 50 x 20 = 1,000 simultaneous checkouts), SIAM_LOAD_PER_CUSTOMER (20, the per-customer limit per minute),
 //         SIAM_LOAD_CAPACITY (20 seats), SIAM_LOAD_P95_MS (5000), SIAM_LOAD_REPORT (path for the JSON report).
 import assert from 'node:assert/strict';
 import { randomUUID, createHmac } from 'node:crypto';
@@ -18,7 +18,7 @@ assert.equal(site.origin, 'https://siam-staging.mark254741.workers.dev', 'Load t
 assert.equal(new URL(env.SIAM_SUPABASE_URL).hostname, 'ovqejzknhfffnytkxkcx.supabase.co', 'Unexpected Supabase project');
 assert.match(env.STRIPE_SECRET_KEY, /^(sk|rk)_test_/, 'Stripe test mode only');
 
-const customers = int('SIAM_LOAD_CUSTOMERS', 25, 1, 100);
+const customers = int('SIAM_LOAD_CUSTOMERS', 50, 1, 100);
 const perCustomer = int('SIAM_LOAD_PER_CUSTOMER', 20, 1, 20);
 const capacity = int('SIAM_LOAD_CAPACITY', 20, 1, 500);
 const p95Budget = int('SIAM_LOAD_P95_MS', 5000, 100, 60000);
@@ -92,20 +92,25 @@ try {
   assert.equal(won.length, after.capacity, 'every seat sold exactly once under contention');
   assert.ok(results.every(result => [200, 503].includes(result.status)), `unexpected statuses ${JSON.stringify(report.statuses)}`);
   assert.ok(report.latencyMs.p95 <= p95Budget, `p95 ${report.latencyMs.p95} ms exceeds ${p95Budget} ms`);
+  assert.ok(report.successLatencyMs.p95 <= p95Budget, `successful checkout p95 ${report.successLatencyMs.p95} ms exceeds ${p95Budget} ms`);
   report.result = 'PASS';
 } catch (error) {
   report.result = 'FAIL';
   report.error = error.message;
   process.exitCode = 1;
 } finally {
+  // Close the fixture: expire the test Checkout Sessions so holds release, then hide the tour and remove users.
+  // Each step is independent so one failure never hides the report.
+  const cleanup = async (name, step) => { try { await step(); } catch (error) { (report.cleanupErrors ??= []).push(`${name}: ${error.message}`); } };
   if (departure) {
-    // Close the fixture: expire the test Checkout Sessions so holds release, then hide the tour.
-    const rows = checked(await service.from('bookings').select('stripe_session_id').eq('departure_id', departure.id));
-    for (const { stripe_session_id: id } of rows) if (id) await stripe(`/checkout/sessions/${id}/expire`, 'POST').catch(() => {});
-    checked(await staff.from('departures').update({ is_open: false }).eq('id', departure.id));
+    await cleanup('expire sessions', async () => {
+      const rows = checked(await service.from('bookings').select('stripe_session_id').eq('departure_id', departure.id));
+      for (const { stripe_session_id: id } of rows) if (id) await stripe(`/checkout/sessions/${id}/expire`, 'POST').catch(() => {});
+    });
+    await cleanup('close departure', async () => checked(await staff.from('departures').update({ is_open: false }).eq('id', departure.id)));
   }
-  if (tour) checked(await staff.from('tours').update({ published: null }).eq('id', tour.id));
-  for (const id of users) await service.auth.admin.deleteUser(id).catch(() => {});
+  if (tour) await cleanup('unpublish tour', async () => checked(await staff.from('tours').update({ published: null }).eq('id', tour.id)));
+  for (const id of users) await cleanup('delete user', async () => checked(await service.auth.admin.deleteUser(id)));
   report.finishedAt = new Date().toISOString();
   if (env.SIAM_LOAD_REPORT) await writeFile(env.SIAM_LOAD_REPORT, JSON.stringify(report, null, 2) + '\n');
   console.info(JSON.stringify(report, null, 2));
