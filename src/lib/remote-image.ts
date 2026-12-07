@@ -10,7 +10,11 @@ export function remoteImage(src: string | null | undefined, width = 640): Promis
   let pending = cache.get(key);
   if (!pending) {
     pending = getImage({ src, inferSize: true, width, format: 'webp', quality: 60 })
-      .then(image => image.src)
+      .then(image => {
+        // Astro returns the source untouched when the host is not in image.remotePatterns.
+        if (image.src === src) console.warn(`[remote-image] not optimised (host not allowed?): ${src}`);
+        return image.src;
+      })
       .catch(error => {
         console.warn(`[remote-image] kept original ${src}: ${error?.message ?? error}`);
         return src;

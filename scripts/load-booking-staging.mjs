@@ -67,7 +67,8 @@ try {
         body: JSON.stringify({ departure: departure.id, adults: 1, children: 0, locale: 'en', request_key: randomUUID() }),
       });
       const body = response.ok ? await response.json() : (await response.arrayBuffer(), null);
-      return { ms: performance.now() - began, status: response.status, booking: body?.booking_id, url: body?.url };
+      const stages = Object.fromEntries((response.headers.get('server-timing') ?? '').split(',').map(part => /^\s*(\w+);dur=(\d+)/.exec(part)).filter(Boolean).map(([, name, ms]) => [name, Number(ms)]));
+      return { ms: performance.now() - began, status: response.status, booking: body?.booking_id, url: body?.url, stages };
     } catch (error) {
       return { ms: performance.now() - began, status: error.name || 'NetworkError' };
     }
@@ -77,6 +78,9 @@ try {
   report.statuses = tally(results.map(result => result.status));
   report.latencyMs = percentiles(results.map(result => result.ms));
   report.successLatencyMs = percentiles(results.filter(result => result.status === 200).map(result => result.ms));
+  // Worker-side stage durations (Server-Timing): where the time goes under contention.
+  const stageNames = [...new Set(results.flatMap(result => Object.keys(result.stages ?? {})))];
+  report.serverStagesMs = Object.fromEntries(stageNames.map(name => [name, percentiles(results.map(result => result.stages?.[name]).filter(Number.isFinite))]));
 
   const won = results.filter(result => result.status === 200);
   const rows = checked(await service.from('bookings').select('id,state,quantity,stripe_session_id').eq('departure_id', departure.id));
