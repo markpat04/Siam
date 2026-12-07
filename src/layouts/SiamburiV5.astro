@@ -272,4 +272,18 @@ const bodyParts = body.split(page.id === 'tours' ? '<!-- LIVE_CATALOG -->' : '<!
   @media(max-width:400px){
     .v5-index section:first-of-type>header>div>div>a:nth-child(n+3){display:none!important}
   }
+  @media(max-width:640px){
+    .v5-index .themepanel{padding:18px!important;gap:20px!important}
+    .v5-index .themepanel a.card{flex-wrap:wrap;align-items:flex-start!important;gap:12px 14px!important;padding:12px!important}
+    .v5-index .themepanel a.card>span:first-child{width:100%!important;height:auto!important;aspect-ratio:16/10;border-radius:14px!important;overflow:hidden}
+    .v5-index .themepanel a.card>span:first-child:not(:has(img)){display:none!important}
+    .v5-index .themepanel a.card>span:nth-child(2){flex:1 1 100%!important;gap:6px!important}
+    .v5-index .themepanel a.card>span:nth-child(2)>span:first-child{font-size:19px!important;line-height:1.35!important}
+    .v5-index .themepanel a.card>span:last-child{flex:1 1 100%!important;flex-direction:row!important;align-items:baseline!important;justify-content:space-between;gap:8px}
+    .v5-index .themepanel a.card>span:last-child>span:last-child{font-size:28px!important}
+    .v5-index .themepanel [aria-hidden="true"]{font-size:14px!important;padding:5px 12px 18px!important;top:-26px!important;right:12px!important}
+    .v5-index .themes>button{min-height:0!important;padding:14px!important}
+    .v5-index .themes>button>span:first-child{width:84px!important;height:84px!important;border-radius:20px!important}
+    .v5-index .themes>button>span:first-child img{width:84px!important;height:84px!important}
+  }
 </style>

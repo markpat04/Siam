@@ -1064,7 +1064,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 <div class="themes" role="radiogroup" aria-label="สไตล์ทริป">
 <template data-k="for" list="{{themes}}" as="th" hint-placeholder-count="6">
 <button type="button" role="radio" aria-checked="{{th.checked}}" onClick="{{th.pick}}" style="{{th.style}}">
-<span style="{{th.iconBox}}"><img src="{{th.illo}}" alt="" style="width: 92px; height: 92px; display: block"></span>
+<span style="{{th.iconBox}}"><img src="{{th.illo}}" alt="" width="104" height="104" loading="lazy" decoding="async" style="width: 104px; height: 104px; object-fit: contain; display: block"></span>
 <span class="h" style="font-size: 19px; font-weight: 600">{{th.name}}</span>
 <span style="font-size: 14px; line-height: 1.5; opacity: .85">{{th.tagline}}</span>
 <template data-k="if" value="{{th.on}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position: absolute; left: 50%; bottom: -11px; width: 22px; height: 22px; margin-left: -11px; background: #1F1A17; border-radius: 4px; transform: rotate(45deg)"></span></template>
@@ -1482,8 +1482,8 @@ class Component extends DCLogic {
       return {
         name: t.name, tagline: t.tagline, icon: t.icon, icon2: t.icon2 || '', checked: on ? 'true' : 'false', on: on,
         iconColor: on ? '#1F1A17' : t.fg,
-        illo: { mu: 'assets/img/lotus.svg', history: 'assets/img/temple.svg', food: 'assets/img/bowl.svg', nature: 'assets/img/mountain.svg', shop: 'assets/img/bag.svg', family: 'assets/img/van.svg' }[t.id],
-        iconBox: 'width: 96px; height: 96px; margin: -10px 0 -6px -10px; border-radius: 20px; display: flex; align-items: center; justify-content: center; background: ' + (on ? 'rgba(255,255,255,.12)' : 'transparent'),
+        illo: { mu: 'assets/img/theme-mu.jpg', history: 'assets/img/theme-history.jpg', food: 'assets/img/theme-food.jpg', nature: 'assets/img/theme-nature.jpg', shop: 'assets/img/theme-shop.jpg', family: 'assets/img/van.svg' }[t.id],
+        iconBox: 'width: 104px; height: 104px; border-radius: 24px; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #FFFFFF; box-shadow: ' + (on ? '0 10px 24px rgba(0,0,0,.28)' : '0 6px 16px rgba(217,72,15,.10)'),
         style: 'position: relative; overflow: visible; min-height: 168px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 18px; border-radius: 18px; cursor: pointer; text-align: left; font-family: \'Anuphan\', sans-serif; ' + (on ? 'background: #1F1A17; color: #FFFFFF; border: 1px solid #1F1A17; box-shadow: 0 12px 26px rgba(31,26,23,.18)' : 'background: #FFFFFF; color: #1F1A17; border: 1px solid #F3E3D3'),
         pick: function () { self.setState({ theme: t.id }); }
       };
