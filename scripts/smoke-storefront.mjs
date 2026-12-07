@@ -44,7 +44,7 @@ assert.ok(home.includes('id="themes"'));
 assert.ok(home.includes('window.__SIAM_REAL_HOME'));
 assert.ok(!home.includes('มูไต้หวัน ขอคู่ที่วัดหลงซาน'));
 assert.ok(!home.includes('SBT-JP01'));
-assert.match(home, /fetchpriority="high" srcset="[^"]+\.webp[^"]+" sizes="max\(100vw, 150vh\)" src="[^"]+\.webp"/);
+assert.match(home, /fetchpriority="high" srcset="[^"]+\.(?:avif|webp)[^"]+" sizes="max\(100vw, 150vh\)" src="[^"]+\.(?:avif|webp)"/);
 assert.match(await read('/assets/css/site.css'), /@media/);
 assert.ok(!home.includes('href="/th/#tours"'));
 const bookingStatus = await read('/booking-status.html');
