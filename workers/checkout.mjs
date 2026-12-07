@@ -365,11 +365,21 @@ export async function checkoutRoute(request, env, ctx) {
         typeof event.type !== "string"
       )
         return new Response(null, { status: 400, headers });
-      await database(env, "stripe_events?on_conflict=id", {
-        method: "POST",
-        headers: { Prefer: "resolution=ignore-duplicates,return=minimal" },
-        body: JSON.stringify({ id: event.id, payload: event }),
-      });
+      try {
+        await database(env, "stripe_events?on_conflict=id", {
+          method: "POST",
+          headers: { Prefer: "resolution=ignore-duplicates,return=minimal" },
+          body: JSON.stringify({ id: event.id, payload: event }),
+        });
+      } catch (error) {
+        // Non-2xx makes Stripe retry. Expose only the storage status code, never payloads.
+        const code = /: (\d{3})$/.exec(error?.message ?? "")?.[1] ?? "network";
+        console.error("stripe webhook receipt not stored", code);
+        return new Response(null, {
+          status: 503,
+          headers: { ...headers, "X-Siam-Error": "receipt-storage-" + code },
+        });
+      }
       // Receipt is durable before acknowledgment. Scheduler retries processing failures.
       ctx.waitUntil(processEvent(env, event).catch(() => {}));
       return new Response(null, { status: 200, headers });

@@ -136,7 +136,10 @@ try {
   const signature = createHmac('sha256', env.STRIPE_WEBHOOK_SECRET).update(`${timestamp}.${raw}`).digest('hex');
   for (let i = 0; i < 2; i++) {
     const response = await fetch(new URL('/api/stripe/webhook', env.SIAM_SITE_URL), { method: 'POST', headers: { 'content-type': 'application/json', 'stripe-signature': `t=${timestamp},v1=${signature}` }, body: raw });
-    assert.equal(response.status, 200);
+    if (response.status !== 200) {
+      report.replayFailure = { attempt: i, status: response.status, siamError: response.headers.get('x-siam-error'), server: response.headers.get('server'), contentType: response.headers.get('content-type'), body: (await response.text()).slice(0, 300) };
+    }
+    assert.equal(response.status, 200, `Webhook replay ${i}: ${JSON.stringify(report.replayFailure)}`);
   }
   assert.equal((await row('departures', departure.id)).committed_seats, 2);
   assert.deepEqual((await row('bookings', booking.id)).snapshot, originalSnapshot);
