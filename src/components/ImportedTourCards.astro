@@ -13,7 +13,7 @@ const lowestPrice = (tour: typeof importedTours[number]) => {
   <div class="grid">
     {tours.map(tour => <article class="card" data-imported-tour data-countries={tour.countries.join('|')} data-months={[...new Set(availablePeriods(tour).map(period => period.start.slice(0, 7)))].join('|')} data-themes={tourThemes(tour).join('|') + (tour.days && tour.days <= 5 ? '|family' : '')} data-price={lowestPrice(tour)} data-next={availablePeriods(tour)[0]?.start ?? ''} data-seats={availablePeriods(tour)[0]?.available ?? ''} data-search={`${tour.name} ${tour.code} ${tour.countries.join(' ')} ${tour.highlight}`.toLocaleLowerCase('th')} style="background:#fff;border:1px solid #f3e3d3;border-radius:22px;overflow:hidden;display:flex;flex-direction:column">
       <a href={importedTourPath(tour.code)} style="color:inherit;text-decoration:none">
-        {tour.image && <img src={tour.image} alt={tour.name} loading="lazy" decoding="async" style="width:100%;height:190px;object-fit:cover" />}
+        {tour.image && <img src={tour.image} alt={tour.name} width="400" height="190" loading="lazy" decoding="async" style="width:100%;height:190px;object-fit:cover" />}
         <span style="display:grid;gap:6px;padding:16px"><strong class="h" style="font-size:19px">{tour.name}</strong><span>รหัส {tour.code} · {tour.countries.join(', ')}</span><span style="font-size:14px;color:#744b36">{availablePeriods(tour)[0]?.start ? `เดินทาง ${availablePeriods(tour)[0].start}` : 'สอบถามรอบเดินทาง'}{lowestPrice(tour) !== '' && ` · เริ่ม ฿${Number(lowestPrice(tour)).toLocaleString('th-TH')}`}</span></span>
       </a>
       <div style="padding:0 16px 16px;margin-top:auto;display:flex;gap:10px;flex-wrap:wrap">

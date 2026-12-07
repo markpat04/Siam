@@ -2,11 +2,12 @@
 import V5Public from '../../layouts/V5Public.astro';
 import { publishedTours } from '../../lib/publication.mjs';
 import { tourImageSet, tourPath } from '../../lib/tours.mjs';
+import { cardImageSizes, itemList, website } from '../../lib/seo.mjs';
 export function getStaticPaths(){return [{params:{locale:'en'}},{params:{locale:'th'}}];}
 const locale = Astro.params.locale;
 ---
 {locale === 'th' ? <html lang="th"><head><meta http-equiv="refresh" content="0; url=/" /><link rel="canonical" href={new URL('/', Astro.site).href} /><meta name="robots" content="noindex" /></head><body><a href="/">หน้าหลัก</a></body></html> :
-<V5Public locale="en" title="Tours and travel | Siamburi Travel Tour" description="Discover tours in Thailand and beyond with Siamburi Travel Tour." paths={{th:'/',en:'/en/'}}>
+<V5Public locale="en" title="Siamburi Travel Tour | Thailand & international tours" description="Licensed Thai tour operator (TAT 11/08790) with tours across Thailand, Asia and Europe. Clear prices, departure dates and seats, booked with real people on Messenger." paths={{th:'/',en:'/en/'}} structured={[website('en'), itemList(publishedTours.map(tour => ({ name: tour.published.en.title, path: tourPath('en', tour.slug) })))]}>
   <section class="hero"><div class="wrap"><h1>Travel further with Siamburi</h1><p>Thoughtfully planned journeys across Thailand and beyond. Find a tour that fits your next adventure.</p><a class="button" href="/en/tours/">Explore tours</a></div></section>
-  <section class="section wrap"><h2>Available tours</h2><div class="grid">{publishedTours.map(({id,slug,published}) => <a class="card" href={tourPath('en',slug)} data-analytics-impression data-analytics-event="tour_click" data-tour-id={id}><img src={published.photos[0].url} srcset={tourImageSet(published.photos[0])} alt={published.photos[0].alt.en} loading="lazy" /><div class="card-content"><h3>{published.en.title}</h3><p>{published.en.destination}</p></div></a>)}</div>{publishedTours.length === 0 && <p>No tours are available yet.</p>}</section>
+  <section class="section wrap"><h2>Available tours</h2><div class="grid">{publishedTours.map(({id,slug,published}) => <a class="card" href={tourPath('en',slug)} data-analytics-impression data-analytics-event="tour_click" data-tour-id={id}><img src={published.photos[0].url} srcset={tourImageSet(published.photos[0])} sizes={cardImageSizes} alt={published.photos[0].alt.en} width="600" height="400" loading="lazy" decoding="async" /><div class="card-content"><h3>{published.en.title}</h3><p>{published.en.destination}</p></div></a>)}</div>{publishedTours.length === 0 && <p>No tours are available yet.</p>}</section>
 </V5Public>}

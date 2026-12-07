@@ -10,7 +10,8 @@
     "build": "astro build",
     "check": "astro check",
     "test": "node --test",
-    "serve": "wrangler dev"
+    "serve": "wrangler dev",
+    "audit:seo": "node scripts/audit-seo.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.119.2",
