@@ -195,14 +195,8 @@ if (page.id === 'index' && publishedTours.length > 0) {
   body = body.replaceAll(/(<header\b[^>]*>[\s\S]*?<nav\b[^>]*>[\s\S]*?)(<\/nav>)/g,
     '$1<a href="/tours#published-tours" style="color: inherit">ทัวร์ที่เปิดให้บริการ</a>$2');
 }
-<<<<<<< HEAD
 if (englishPath) {
-  body = body.replace(/(<\/header>)/gi, `<a href="${englishPath}" hreflang="en" lang="en" style="position:absolute;right:16px;top:82px;background:#fff;color:#1f1a17;padding:8px 12px;border-radius:10px;z-index:2">English</a>$1`);
-=======
-if (page.id === 'index' || page.id === 'tours') {
-  const englishPath = page.id === 'index' ? '/en/' : '/en/tours/';
   body = body.replace(/(<\/header>)/gi, `<a class="lang-switch" href="${englishPath}" hreflang="en" lang="en">English</a>$1`);
->>>>>>> 4f4e9e8 (Shared UI tokens, Thai-safe wrapping, touch targets and CSS motion for storefront)
 }
 if (page.id === 'tours') body = body.replace('<b class="h" style="font-size: 22px">14</b>', `<b class="h" style="font-size: 22px">${publishedTours.length + importedTours.length}</b>`);
 const localImages = import.meta.glob<{ default: ImageMetadata }>('../../siamburi-v5/assets/img/*.{jpg,png}', { eager: true });
