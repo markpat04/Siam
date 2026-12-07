@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkoutRoute } from "../workers/checkout.mjs";
+import { checkoutRoute, clearSoldOutCache } from "../workers/checkout.mjs";
 
 const id = "00000000-0000-4000-8000-000000000001";
 const user = { id, email: "customer@example.test", email_confirmed_at: "2026-11-28T00:00:00Z", is_anonymous: false };
@@ -69,9 +69,9 @@ test("shared checkout rate limit denies attempts before holds or Stripe requests
   try {
     globalThis.fetch = async (url, options) => {
       if (new URL(url).pathname === "/auth/v1/user") return Response.json(user);
-      assert.equal(new URL(url).pathname, "/rest/v1/rpc/allow_checkout_attempt");
-      assert.deepEqual(JSON.parse(options.body), { p_customer: id });
-      return Response.json(false);
+      assert.equal(new URL(url).pathname, "/rest/v1/rpc/checkout_hold");
+      assert.equal(JSON.parse(options.body).p_customer, id);
+      return Response.json({ status: "limited" });
     };
     const response = await checkoutRoute(request(), env, {});
     assert.equal(response.status, 429);
@@ -88,10 +88,9 @@ test("verified customer checkout consumes shared limit before reserving inventor
       const path = new URL(url).pathname;
       calls.push(path);
       if (path === "/auth/v1/user") return Response.json(user);
-      if (path.endsWith("/allow_checkout_attempt")) return Response.json(true);
-      if (path.endsWith("/hold_booking")) {
+      if (path.endsWith("/checkout_hold")) {
         assert.equal(JSON.parse(options.body).p_customer, user.id);
-        return Response.json({ id, stripe_session_id: "cs_test", hold_until: holdUntil, amount_satang: 150050, currency: "thb" });
+        return Response.json({ status: "ok", booking: { id, stripe_session_id: "cs_test", hold_until: holdUntil, amount_satang: 150050, currency: "thb" } });
       }
       assert.equal(path, "/v1/checkout/sessions/cs_test");
       return Response.json({ id: "cs_test", mode: "payment", client_reference_id: id, metadata: { booking_id: id }, amount_total: 150050, currency: "thb", status: "open", url: "https://checkout.stripe.com/test" });
@@ -99,6 +98,26 @@ test("verified customer checkout consumes shared limit before reserving inventor
     const response = await checkoutRoute(request(), env, {});
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { booking_id: id, url: "https://checkout.stripe.com/test", hold_until: holdUntil });
-    assert.deepEqual(calls, ["/auth/v1/user", "/rest/v1/rpc/allow_checkout_attempt", "/rest/v1/rpc/hold_booking", "/v1/checkout/sessions/cs_test"]);
+    assert.deepEqual(calls, ["/auth/v1/user", "/rest/v1/rpc/checkout_hold", "/v1/checkout/sessions/cs_test"]);
   } finally { globalThis.fetch = original; }
+});
+
+test("sold-out departure is cached briefly so repeat checkouts skip auth and the database", async () => {
+  const original = globalThis.fetch;
+  const calls = [];
+  clearSoldOutCache();
+  try {
+    globalThis.fetch = async (url) => {
+      const path = new URL(url).pathname;
+      calls.push(path);
+      if (path === "/auth/v1/user") return Response.json(user);
+      assert.equal(path, "/rest/v1/rpc/checkout_hold");
+      return Response.json({ status: "error", message: "Departure unavailable" });
+    };
+    assert.equal((await checkoutRoute(request(), env, {})).status, 503);
+    const cached = await checkoutRoute(request(), env, {});
+    assert.equal(cached.status, 503);
+    assert.match(cached.headers.get("Server-Timing") ?? "", /soldout/);
+    assert.deepEqual(calls, ["/auth/v1/user", "/rest/v1/rpc/checkout_hold"]);
+  } finally { globalThis.fetch = original; clearSoldOutCache(); }
 });

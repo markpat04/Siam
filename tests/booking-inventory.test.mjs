@@ -66,6 +66,12 @@ await db.exec(
 await db.exec(
   await readFile(new URL("20261207000004_hold_sold_out_fast_path.sql", migrations), "utf8"),
 );
+await db.exec(
+  await readFile(new URL("20261129000001_checkout_rate_limit.sql", migrations), "utf8"),
+);
+await db.exec(
+  await readFile(new URL("20261208000002_checkout_hold.sql", migrations), "utf8"),
+);
 try {
   await login("aal2", "staff");
   const tour = (
@@ -108,6 +114,24 @@ try {
     ]),
     /unavailable/,
   );
+  // Combined limit + hold: same booking on retry, errors as data, counter persists.
+  const combined = async (k) =>
+    (await db.query("select public.checkout_hold($1,$2,$3,1,0) as r", [staffId, k, d.id])).rows[0].r;
+  const ok = await combined(key);
+  assert.equal(ok.status, "ok");
+  assert.equal(ok.booking.id, b.id);
+  assert.deepEqual(await combined("00000000-0000-4000-8000-000000000003"), {
+    status: "error",
+    message: "Departure unavailable",
+  });
+  await db.exec("reset role");
+  assert.equal(
+    (await db.query("select attempts from public.checkout_attempt_limits where customer_id=$1", [staffId])).rows[0].attempts,
+    2,
+  );
+  await db.exec("set role service_role");
+  for (let i = 0; i < 18; i++) await combined(key);
+  assert.deepEqual(await combined(key), { status: "limited" });
   await db.query("select public.settle_booking($1,'cs_1',null,'expired')", [
     b.id,
   ]);
