@@ -1,4 +1,5 @@
 ---
+import AnalyticsConsent from '../components/AnalyticsConsent.astro';
 import { siteUrl } from '../lib/publication.mjs';
 interface Props { locale: 'th' | 'en'; title: string; description: string; paths: { th: string; en?: string }; }
 const { locale, title, description, paths } = Astro.props;
@@ -27,7 +28,8 @@ const absolute = (path: string) => new URL(path, siteUrl).href;
       {otherPath && <a class="language" href={otherPath} hreflang={other} lang={other}>{other === 'th' ? 'ไทย' : 'English'}</a>}
     </div></header>
     <main id="main"><slot /></main>
-    <footer><div class="wrap"><strong>Siamburi Travel Tour</strong><p>{locale === 'th' ? 'พร้อมพาคุณออกเดินทาง' : 'Ready for your next journey.'}</p><a href="https://m.me/SIAMBURITRAVELTOUR">Messenger</a></div></footer>
+    <footer><div class="wrap"><strong>Siamburi Travel Tour</strong><p>{locale === 'th' ? 'พร้อมพาคุณออกเดินทาง' : 'Ready for your next journey.'}</p><a href="https://m.me/SIAMBURITRAVELTOUR">Messenger</a> <button type="button" id="analytics-preferences">{locale === 'th' ? 'ตั้งค่าข้อมูลการใช้งาน' : 'Analytics preferences'}</button></div></footer>
+    <AnalyticsConsent locale={locale} />
   </body>
 </html>
 <style is:global>

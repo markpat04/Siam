@@ -1,27 +1,44 @@
 const key = 'siam-analytics-consent';
 const visitorKey = 'siam-analytics-visitor';
+const endpoint = '/api/analytics/events';
 let visitor = null;
+let seq = 0;
 
 export function consented() { return localStorage.getItem(key) === 'yes'; }
 export function setAnalyticsConsent(value) {
   localStorage.setItem(key, value ? 'yes' : 'no');
   if (!value) {
     const id = localStorage.getItem(visitorKey);
-    if (id) void fetch('/api/analytics/events', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ visitor_id: id }) });
+    if (id) void fetch(endpoint, { method: 'DELETE', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ visitor_id: id }) });
     localStorage.removeItem(visitorKey);
     visitor = null;
   }
 }
-/** @param {string} event_type @param {string | null} [tour_id] */
-export function recordEvent(event_type, tour_id = null) {
+
+/** Where a recommendation sat: page path and zero-based slot among sibling tour cards. */
+export function placement(element) {
+  const siblings = element.parentElement ? [...element.parentElement.children].filter(node => node.hasAttribute('data-tour-id')) : [];
+  const position = siblings.indexOf(element);
+  return { position: position < 0 ? null : position };
+}
+
+/**
+ * @param {string} event_type
+ * @param {string | null} [tour_id]
+ * @param {{ position?: number | null, results?: number | null }} [detail]
+ */
+export function recordEvent(event_type, tour_id = null, detail = {}) {
   if (!consented()) return;
   visitor ||= localStorage.getItem(visitorKey) || crypto.randomUUID();
   localStorage.setItem(visitorKey, visitor);
   const campaign = new URL(location.href).searchParams.get('utm_campaign');
   const safeCampaign = campaign && /^[a-zA-Z0-9_-]{1,64}$/.test(campaign) ? campaign : null;
-  void fetch('/api/analytics/events', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ visitor_id: visitor, consent: true, event_type, tour_id,
-      source: safeCampaign ? 'campaign' : 'site', campaign: safeCampaign }) });
+  const body = JSON.stringify({ event_id: crypto.randomUUID(), seq: seq++ % 100000, visitor_id: visitor, consent: true, event_type, tour_id,
+    page: location.pathname.replace(/[^A-Za-z0-9/_.%-]/g, '').slice(0, 128), position: detail.position ?? null, results: detail.results ?? null,
+    source: safeCampaign ? 'campaign' : 'site', campaign: safeCampaign });
+  // sendBeacon is fire-and-forget, survives navigation and never blocks input handling.
+  if (navigator.sendBeacon?.(endpoint, new Blob([body], { type: 'application/json' }))) return;
+  void fetch(endpoint, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body }).catch(() => {});
 }
 
 if (typeof document !== 'undefined') {
@@ -36,16 +53,18 @@ if (typeof document !== 'undefined') {
   });
   document.addEventListener('click', event => {
     const link = event.target.closest?.('a[data-analytics-event]');
-    if (link) recordEvent(link.dataset.analyticsEvent, link.dataset.tourId || null);
+    if (link) recordEvent(link.dataset.analyticsEvent, link.dataset.tourId || null, link.dataset.analyticsEvent === 'tour_click' ? placement(link) : {});
   });
-  document.querySelectorAll('[data-analytics-impression]').forEach(element => {
-    if (!('IntersectionObserver' in window)) return;
+  const cards = document.querySelectorAll('[data-analytics-impression]');
+  if (cards.length && 'IntersectionObserver' in window) {
+    // One shared observer; each card reports once, at least half visible.
     const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) {
-        recordEvent('impression', element.dataset.tourId || null);
-        observer.disconnect();
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        observer.unobserve(entry.target);
+        recordEvent('impression', entry.target.dataset.tourId || null, placement(entry.target));
       }
-    });
-    observer.observe(element);
-  });
+    }, { threshold: 0.5 });
+    cards.forEach(card => observer.observe(card));
+  }
 }

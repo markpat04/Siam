@@ -1,0 +1,14 @@
+---
+// First-party analytics consent + the tiny beacon client. Nothing is sent before "Allow".
+interface Props { locale: 'th' | 'en'; preferencesButton?: boolean; }
+const th = Astro.props.locale === 'th';
+const { preferencesButton = false } = Astro.props;
+---
+<aside id="analytics-consent" aria-label={th ? 'การตั้งค่าข้อมูลการใช้งาน' : 'Analytics preference'} hidden
+  style="position:fixed;inset:auto 12px 12px;z-index:50;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:12px 16px;background:#fff;color:#1F1A17;border:1px solid #F3E3D3;border-radius:14px;box-shadow:0 6px 24px rgb(0 0 0/.12);font-size:14px">
+  <span>{th ? 'อนุญาตให้เก็บข้อมูลการใช้งานแบบไม่ระบุตัวตนหรือไม่' : 'Allow anonymous usage analytics?'}</span>
+  <button type="button" data-analytics-choice="yes" style="min-height:40px;padding:0 14px">{th ? 'อนุญาต' : 'Allow'}</button>
+  <button type="button" data-analytics-choice="no" style="min-height:40px;padding:0 14px">{th ? 'ไม่อนุญาต' : 'Decline'}</button>
+</aside>
+{preferencesButton && <p style="text-align:center;margin:12px 0"><button type="button" id="analytics-preferences">{th ? 'ตั้งค่าข้อมูลการใช้งาน' : 'Analytics preferences'}</button></p>}
+<script src="../lib/analytics-client.mjs"></script>
