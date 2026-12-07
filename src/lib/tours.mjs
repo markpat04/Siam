@@ -36,6 +36,7 @@ export const releasedTours = z.array(z.object({
   id: z.uuid(),
   slug: tourSlug,
   published: tourContent,
+  publishedAt: z.iso.datetime({ offset: true }).optional(),
 }));
 
 /** @param {{ url: string, smallUrl?: string }} photo */
