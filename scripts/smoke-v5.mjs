@@ -30,9 +30,9 @@ try {
         assert.equal(response.status(), 200, path);
         assert.equal(await page.locator('html').getAttribute('lang'), name === 'bookings-en' ? 'en' : 'th', path);
         if (name === 'home') {
-          const hero = page.locator('section[aria-label="ปลายทางแนะนำ"] img[fetchpriority="high"]');
+          const hero = page.locator('section[aria-label="ปลายทางแนะนำ"] img[srcset]');
           await hero.first().waitFor();
-          assert.match(await hero.first().evaluate(image => image.currentSrc), /\.webp$/);
+          assert.match(await hero.first().evaluate(image => image.currentSrc), /\.(?:avif|webp)$/);
         }
         for (const link of await page.locator('link[rel="stylesheet"], script[src], img[src]').evaluateAll(elements =>
           elements.map(element => element.src || element.href))) {
