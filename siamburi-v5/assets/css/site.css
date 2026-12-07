@@ -1,12 +1,137 @@
-/* Phone & tablet adjustments for the Siamburi pages */
+/* Siamburi shared UI layer — loaded by every public page (V5 templates and V5Public layout).
+   Page markup carries inline styles; rules here only add tokens, safe text wrapping,
+   touch targets, motion and phone fixes on top. */
+
+/* ---------- Design tokens ---------- */
+:root {
+  --c-brand: #ff4e0d;
+  --c-brand-strong: #d9480f;
+  --c-brand-ink: #b23a0a;
+  --c-ink: #1f1a17;
+  --c-ink-soft: #3d332d;
+  --c-cream: #fff8f1;
+  --c-line: #f3e3d3;
+  --c-surface: #fff;
+  --radius-s: 12px;
+  --radius-m: 18px;
+  --radius-l: 22px;
+  --shadow-card: 0 10px 28px rgba(120, 30, 0, .12);
+  --font-th: 'Anuphan', sans-serif;
+  --font-display: 'Bricolage Grotesque', 'Anuphan', sans-serif;
+  --step-0: clamp(1rem, .96rem + .2vw, 1.0625rem);
+  --step-1: clamp(1.125rem, 1.05rem + .35vw, 1.25rem);
+  --step-2: clamp(1.5rem, 1.25rem + 1.2vw, 2.125rem);
+  --step-3: clamp(2rem, 1.4rem + 3vw, 3.8rem);
+  --tap: 44px;
+  --ease-out: cubic-bezier(.2, .7, .2, 1);
+  --dur-fast: 160ms;
+  --dur-slow: 520ms;
+}
+
+/* ---------- Text: Thai-safe wrapping ----------
+   Thai has no spaces; the browser's dictionary segmenter finds word boundaries, so
+   keep word-break normal (keep-all would forbid every break in a Thai run) and use
+   strict line-break so Thai vowels/tone marks never start a line. break-word only
+   splits a single unbreakable token (URL, email) as a last resort and, unlike
+   "anywhere", does not shrink min-content widths so grid cells don't squeeze words. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { line-break: strict; word-break: normal; overflow-wrap: break-word; text-rendering: optimizeLegibility; }
+h1, h2, h3, h4, .h { text-wrap: balance; }
+p, li, dd, blockquote, figcaption { text-wrap: pretty; }
+:lang(th) h1, :lang(th) h2, :lang(th) h3 { line-height: 1.35; }
+img, svg, video { max-width: 100%; }
+img { height: auto; }
+
+/* Grid and flex children may shrink below their content width. */
+:where([style*="display: grid"], [style*="display:grid"], [style*="display: flex"], [style*="display:flex"], .grid, .detail, .lay, .layout, .two, .foot, .hero, .search, .cats, .themes, .outing) > * { min-width: 0; }
+
+/* ---------- Buttons and touch targets ---------- */
+.btn, .button, button, [type="submit"], .chip, .navbtn { touch-action: manipulation; }
+.btn, .button, button, [type="submit"] { min-height: var(--tap); max-width: 100%; white-space: normal; text-align: center; }
+.chip { min-height: 36px; }
+input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea { min-height: var(--tap); }
+.nav nav a { padding-inline: 8px; }
+.navlinks a { box-sizing: border-box; padding-block: 12px; }
+nav a, .navlinks a { white-space: nowrap; }
+@media (pointer: coarse), (max-width: 860px) {
+  .navlinks a, nav a, .nav a, .chip, footer a, .foot a, a[href^="tel:"], a[href^="mailto:"] { min-height: var(--tap); display: inline-flex; align-items: center; }
+  .chip { min-height: var(--tap); }
+}
+:focus-visible, input[type="search"]:focus-visible { outline: 3px solid var(--c-ink) !important; outline-offset: 3px; border-radius: 4px; }
+
+/* ---------- Phone & tablet ---------- */
 @media (max-width: 860px) {
   header > .wrap { grid-template-columns: auto 1fr !important; gap: 10px 12px !important; min-height: 60px !important; padding-top: 10px !important; padding-bottom: 8px !important; }
-  header .navlinks { grid-column: 1 / -1; grid-row: 2; justify-self: stretch !important; justify-content: flex-start !important; flex-wrap: nowrap !important; overflow-x: auto; gap: 20px !important; font-size: 15px !important; white-space: nowrap; padding-bottom: 4px; }
+  header .navlinks { grid-column: 1 / -1; grid-row: 2; justify-self: stretch !important; justify-content: flex-start !important; flex-wrap: nowrap !important; overflow-x: auto; gap: 20px !important; font-size: 15px !important; white-space: nowrap; padding-bottom: 4px; scrollbar-width: none; }
   header .navlinks::-webkit-scrollbar { display: none; }
+  header .navlinks a { min-height: var(--tap); display: inline-flex; align-items: center; flex: none; }
   header > .wrap > a:first-child img { height: 24px !important; }
-  header > .wrap > div:last-child { gap: 6px !important; }
-  header > .wrap > div:last-child > a { width: 36px !important; height: 36px !important; border-radius: 10px !important; }
-  h1 { font-size: clamp(36px, 10vw, 48px) !important; line-height: 1.2 !important; }
+  header > .wrap > div:last-child { gap: 6px !important; min-width: 0; }
+  header > .wrap > div:last-child > a { width: var(--tap) !important; height: var(--tap) !important; border-radius: 10px !important; flex: none; }
+  h1 { font-size: clamp(30px, 9vw, 48px) !important; line-height: 1.25 !important; }
   h1 * { font-size: inherit !important; }
-  h2 { font-size: clamp(24px, 7vw, 32px) !important; line-height: 1.3 !important; }
+  h2 { font-size: clamp(22px, 6.5vw, 32px) !important; line-height: 1.3 !important; }
+  .bigword { font-size: clamp(56px, 18vw, 120px) !important; }
+}
+@media (max-width: 600px) {
+  [style*="grid-template-columns: repeat(2"], [style*="grid-template-columns: repeat(3"] { grid-template-columns: minmax(0, 1fr) !important; }
+  blockquote, [style*="font-size: 4"], [style*="font-size: 5"] { font-size: clamp(24px, 7vw, 34px) !important; }
+}
+/* 320–400px: logo + icon cluster must fit on one row at full 44px targets;
+   drop social shortcuts (also linked in the footer). */
+@media (max-width: 400px) {
+  header > .wrap > div:last-child > a:nth-child(n+3):not([href*="booking"]):not([href*="tours"]) { display: none !important; }
+  .wrap { padding-left: 16px !important; padding-right: 16px !important; }
+}
+
+/* ---------- Motion (transform/opacity only) ---------- */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 220ms; animation-timing-function: var(--ease-out); }
+header[style*="sticky"], .site-header { view-transition-name: site-header; }
+
+.btn, .button, .chip, .card, .ocard, a[style*="border-radius: 22px"], header > .wrap > div:last-child > a {
+  transition: transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+}
+@media (hover: hover) {
+  .btn:hover, .button:hover, .chip:hover { transform: translateY(-2px); }
+  .card:hover, .ocard:hover, a[style*="border-radius: 22px"]:hover { transform: translateY(-4px); }
+}
+.btn:active, .button:active, .chip:active, .card:active, .ocard:active, header > .wrap > div:last-child > a:active { transform: scale(.97); }
+
+/* Scroll-driven reveal: sections fade/slide in as they enter. Pure CSS, no JS,
+   no layout change (transform/opacity only) and the first section is never hidden. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    main > section:not(:first-child), body > section:not(:first-of-type), .card, .ocard {
+      animation: siam-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
+  }
+}
+@keyframes siam-reveal { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+/* ---------- Language switch injected into V5 headers ---------- */
+.lang-switch { position: absolute; right: 16px; top: 82px; z-index: 2; display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 14px; border-radius: 10px; background: var(--c-surface); color: var(--c-ink); }
+@media (max-width: 860px) {
+  /* Compact square "EN" next to the icon cluster; accessible name stays "English". */
+  .lang-switch { top: 10px; width: var(--tap); padding: 0; justify-content: center; font-size: 0; font-weight: 700; }
+  .lang-switch::after { content: 'EN'; font-size: 14px; }
+  header:has(> .lang-switch) > .wrap > div:last-child { margin-right: 52px; }
+  .v5-index section:first-of-type > header > .lang-switch { position: static; order: 2; margin-left: 6px; }
+}
+@media (max-width: 860px) {
+  .v5-index section:first-of-type > header { padding-inline: 16px !important; }
+  .v5-index section:first-of-type > header > a:first-child img { height: 24px !important; width: auto !important; }
+  .v5-index .bigword { top: 150px !important; }
+}
+@media (max-width: 360px) {
+  .v5-index section:first-of-type > header > a:first-child img { height: 20px !important; }
+  .v5-index section:first-of-type > header > div > div { max-width: none !important; }
+  .v5-index section:first-of-type > header > .lang-switch { margin-left: 4px; }
 }
