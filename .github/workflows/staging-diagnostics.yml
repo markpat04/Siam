@@ -6,6 +6,8 @@ on:
       booking: { description: Booking id, required: false }
       tour: { description: Tour id for sales evidence, required: false }
       load: { description: Run the peak booking and page load tests (issue 13), type: boolean, default: false }
+      load_customers: { description: Load test verified customers (default 50), required: false }
+      load_per_customer: { description: Simultaneous checkouts per customer (default 20), required: false }
 permissions:
   contents: read
 jobs:
@@ -68,7 +70,10 @@ jobs:
       - run: mkdir -p load-evidence
       - name: Peak booking contention (no overselling, p95)
         run: node scripts/load-booking-staging.mjs
-        env: { SIAM_LOAD_REPORT: load-evidence/booking-load.json }
+        env:
+          SIAM_LOAD_REPORT: load-evidence/booking-load.json
+          SIAM_LOAD_CUSTOMERS: ${{ inputs.load_customers || '50' }}
+          SIAM_LOAD_PER_CUSTOMER: ${{ inputs.load_per_customer || '20' }}
       - name: Storefront page bursts up to 1,000 concurrent
         if: always()
         run: |

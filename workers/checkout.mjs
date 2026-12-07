@@ -347,6 +347,15 @@ export async function checkoutRoute(request, env, ctx) {
       { error: "Booking temporarily unavailable" },
       { status: 503, headers },
     );
+  // Per-stage durations for load diagnostics (no identifiers, only milliseconds).
+  const timing = [];
+  let last = Date.now();
+  const mark = (name) => {
+    const now = Date.now();
+    timing.push(`${name};dur=${now - last}`);
+    last = now;
+  };
+  const timed = () => ({ ...headers, "Server-Timing": timing.join(", ") });
   try {
     if (path === "/api/stripe/webhook") {
       if (request.method !== "POST")
@@ -392,6 +401,7 @@ export async function checkoutRoute(request, env, ctx) {
     const auth = await fetch(new URL("/auth/v1/user", env.SIAM_SUPABASE_URL), {
       headers: { apikey: env.SIAM_SUPABASE_PUBLISHABLE_KEY, authorization },
     });
+    mark("auth");
     if (!auth.ok) return new Response(null, { status: 401, headers });
     const user = await auth.json();
     if (
@@ -442,10 +452,12 @@ export async function checkoutRoute(request, env, ctx) {
       input.adults + input.children > 10000
     )
       return new Response(null, { status: 400, headers });
-    if ((await rpc(env, "allow_checkout_attempt", { p_customer: user.id })) !== true)
+    const allowed = await rpc(env, "allow_checkout_attempt", { p_customer: user.id });
+    mark("limit");
+    if (allowed !== true)
       return new Response(null, {
         status: 429,
-        headers: { ...headers, "Retry-After": "60" },
+        headers: { ...timed(), "Retry-After": "60" },
       });
     const b = await rpc(env, "hold_booking", {
       p_customer: user.id,
@@ -455,7 +467,9 @@ export async function checkoutRoute(request, env, ctx) {
       p_children: input.children,
       p_locale: input.locale ?? "en",
     });
+    mark("hold");
     const s = await reconcileBooking(env, b);
+    mark("stripe");
     return Response.json(
       {
         booking_id: b.id,
@@ -465,15 +479,16 @@ export async function checkoutRoute(request, env, ctx) {
             : null,
         hold_until: b.hold_until,
       },
-      { headers },
+      { headers: timed() },
     );
   } catch {
+    mark("failed");
     return Response.json(
       {
         error:
           "Checkout could not complete. Retry the same request; your booking is preserved.",
       },
-      { status: 503, headers },
+      { status: 503, headers: timed() },
     );
   }
 }

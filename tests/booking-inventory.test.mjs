@@ -61,6 +61,11 @@ if (departureMigration)
 await db.exec(
   await readFile(new URL("20261128093706_bookings.sql", migrations), "utf8"),
 );
+// The sold-out fast path replaces hold_booking; the assertions below (retry of a held
+// key on a full departure, refusal of a new key) cover both versions.
+await db.exec(
+  await readFile(new URL("20261207000004_hold_sold_out_fast_path.sql", migrations), "utf8"),
+);
 try {
   await login("aal2", "staff");
   const tour = (

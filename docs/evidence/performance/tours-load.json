@@ -1,0 +1,45 @@
+{
+  "origin": "https://siam-staging.mark254741.workers.dev",
+  "path": "/tours",
+  "started_at": "2026-12-07T10:45:32.302Z",
+  "phases": [
+    {
+      "concurrent": 100,
+      "total_ms": 862,
+      "p50_ms": 763,
+      "p95_ms": 815,
+      "statuses": {
+        "200": 100
+      }
+    },
+    {
+      "concurrent": 250,
+      "total_ms": 1183,
+      "p50_ms": 1082,
+      "p95_ms": 1120,
+      "statuses": {
+        "200": 250
+      }
+    },
+    {
+      "concurrent": 500,
+      "total_ms": 2106,
+      "p50_ms": 1888,
+      "p95_ms": 2018,
+      "statuses": {
+        "200": 500
+      }
+    },
+    {
+      "concurrent": 1000,
+      "total_ms": 4104,
+      "p50_ms": 3690,
+      "p95_ms": 3951,
+      "statuses": {
+        "200": 983,
+        "TypeError": 17
+      }
+    }
+  ],
+  "finished_at": "2026-12-07T10:45:40.559Z"
+}
