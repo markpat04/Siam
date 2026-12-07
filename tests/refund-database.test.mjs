@@ -64,4 +64,9 @@ test('sales_pending_bookings lists paid bookings until payment and every succeed
  await db.query(`insert into public.sales_discrepancies(booking_id,reason) values($1,'Charge differs')`, [booking]);
  assert.deepEqual(await pending(), [booking]);
 });
+test('sales_report groups direct checkout bookings under the web channel', async () => {
+ await db.query(`update bookings set snapshot = snapshot || '{"channel":"direct"}' where id=$1`, [booking]);
+ const rows = (await db.query('select channel from public.sales_report')).rows;
+ assert.deepEqual(rows.map(r => r.channel), ['web']);
+});
 test.after(async()=>db.close());
