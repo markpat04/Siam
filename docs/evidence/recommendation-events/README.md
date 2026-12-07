@@ -20,3 +20,7 @@ The consent banner is `position: fixed`, so it causes no layout shift.
 ![Consent banner, mobile](consent-banner-mobile.jpg)
 
 Tests: `npm test` 49/49 pass; `npm run check` 0 errors; `npm run build` complete.
+
+## Deploy order
+
+Apply `supabase/migrations/20261207000001_recommendation_events.sql` **before** deploying the worker: the worker now writes the new columns, and PostgREST would reject inserts (502) until they exist.

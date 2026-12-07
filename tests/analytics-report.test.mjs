@@ -46,7 +46,10 @@ test('Google service account signs a fresh token assertion', async () => {
 
 test('recommendation slots report impressions, clicks and CTR by position', async () => {
   const { recommendationSlots } = await import('../workers/analytics-report.mjs');
-  const rows = [{ event_type: 'impression', position: 1 }, { event_type: 'impression', position: 0 }, { event_type: 'impression', position: 0 },
-    { event_type: 'tour_click', position: 0 }, { event_type: 'search', position: null }, { event_type: 'impression', position: null }];
-  assert.deepEqual(recommendationSlots(rows), [{ position: 0, impressions: 2, clicks: 1, ctr: 0.5 }, { position: 1, impressions: 1, clicks: 0, ctr: 0 }]);
+  const rows = [{ event_type: 'impression', page: '/', position: 1 }, { event_type: 'impression', page: '/', position: 0 }, { event_type: 'impression', page: '/', position: 0 },
+    { event_type: 'tour_click', page: '/', position: 0 }, { event_type: 'impression', page: '/tours', position: 0 },
+    { event_type: 'search', position: null }, { event_type: 'impression', position: null }];
+  assert.deepEqual(recommendationSlots(rows), [
+    { page: '/', position: 0, impressions: 2, clicks: 1, ctr: 0.5 }, { page: '/', position: 1, impressions: 1, clicks: 0, ctr: 0 },
+    { page: '/tours', position: 0, impressions: 1, clicks: 0, ctr: 0 }]);
 });

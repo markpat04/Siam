@@ -33,7 +33,7 @@ export function recordEvent(event_type, tour_id = null, detail = {}) {
   localStorage.setItem(visitorKey, visitor);
   const campaign = new URL(location.href).searchParams.get('utm_campaign');
   const safeCampaign = campaign && /^[a-zA-Z0-9_-]{1,64}$/.test(campaign) ? campaign : null;
-  const body = JSON.stringify({ event_id: crypto.randomUUID(), seq: seq++, visitor_id: visitor, consent: true, event_type, tour_id,
+  const body = JSON.stringify({ event_id: crypto.randomUUID(), seq: seq++ % 100000, visitor_id: visitor, consent: true, event_type, tour_id,
     page: location.pathname.replace(/[^A-Za-z0-9/_.%-]/g, '').slice(0, 128), position: detail.position ?? null, results: detail.results ?? null,
     source: safeCampaign ? 'campaign' : 'site', campaign: safeCampaign });
   // sendBeacon is fire-and-forget, survives navigation and never blocks input handling.
@@ -53,7 +53,7 @@ if (typeof document !== 'undefined') {
   });
   document.addEventListener('click', event => {
     const link = event.target.closest?.('a[data-analytics-event]');
-    if (link) recordEvent(link.dataset.analyticsEvent, link.dataset.tourId || null, link.dataset.tourId ? placement(link) : {});
+    if (link) recordEvent(link.dataset.analyticsEvent, link.dataset.tourId || null, link.dataset.analyticsEvent === 'tour_click' ? placement(link) : {});
   });
   const cards = document.querySelectorAll('[data-analytics-impression]');
   if (cards.length && 'IntersectionObserver' in window) {
