@@ -1,6 +1,7 @@
 ---
 import AnalyticsConsent from '../components/AnalyticsConsent.astro';
 import SeoMeta from '../components/SeoMeta.astro';
+import Fonts from '../components/Fonts.astro';
 interface Props {
   locale: 'th' | 'en';
   title: string;
@@ -17,7 +18,6 @@ interface Props {
 const { locale, title, description, paths, image, imageAlt, type, structured = [], noindex, preload } = Astro.props;
 const other = locale === 'th' ? 'en' : 'th';
 const otherPath = paths[other];
-const fonts = 'https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Bricolage+Grotesque:wght@500;700;800&display=swap';
 ---
 <!doctype html>
 <html lang={locale}>
@@ -27,11 +27,7 @@ const fonts = 'https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600
     <SeoMeta locale={locale} title={title} description={description} path={paths[locale] ?? paths.th ?? '/'} alternates={paths} image={image} imageAlt={imageAlt} type={type} noindex={noindex} structured={structured} />
     <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg" />
     {preload && <link rel="preload" as="image" href={preload.src} imagesrcset={preload.srcset} imagesizes={preload.sizes} fetchpriority="high" />}
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="preload" as="style" href={fonts} />
-    <link rel="stylesheet" href={fonts} media="print" onload="this.media='all'" />
-    <noscript><link rel="stylesheet" href={fonts} /></noscript>
+    <Fonts />
     <link rel="stylesheet" href="/assets/css/site.css" />
   </head>
   <body>

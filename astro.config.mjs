@@ -10,7 +10,8 @@ export default defineConfig({
     name: 'siamburi-v5-assets',
     hooks: {
       'astro:build:done': ({ dir }) =>
-        cp(new URL('./siamburi-v5/assets/', import.meta.url), new URL('./assets/', dir), { recursive: true }),
+        // Template photos are served as resized AVIF from /_astro (SiamburiV5.astro), so the source JPG/PNG files stay out of the deploy.
+        cp(new URL('./siamburi-v5/assets/', import.meta.url), new URL('./assets/', dir), { recursive: true, filter: source => !/[\\/]img[\\/][^\\/]+\.(?:jpe?g|png)$/i.test(source) }),
     },
   }],
 });

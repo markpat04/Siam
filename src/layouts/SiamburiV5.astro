@@ -10,6 +10,7 @@ import { homeTours as rawHomeTours, homeThemes as rawHomeThemes, homeHero, homeD
 import { remoteImage } from '../lib/remote-image';
 import { storefrontPages } from '../lib/storefront-pages';
 import SeoMeta from '../components/SeoMeta.astro';
+import Fonts from '../components/Fonts.astro';
 import { breadcrumbs, itemList, website } from '../lib/seo.mjs';
 import { importedTourPath } from '../lib/itravels.mjs';
 import { tourPath } from '../lib/tours.mjs';
@@ -226,17 +227,15 @@ for (const path of imagePaths) {
 let pageDescription = '';
 head = head.replace(/<meta\s+name="description"\s+content="([^"]*)"\s*\/?>\s*/i, (_, value) => { pageDescription = value; return ''; })
   .replace(/<meta\s+property="og:[^"]+"\s+content="[^"]*"\s*\/?>\s*/gi, '');
-// Google Fonts must stay off the first-paint path. These template pages are style/layout heavy, so even an async
-// stylesheet lands its ~95 KB of fonts before first paint; attach it after load instead (Lighthouse mobile FCP 2.9 s -> 1.4 s,
-// CLS unchanged because text already renders in the fallback face).
-head = head.replace(/<link href="(https:\/\/fonts\.googleapis\.com\/css2[^"]+)" rel="stylesheet">/i, (_, href) =>
-  `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><script>addEventListener('load',function(){var l=document.createElement('link');l.rel='stylesheet';l.href=${JSON.stringify(decode(href))};document.head.appendChild(l)})</script><noscript><link rel="stylesheet" href="${href}"></noscript>`);
+// Fonts are self-hosted (<Fonts />), so drop the template's Google Fonts links.
+head = head.replace(/<link[^>]+fonts\.(?:googleapis|gstatic)\.com[^>]*>\s*/gi, '');
 const bodyParts = body.split(page.id === 'tours' ? '<!-- LIVE_CATALOG -->' : '<!-- LIVE_TOURS -->');
 ---
 <!doctype html>
 <html lang="th">
   <head>
     <Fragment set:html={head} />
+    <Fonts />
     <SeoMeta locale="th" title={pageTitle} description={decode(pageDescription)} path={page.path} alternates={{ th: page.path, en: englishPath }} noindex={!page.indexable} structured={structured} />
   </head>
   <body class={`v5-${page.id}`}>
