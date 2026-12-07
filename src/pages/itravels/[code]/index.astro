@@ -18,7 +18,7 @@ const prices = periods.map(period => period.adultPrice).filter((value): value is
 const lowest = prices.length ? Math.min(...prices) : null;
 const [heroSmall, heroLarge] = await Promise.all([remoteImage(tour.image, 640), remoteImage(tour.image, 1200)]);
 const heroSrcset = heroSmall && heroLarge && heroSmall !== heroLarge ? `${heroSmall} 640w, ${heroLarge} 1200w` : undefined;
-const seo = importedTourSeo(tour, prices, periods.at(-1)?.start);
+const seo = importedTourSeo(tour, prices, periods.at(-1)?.start, periods.reduce((sum, period) => sum + (period.available ?? 0), 0));
 ---
 <V5Public locale="th" title={seo.title} description={seo.description} paths={{th:importedTourPath(tour.code)}} type="product" image={tour.image} imageAlt={tour.name} structured={seo.structured} preload={heroLarge ? { src: heroLarge, srcset: heroSrcset, sizes: '(max-width: 1240px) 100vw, 1176px' } : null}>
   <section class="tour-hero"><div class="wrap">

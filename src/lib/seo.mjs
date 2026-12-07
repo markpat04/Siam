@@ -55,11 +55,14 @@ export function breadcrumbs(items) {
   };
 }
 
+/** At or below this many seats left across all departures, offers say LimitedAvailability. */
+export const lowSeats = 10;
+
 /**
  * Tour structured data. A tour with known prices is also a Product with an AggregateOffer,
  * which makes it eligible for price rich results; without prices it stays a TouristTrip.
  * @param {{ path: string, name: string, description: string, images: string[], sku: string, locale: 'th' | 'en',
- *   prices?: number[], validUntil?: string, itinerary?: string[], destinations?: string[] }} tour
+ *   prices?: number[], validUntil?: string, seats?: number | null, itinerary?: string[], destinations?: string[] }} tour
  */
 export function tourTrip(tour) {
   const url = absoluteUrl(tour.path);
@@ -83,7 +86,8 @@ export function tourTrip(tour) {
         lowPrice: Math.min(...prices),
         highPrice: Math.max(...prices),
         offerCount: prices.length,
-        availability: 'https://schema.org/InStock',
+        // Seats left at build time; a nearly full tour must not promise open stock until the next release.
+        availability: `https://schema.org/${tour.seats != null && tour.seats <= lowSeats ? 'LimitedAvailability' : 'InStock'}`,
         ...(tour.validUntil ? { priceValidUntil: tour.validUntil } : {}),
         url,
         seller: { '@id': absoluteUrl('/#organization') },
@@ -155,8 +159,9 @@ export function clip(text, max = 155) {
  * @param {import('./itravels.mjs').ImportedTour} tour
  * @param {number[]} prices adult prices of the departures still on sale
  * @param {string} [validUntil] start date of the last departure on sale; the offer expires after it
+ * @param {number | null} [seats] seats left across the departures on sale
  */
-export function importedTourSeo(tour, prices, validUntil) {
+export function importedTourSeo(tour, prices, validUntil, seats = null) {
   const path = importedTourPath(tour.code);
   const length = tour.days ? ` ${tour.days} วัน${tour.nights !== null ? ` ${tour.nights} คืน` : ''}` : '';
   const from = prices.length ? ` ราคาเริ่มต้น ${Math.min(...prices).toLocaleString('en-US')} บาท` : '';
@@ -167,7 +172,7 @@ export function importedTourSeo(tour, prices, validUntil) {
     structured: [
       tourTrip({
         path, name: tour.name, description: tour.highlight || tour.name, locale: 'th', sku: tour.code,
-        images: tour.image ? [tour.image] : [], prices, validUntil, destinations: tour.countries,
+        images: tour.image ? [tour.image] : [], prices, validUntil, seats, destinations: tour.countries,
         itinerary: tour.itinerary.map(day => `วันที่ ${day.day}: ${day.highlight}`),
       }),
       breadcrumbs([

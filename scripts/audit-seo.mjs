@@ -93,7 +93,8 @@ for (const page of indexable) {
 
 const sitemap = await readFile(join(dist, 'sitemap.xml'), 'utf8').catch(() => '');
 const sitemapUrls = new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => decode(match[1])));
-if (!/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/.test(sitemap)) fail('/sitemap.xml', 'missing lastmod');
+// lastmod is optional, but when present it must be a real date: a build date on every URL teaches crawlers to ignore it.
+for (const [, value] of sitemap.matchAll(/<lastmod>([^<]*)<\/lastmod>/g)) if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) fail('/sitemap.xml', `invalid lastmod ${value}`);
 for (const page of indexable) if (!sitemapUrls.has(page.canonical)) fail('/sitemap.xml', `missing ${page.canonical}`);
 for (const url of sitemapUrls) if (!byCanonical.has(url)) fail('/sitemap.xml', `lists ${url}, which is not an indexable page`);
 const robots = await readFile(join(dist, 'robots.txt'), 'utf8').catch(() => '');

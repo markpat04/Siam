@@ -42,3 +42,10 @@ test('clip keeps short text and cuts long text on a word boundary', () => {
   assert.equal(clip('  short   text '), 'short text');
   assert.equal(clip('aaaa bbbb cccc', 12), 'aaaa bbbb…');
 });
+
+test('offers say LimitedAvailability when few seats are left', () => {
+  const offer = seats => importedTourSeo(tour, [15900], undefined, seats).structured[0].offers.availability;
+  assert.equal(offer(4), 'https://schema.org/LimitedAvailability');
+  assert.equal(offer(40), 'https://schema.org/InStock');
+  assert.equal(offer(null), 'https://schema.org/InStock');
+});

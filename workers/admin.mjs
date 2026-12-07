@@ -7,6 +7,8 @@ import { analyticsReportRoute } from './analytics-report.mjs';
 import { salesRoute, reconcileSales } from './sales.mjs';
 import { depositRoute } from './deposits.mjs';
 const noStore = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
+// Pages that show one customer's booking, proposal or admin data.
+const privatePage = /^\/(?:admin|booking|booking-status|booking-result|proposal|en\/booking-status|(?:th|en)\/my-bookings)(?:[/.]|$)/;
 
 export default {
   async scheduled(_event, env, ctx) { ctx.waitUntil(Promise.allSettled([reconcileCheckouts(env), deliverConfirmations(env), reconcileRefunds(env), reconcileSales(env), purgeAnalytics(env)])); },
@@ -97,7 +99,9 @@ export default {
     const asset = await env.ASSETS.fetch(request);
     if (pathname !== '/release.json' && pathname !== '/sitemap.xml' && !asset.headers.get('content-type')?.startsWith('text/html')) return asset;
     const response = new Response(asset.body, asset);
-    response.headers.set('Cache-Control', 'no-store');
+    // Public pages revalidate against the asset ETag on every visit, so a release shows up at once while
+    // repeat visits get a 304 and back/forward navigation can use the bfcache. Private pages are never stored.
+    response.headers.set('Cache-Control', pathname === '/release.json' || privatePage.test(pathname) ? 'no-store' : 'public, max-age=0, must-revalidate');
     return response;
   },
 };

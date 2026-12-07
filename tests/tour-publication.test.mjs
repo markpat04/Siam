@@ -52,11 +52,17 @@ try {
   await db.query("insert into public.tours(slug, draft, published) values ('itravels-cvz349', $1, $1)", [draft]);
   await db.exec('reset role');
   await db.exec(await readFile(new URL('20261205000001_itravels_proposal_tours.sql', migrations), 'utf8'));
+  await db.exec(await readFile(new URL('20261209000001_tour_published_at.sql', migrations), 'utf8'));
+  const publishedAt = async () => (await db.query("select published_at from public.tours where slug = 'sea-trip'")).rows[0].published_at;
+  const backfilled = await publishedAt();
+  assert.ok(backfilled instanceof Date);
   await db.query("update public.tours set draft = '{}' where slug = 'sea-trip'");
+  assert.deepEqual(await publishedAt(), backfilled, 'a draft edit is not a publication');
   await db.exec('reset role; set role service_role');
   assert.deepEqual((await db.query('select id, slug, published from public.tours where published is not null order by slug')).rows.map(({ slug, published }) => ({ slug, published })),
     [{ slug: 'itravels-cvz349', published: draft }, { slug: 'sea-trip', published: draft }]);
   assert.deepEqual((await db.query('select public.tour_publication_snapshot() as tours')).rows[0].tours.map(({ slug }) => slug), ['sea-trip']);
+  assert.equal(new Date((await db.query('select public.tour_publication_snapshot() as tours')).rows[0].tours[0].publishedAt).getTime(), backfilled.getTime());
 
   await login('aal2', 'staff');
   await db.query("update public.tours set published = null where slug = 'sea-trip'");

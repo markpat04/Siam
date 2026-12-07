@@ -1,0 +1,66 @@
+---
+// Services, booking steps, client logos, footer and the floating chat button: fixed content, no state.
+import { services } from '../../lib/v5-home-content.mjs';
+import { v5Image } from '../../lib/v5-images';
+
+const clients = await Promise.all([
+  ['client-hitachi.png', 'Hitachi', 26], ['client-chevron.png', 'Chevron', 60], ['client-johnson.png', 'Johnson Controls', 40],
+  ['client-swu.png', 'มหาวิทยาลัยศรีนครินทรวิโรฒ', 60], ['client-mono29.png', 'MONO29', 40],
+].map(async ([file, name, height]) => ({ src: await v5Image(file as string), name: name as string, height })));
+const steps = [
+  ['เลือกทัวร์ & วันเดินทาง', 'เห็นราคาและที่นั่งว่างทันที'], ['กดจอง หรือทัก Messenger', 'ทีมงานยืนยันที่นั่งให้'],
+  ['ชำระมัดจำ', 'โอน/บัตร พร้อมใบเสร็จ'], ['รับเอกสาร & ออกเดินทาง', 'ใบนัดหมายส่งให้ก่อนเดินทาง'],
+];
+const footLinks = [
+  ['ทัวร์', [['เอเชีย', '#'], ['ยุโรป', '#'], ['แอฟริกา', '#'], ['ในประเทศ', '#']]],
+  ['บริการ', [['สัมมนา / CSR', '#'], ['Walk Rally / Car Rally', '#'], ['เช่ารถตู้ / บัส', '#'], ['ตั๋วเครื่องบิน', '#']]],
+  ['ติดต่อ', [['086-318-7103', 'tel:0863187103'], ['Messenger', 'https://m.me/SIAMBURITRAVELTOUR'], ['siamburitour@hotmail.com', 'mailto:siamburitour@hotmail.com'], ['Facebook', 'https://www.facebook.com/SIAMBURITRAVELTOUR']]],
+] as const;
+---
+<section id="services" class="wrap" style="padding-top: 96px">
+<div style="font-size: 14px; font-weight: 700; color: #D9480F; letter-spacing: .06em">บริการครบในที่เดียว</div>
+<h2 class="h" style="margin: 6px 0 28px; font-size: 46px; letter-spacing: -.02em">มากกว่าทัวร์ เราจัดให้ทั้งองค์กร</h2>
+<div class="svc">
+{services.map(service => (
+  <a class="card" href="#custom" style="text-decoration: none; background: linear-gradient(165deg, #FFFFFF 0%, #FFF1E4 100%); border: 1px solid #F8E2CF; border-radius: 22px; padding: 20px; display: flex; flex-direction: column; gap: 10px; min-height: 150px; box-sizing: border-box">
+  <span style="width: 46px; height: 46px; border-radius: 14px; background: linear-gradient(135deg, #FF4D0D 0%, #FF9A52 100%); display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 18px rgba(255,90,20,.25)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" aria-hidden="true"><path d={service.icon}></path></svg></span>
+  <span class="h" style="font-size: 18px; font-weight: 600">{service.name}</span>
+  <span style="font-size: 14px; color: #6E5F56; line-height: 1.5">{service.desc}</span>
+  </a>
+))}
+</div>
+</section>
+
+<section id="steps" class="wrap" style="padding-top: 96px">
+<div style="background: linear-gradient(120deg, #FFF8F1 0%, #FFE7D4 55%, #FFC9A0 100%); border-radius: 32px; padding: 44px">
+<h2 class="h" style="margin: 0 0 28px; font-size: 30px; font-weight: 600">จองง่ายใน 4 ขั้นตอน</h2>
+<div class="steps">
+{steps.map(([title, text], i) => (
+  <div style="display: flex; flex-direction: column; gap: 8px"><span class="h" style={`width: 44px; height: 44px; border-radius: 22px; background: ${i === 3 ? '#1F1A17; color: #FFFFFF' : 'linear-gradient(135deg, #FF4D0D 0%, #FFB27A 100%); color: #1F1A17'}; display: flex; align-items: center; justify-content: center; font-weight: 700`}>{i + 1}</span><b style="font-size: 17px">{title}</b><span style="font-size: 14px; color: #6E5F56; line-height: 1.6">{text}</span></div>
+))}
+</div>
+</div>
+</section>
+
+<section class="wrap" style="padding: 80px 32px 96px; text-align: center">
+<div style="font-size: 15px; color: #6E5F56; margin-bottom: 20px">องค์กรและสถาบันที่เคยไว้วางใจให้เราดูแล</div>
+<div style="display: flex; justify-content: center; align-items: center; gap: 56px; flex-wrap: wrap">
+{clients.map(client => <img loading="lazy" decoding="async" src={client.src} alt={client.name} style={`height: ${client.height}px; width: auto`}>)}
+</div>
+</section><footer style="background: #1F1A17; color: #FFE7D4; padding: 48px 0 32px; height: 358px; opacity: 1">
+<div class="wrap">
+<div class="foot">
+<div style="display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 1.7">
+<span class="h" style="font-size: 22px; color: #FFFFFF; font-weight: 600">บจก. สยามบุรีทราเวลทัวร์</span>
+<span>ใบอนุญาตประกอบธุรกิจนำเที่ยว เลขที่ 11/08790</span>
+<span>825/131 ถ.ประชาอุทิศ แขวงทุ่งครุ เขตทุ่งครุ กรุงเทพฯ 10140</span>
+</div>
+{footLinks.map(([heading, links]) => (
+  <div style="display: flex; flex-direction: column; gap: 10px; font-size: 15px"><b style="color: #FFFFFF">{heading}</b>{links.map(([text, href]) => <a href={href} style="color: #FFE7D4">{text}</a>)}</div>
+))}
+</div>
+<div style="border-top: 1px solid rgba(255,231,212,.3); margin-top: 40px; padding-top: 20px; font-size: 13px; color: #FFE7D4">© 2569 Siamburi Travel Tour · ราคาและวันเดินทางอาจเปลี่ยนแปลงตามสายการบิน</div>
+</div>
+</footer>
+
+<a href="https://m.me/SIAMBURITRAVELTOUR" aria-label="แชทกับเราทาง Messenger" style="position: fixed; right: 24px; bottom: 24px; z-index: 9; background: #1269DC; color: #FFFFFF; font-weight: 700; text-decoration: none; border-radius: 999px; min-height: 56px; padding: 0 22px; display: flex; align-items: center; gap: 10px; box-shadow: 0 10px 24px rgba(0,0,0,.2)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" aria-hidden="true"><path d="M21 11.5c0 4.1-4 7.5-9 7.5-1 0-2-.1-2.9-.4L5 20l1-3.5C4.2 15.1 3 13.4 3 11.5 3 7.4 7 4 12 4s9 3.4 9 7.5z"></path></svg>ถามทีมงาน</a>

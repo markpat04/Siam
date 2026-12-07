@@ -1,0 +1,9 @@
+/* Self-hosted fonts: no third-party connection, and font files ship from the same edge as the page.
+   Each weight declares per-script unicode ranges, so a Thai page only downloads the Thai and Latin files. */
+@import '@fontsource/anuphan/400.css';
+@import '@fontsource/anuphan/500.css';
+@import '@fontsource/anuphan/600.css';
+@import '@fontsource/anuphan/700.css';
+@import '@fontsource/bricolage-grotesque/500.css';
+@import '@fontsource/bricolage-grotesque/700.css';
+@import '@fontsource/bricolage-grotesque/800.css';

@@ -1,5 +1,91 @@
 ---
-import SiamburiV5 from '../layouts/SiamburiV5.astro';
-import { storefrontPages } from '../lib/storefront-pages';
+// Thai home page, rendered from components. Tour content comes from v5-home-data.mjs; the browser script
+// (src/scripts/v5-home.ts) only drives the carousel, theme switcher, filters and saved tours.
+import AnalyticsConsent from '../components/AnalyticsConsent.astro';
+import Fonts from '../components/Fonts.astro';
+import SeoMeta from '../components/SeoMeta.astro';
+import Hero from '../components/home/Hero.astro';
+import Search from '../components/home/Search.astro';
+import Categories from '../components/home/Categories.astro';
+import Themes from '../components/home/Themes.astro';
+import Tours from '../components/home/Tours.astro';
+import Outing from '../components/home/Outing.astro';
+import Cruise from '../components/home/Cruise.astro';
+import DealsCustom from '../components/home/DealsCustom.astro';
+import Closing from '../components/home/Closing.astro';
+import baseCss from '../styles/v5-home.css?raw';
+import { importedTours } from '../lib/itravels.mjs';
+import { publishedTours } from '../lib/publication.mjs';
+import { homeTours, homeThemes } from '../lib/v5-home-data.mjs';
+import { remoteImage } from '../lib/remote-image';
+import { website } from '../lib/seo.mjs';
+
+const tours = await Promise.all(homeTours.filter(tour => tour !== null).map(async tour => ({ ...tour, image: await remoteImage(tour.image) })));
+const themeTours = Object.fromEntries(await Promise.all(Object.entries(homeThemes).map(async ([id, list]) =>
+  [id, await Promise.all(list.map(async tour => tour.with(5, await remoteImage(tour[5] as string | null, 480))))])));
+const title = 'สยามบุรี ทราเวล ทัวร์ — ทัวร์ต่างประเทศ ราคาชัด ที่นั่งชัด';
+const description = `ทัวร์เอเชีย ยุโรป แอฟริกา และในประเทศ กว่า ${importedTours.length} โปรแกรม บอกราคา วันเดินทาง และที่นั่งที่เหลือชัดเจน ใบอนุญาต ททท. 11/08790`;
 ---
-<SiamburiV5 page={storefrontPages[0]} />
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{title}</title>
+    <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+    <style is:inline set:html={baseCss}></style>
+    <link rel="stylesheet" href="assets/css/site.css">
+    <Fonts />
+    <SeoMeta locale="th" title={title} description={description} path="/" alternates={{ th: '/', en: '/en/' }} structured={[website('th')]} />
+  </head>
+  <body class="v5-index">
+    <div id="app">
+      <div style="font-family: 'Anuphan', sans-serif; color: #1F1A17; background: #FFF8F1; min-height: 100vh">
+        <Hero englishPath="/en/" publishedLink={publishedTours.length > 0} />
+        <Search />
+        <Categories />
+        <Themes tours={themeTours} />
+        <Tours tours={tours} />
+        <Outing />
+        <Cruise />
+        <DealsCustom />
+        <Closing />
+      </div>
+    </div>
+    <AnalyticsConsent locale="th" preferencesButton />
+    <script src="../scripts/v5-home.ts"></script>
+  </body>
+</html>
+<style is:global>
+  html:has(> .v5-index),.v5-index{overflow-x:clip}
+  @media(max-width:860px){
+    .v5-index section:first-of-type>header{padding:10px 18px!important;gap:4px 8px;flex-wrap:wrap;align-content:start}
+    .v5-index section:first-of-type>header>a:first-child{padding:0!important;min-height:44px!important}
+    .v5-index section:first-of-type>header>div{display:contents!important}
+    .v5-index section:first-of-type>header>div>div{margin-left:auto!important;gap:4px!important;max-width:calc(100% - 105px)}
+    .v5-index section:first-of-type>header>div>div>a{flex:none;width:44px!important;height:44px!important}
+    .v5-index section:first-of-type>header .navlinks{display:flex!important;order:3;flex:0 0 100%;max-width:100%;min-width:0;overflow-x:auto;gap:16px!important;white-space:nowrap;flex-wrap:nowrap!important;margin:0!important;padding:0 0 2px}
+    .v5-index section:first-of-type>header .navlinks a{flex:none;min-height:44px;display:inline-flex;align-items:center}
+    .v5-index section:first-of-type>header .btn{display:none!important}
+    .v5-index a.card[href="/tours#published-tours"]{max-width:100%;min-width:0;flex-wrap:wrap}
+    .v5-index a.card[href="/tours#published-tours"]>span:first-child{width:88px!important;height:88px!important}
+    .v5-index a.card[href="/tours#published-tours"]>span:last-child{max-width:100%;margin-left:auto}
+  }
+  @media(max-width:400px){
+    .v5-index section:first-of-type>header>div>div>a:nth-child(n+3){display:none!important}
+  }
+  @media(max-width:640px){
+    .v5-index .themepanel{padding:18px!important;gap:20px!important}
+    .v5-index .themepanel a.card{flex-wrap:wrap;align-items:flex-start!important;gap:12px 14px!important;padding:12px!important}
+    .v5-index .themepanel a.card>span:first-child{width:100%!important;height:auto!important;aspect-ratio:16/10;border-radius:14px!important;overflow:hidden}
+    .v5-index .themepanel a.card>span:first-child:not(:has(img)){display:none!important}
+    .v5-index .themepanel a.card>span:nth-child(2){flex:1 1 100%!important;gap:6px!important}
+    .v5-index .themepanel a.card>span:nth-child(2)>span:first-child{font-size:19px!important;line-height:1.35!important}
+    .v5-index .themepanel a.card>span:last-child{flex:1 1 100%!important;flex-direction:row!important;align-items:baseline!important;justify-content:space-between;gap:8px}
+    .v5-index .themepanel a.card>span:last-child>span:last-child{font-size:28px!important}
+    .v5-index .themepanel [aria-hidden="true"]{font-size:14px!important;padding:5px 12px 18px!important;top:-26px!important;right:12px!important}
+    .v5-index .themes>button{min-height:0!important;padding:14px!important}
+    .v5-index .themes>button>span:first-child{width:84px!important;height:84px!important;border-radius:20px!important}
+    .v5-index .themes>button>span:first-child img{width:84px!important;height:84px!important}
+  }
+</style>
