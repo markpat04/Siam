@@ -86,8 +86,9 @@ if (imported.length) {
   for (const tour of live ? imported.slice(0, 2) : imported) {
     const detail = await read(importedTourPath(tour.code));
     assert.ok(detail.includes(importedInquiryLink(tour.code).replaceAll('&', '&amp;')), `Facebook inquiry for ${tour.code}`);
-    assert.ok(!detail.includes('/api/checkout'), `Supplier tour ${tour.code} cannot charge before staff confirmation`);
-    assert.ok(detail.includes('ข้อมูลอาจเปลี่ยนแปลง โปรดให้ทีมยืนยันราคา รอบ และที่นั่งก่อนชำระเงิน'));
+    // Supplier tours take only a deposit; seats are confirmed by phone before the balance is charged.
+    assert.ok(!detail.includes('/api/checkout'), `Supplier tour ${tour.code} cannot charge in full before staff confirmation`);
+    assert.ok(detail.includes('หากที่นั่งเต็มคืนเงินมัดจำเต็มจำนวน'), `Deposit refund promise on ${tour.code}`);
   }
 }
 for (const locale of ['th', 'en']) {
