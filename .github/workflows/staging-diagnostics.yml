@@ -1,0 +1,23 @@
+name: Staging sales diagnostics
+on:
+  workflow_dispatch:
+    inputs:
+      refund: { description: Stripe refund id, required: false }
+      booking: { description: Booking id, required: false }
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    environment: staging
+    env:
+      SIAM_SUPABASE_URL: ${{ vars.SIAM_SUPABASE_URL }}
+      SIAM_SUPABASE_SECRET_KEY: ${{ secrets.SIAM_SUPABASE_SECRET_KEY }}
+      SIAM_DIAG_REFUND: ${{ inputs.refund }}
+      SIAM_DIAG_BOOKING: ${{ inputs.booking }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: '24', cache: npm }
+      - run: npm ci
+      - run: node scripts/diagnose-sales.mjs
