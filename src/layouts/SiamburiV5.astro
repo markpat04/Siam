@@ -3,16 +3,12 @@ import AnalyticsConsent from '../components/AnalyticsConsent.astro';
 import { getImage } from 'astro:assets';
 import PublishedTourCards from '../components/PublishedTourCards.astro';
 import ImportedTourCards from '../components/ImportedTourCards.astro';
-import fuji from '../../siamburi-v5/assets/img/tour-fuji.jpg';
 import { publishedTours } from '../lib/publication.mjs';
-import { importedTours, availablePeriods } from '../lib/itravels.mjs';
-import { homeTours as rawHomeTours, homeThemes as rawHomeThemes, homeHero, homeDeals } from '../lib/v5-home-data.mjs';
-import { remoteImage } from '../lib/remote-image';
-import { fillThemePanel } from '../lib/v5-theme-panel.mjs';
+import { importedTours } from '../lib/itravels.mjs';
 import { storefrontPages } from '../lib/storefront-pages';
 import SeoMeta from '../components/SeoMeta.astro';
 import Fonts from '../components/Fonts.astro';
-import { breadcrumbs, itemList, website } from '../lib/seo.mjs';
+import { breadcrumbs, itemList } from '../lib/seo.mjs';
 import { importedTourPath } from '../lib/itravels.mjs';
 import { tourPath } from '../lib/tours.mjs';
 
@@ -20,9 +16,6 @@ interface Props {
   page: typeof storefrontPages[number];
 }
 const { page } = Astro.props;
-const homeTours = page.id === 'index' ? await Promise.all(rawHomeTours.map(async tour => tour && ({ ...tour, image: await remoteImage(tour.image) }))) : rawHomeTours;
-const homeThemes = page.id === 'index' ? Object.fromEntries(await Promise.all(Object.entries(rawHomeThemes).map(async ([id, tours]) =>
-  [id, await Promise.all(tours.map(async tour => tour.with(5, await remoteImage(tour[5] as string | null, 480))))]))) : rawHomeThemes;
 const sources = import.meta.glob('../../siamburi-v5/*.html', { query: '?raw', import: 'default', eager: true });
 const source = sources[`../../siamburi-v5/${page.id}.html`];
 if (typeof source !== 'string') throw new Error(`Missing Siamburi V5 template for ${page.id}`);
@@ -32,13 +25,12 @@ if (!head || !originalBody) throw new Error(`Incomplete Siamburi V5 template for
 
 const decode = (value: string) => value.replaceAll('&amp;', '&').replaceAll('&quot;', '"').replaceAll('&lt;', '<').replaceAll('&gt;', '>');
 const pageTitle = decode(head.match(/<title>([^<]*)<\/title>/i)?.[1] ?? 'สยามบุรี ทราเวล ทัวร์');
-const englishPath = page.id === 'index' ? '/en/' : page.id === 'tours' ? '/en/tours/' : undefined;
+const englishPath = page.id === 'tours' ? '/en/tours/' : undefined;
 const crumbNames: Record<string, string> = { tours: 'ทัวร์ทั้งหมด', outing: 'Outing บริษัท', 'outing-detail': 'Outing เขาใหญ่', about: 'เกี่ยวกับเรา', 'booking-status': 'สถานะการจอง' };
-const crumbs = page.id === 'index' ? [] : [{ name: 'หน้าแรก', path: '/' },
+const crumbs = [{ name: 'หน้าแรก', path: '/' },
   ...(page.id === 'outing-detail' ? [{ name: crumbNames.outing, path: '/outing' }] : []),
   { name: crumbNames[page.id] ?? pageTitle, path: page.path }];
 const structured: object[] = [
-  ...(page.id === 'index' ? [website('th')] : []),
   ...(crumbs.length ? [breadcrumbs(crumbs)] : []),
   ...(page.id === 'tours' && publishedTours.length + importedTours.length ? [itemList([
     ...publishedTours.map(tour => ({ name: tour.published.th.title, path: tourPath('th', tour.slug) })),
@@ -50,153 +42,12 @@ let imageCount = 0;
 let body = originalBody.replace(/<img\b[^>]*\bsrc="assets\/img\/[^"]+\.(?:jpg|png)"[^>]*>/gi, element => {
   const first = imageCount++ === 0;
   if (first && aboveFold) return element.replace('<img', '<img fetchpriority="high"');
-  if (page.id === 'index' && imageCount <= 4) {
-    return element.replace('<img', '<img fetchpriority="low" loading="lazy" decoding="async"');
-  }
   return element.replace('<img', '<img loading="lazy" decoding="async"');
 });
 body = body.replaceAll('href="booking.html"', 'href="/tours"');
-if (page.id === 'index') {
-  head = head.replaceAll('107 โปรแกรม', `${importedTours.length} โปรแกรม`);
-  const data = JSON.stringify({ tours: homeTours, themes: homeThemes, hero: homeHero, deals: homeDeals }).replaceAll('<', '\\u003c');
-  body = body.replace('class DCLogic', `window.__SIAM_REAL_HOME = ${data};\nclass DCLogic`)
-    .replace(/var S = \[[\s\S]*?\n    \];/, 'var S = window.__SIAM_REAL_HOME.hero;')
-    .replace(/var tours = \[[\s\S]*?\n    \];/, 'var tours = window.__SIAM_REAL_HOME.tours;')
-    .replace(/var deals = \[[\s\S]*?\n    \];/, 'var deals = window.__SIAM_REAL_HOME.deals;')
-    .replace('saved: { jp1: true }', 'saved: {}')
-    .replace(/componentDidMount\(\) \{\s*var self = this;/, "componentDidMount() {\n    try { this.setState({ saved: JSON.parse(localStorage.getItem('siam-saved-tours') || '{}') }); } catch {}\n    var self = this;")
-    .replace('n[t.id] = !sv; self.setState({ saved: n });', "n[t.id] = !sv; try { localStorage.setItem('siam-saved-tours', JSON.stringify(n)); } catch {} self.setState({ saved: n });")
-    .replace(/tours: \[\[[^\n]*\]\] \}/g, 'tours: [] }')
-    .replace('var themes = themeDefs.map(function (t) {', 'themeDefs.forEach(function (t) { t.tours = window.__SIAM_REAL_HOME.themes[t.id] || []; });\n    var themes = themeDefs.map(function (t) {')
-    .replace('var cur = { name: ct.name,', 'var cur = { id: ct.id, name: ct.name,')
-    .replace('href="#tours" style="align-self: flex-start; margin-top: auto; font-weight: 700; font-size: 15px; padding-top: 4px; text-align: left">ดูทัวร์{{cur.name}}ทั้งหมด', 'href="/tours?theme={{cur.id}}#itravels-tours" style="align-self: flex-start; margin-top: auto; font-weight: 700; font-size: 15px; padding-top: 4px; text-align: left">ดูทัวร์{{cur.name}}ทั้งหมด')
-    .replace('<img src="{{t.photo}}" alt="" style="position: absolute;', '<img loading="lazy" decoding="async" src="{{t.photo}}" alt="" style="position: absolute;')
-    .replace(/photo: \{ jp1:[\s\S]*?noPhoto: !\{ jp1:[\s\S]*?\}\[t.id\],/, "photo: t.image || '', hasPhoto: !!t.image, noPhoto: !t.image,");
-  body = body.replace(/photo: \(\{ mu:[\s\S]*?thumb: 'flex: none;/,
-    "photo: x[5] || '', hasPhoto: !!x[5], path: x[4], thumb: 'flex: none;");
-  body = body
-    .replace(/\{ badge: '🔥 ลดเดือด −฿2,000', off: 2000,/, "{ badge: 'รอบเดินทาง', off: 0,")
-    .replace(/\{ badge: '⚡ มาแรงสัปดาห์นี้', off: 0,/, "{ badge: 'รอบเดินทาง', off: 0,")
-    .replace(/\{ badge: '● เหลือ 3 ที่สุดท้าย', off: 0,/, "{ badge: 'รอบเดินทาง', off: 0,")
-    .replace('badge: p.badge,', "badge: x[6] <= 6 ? 'เหลือ ' + x[6] + ' ที่นั่ง' : p.badge,")
-    .replace("return { slides: slides, hcur: { code: c.code,", "return { slides: slides, hcur: { path: c.path, priceLabel: c.priceLabel, code: c.code,")
-    .replace("air: 'บินตรง', price: c.price", "air: c.air, price: c.price")
-    .replace('เริ่มต้น ฿{{hcur.price}}', '{{hcur.priceLabel}}')
-    .replace('href="tour.html" class="tourglass"', 'href="{{hcur.path}}" class="tourglass"')
-    .replace('<a class="card" href="tour.html" style="{{x.card}}">', '<a class="card" href="{{x.path}}" style="{{x.card}}">')
-    .replace('<a href="tour.html" aria-label="ดูรายละเอียดทัวร์" style="flex: none;', '<a href="{{t.path}}" aria-label="ดูรายละเอียดทัวร์" style="flex: none;')
-    .replace('<span style="text-decoration: line-through; color: #6E5F56">฿{{deal.was}}</span>', '')
-    .replaceAll('href="tour.html"', 'href="/tours"');
-  const escape = (value: unknown) => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-  const firstHero = homeHero[0];
-  body = body.replace('SBT-JP01', escape(firstHero.code))
-    .replace('โตเกียว ฟูจิ คาวากูจิโกะ</span>', `${escape(firstHero.title)}</span>`)
-    .replace('เริ่มต้น ฿19,900', escape(firstHero.priceLabel))
-    .replace('>บินตรง</span>', `>${escape(firstHero.air)}</span>`)
-    .replace('href="/tours" class="tourglass"', `href="${escape(firstHero.path)}" class="tourglass"`)
-    .replace('href="#tours" style="align-self: flex-start; margin-top: auto; font-weight: 700; font-size: 15px; padding-top: 4px; text-align: left">ดูทัวร์สายมูทั้งหมด', 'href="/tours?theme=mu#itravels-tours" style="align-self: flex-start; margin-top: auto; font-weight: 700; font-size: 15px; padding-top: 4px; text-align: left">ดูทัวร์สายมูทั้งหมด')
-    .replaceAll('ดูทั้งหมด 107 โปรแกรม', `ดูทั้งหมด ${importedTours.length} โปรแกรม`)
-    .replaceAll('104 โปรแกรม', `${importedTours.length} โปรแกรม`);
-  const firstDeal = homeDeals[0];
-  body = body.replace('ฮอกไกโด ซัปโปโร โอตารุ 6 วัน 4 คืน', escape(firstDeal.title))
-    .replace('เดินทาง ก.พ. 2570 · เหลือ 5 ที่นั่ง', escape(firstDeal.detail))
-    .replace('฿32,900', `฿${escape(firstDeal.price)}`)
-    .replace('฿35,900', '')
-    .replace('ลด ฿3,000', escape(firstDeal.tag))
-    .replaceAll('href="#" style="font-weight: 700; font-size: 16px; text-decoration: none; display: inline-flex; align-items: center; gap: 10px">ดูทั้งหมด',
-      'href="/tours#itravels-tours" style="font-weight: 700; font-size: 16px; text-decoration: none; display: inline-flex; align-items: center; gap: 10px">ดูทั้งหมด');
-  const months = [...new Set(importedTours.flatMap(tour => availablePeriods(tour).map(period => period.start.slice(0, 7))))].sort();
-  const monthOptions = months.map(month => {
-    const label = new Intl.DateTimeFormat('th-TH', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`));
-    return `<option value="${month}">${label}</option>`;
-  }).join('');
-  body = body.replace(/(เดินทางเดือนไหน\s*<select[^>]*>)[\s\S]*?(<\/select>)/g, `$1<option value="">ทุกเดือน</option>${monthOptions}$2`);
-  body = body.replace('<script src="assets/js/dc-boot.js"></script>', `<script>
-document.addEventListener('click', function(event) {
-  var target = event.target instanceof Element ? event.target : null;
-  var search = target && target.closest('#search button');
-  var chip = target && target.closest('#search a[href="#tours"]');
-  if (!search && !chip) return;
-  event.preventDefault();
-  var country = '', month = '', budget = '';
-  if (search) {
-    var selects = search.closest('form').querySelectorAll('select');
-    country = selects[0].value;
-    month = selects[1].value;
-    var b = selects[2].selectedIndex;
-    budget = ['', '15000', '30000', '60000', '60001'][b] || '';
-  } else {
-    var label = chip.textContent || '';
-    if (label.includes('ญี่ปุ่น')) country = 'ญี่ปุ่น';
-    if (label.includes('เกาหลี')) country = 'เกาหลีใต้';
-    if (label.includes('ยุโรป')) country = 'europe';
-    if (label.includes('15,000')) budget = '15000';
-  }
-  if (country === 'เกาหลี') country = 'เกาหลีใต้';
-  if (country === 'ยุโรป') country = 'europe';
-  if (country === 'ทุกปลายทาง') country = '';
-  var params = new URLSearchParams();
-  if (country) params.set('country', country);
-  if (month) params.set('month', month);
-  if (budget) params.set('budget', budget);
-  location.href = '/tours' + (params.size ? '?' + params : '') + '#itravels-tours';
-});
-</script><script src="assets/js/dc-boot.js"></script>`);
-  const themeStatic = homeThemes.mu ?? [];
-  body = body.replace(/(<div class="themepanel"[\s\S]*?)(<!-- TOURS -->)/, (_, section, end) => {
-    section = fillThemePanel(section, themeStatic);
-    section = section.replace(/^.*(?:ลดเดือด|มาแรงสัปดาห์นี้|เหลือ 3 ที่สุดท้าย).*$/gm, '');
-    section = section.replace('฿17,900', 'ราคาเริ่มต้น');
-    return section + end;
-  });
-  body = body.replace(/(<!-- TOURS -->[\s\S]*?<div class="tours">)([\s\S]*?)(<\/div>\s*<\/section><\/section>\s*<!-- OUTING -->)/, (_, start, cards, end) => {
-    let i = 0;
-    const rendered = cards.replace(/<article class="card"[\s\S]*?<\/article>/g, (article: string) => {
-      const tour = homeTours[i++];
-      if (!tour) return '';
-      article = article.replace(/^.*position: absolute; left: 14px; top: 14px.*$/gm, '');
-      // Same markup as the hydrated template card, so the client render keeps this image instead of swapping it.
-      article = article.replace(/<img[^>]*src="[^"]+" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block">/,
-        tour.image ? `<img loading="lazy" decoding="async" src="${escape(tour.image)}" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block">` : '');
-      article = article.replace(/SBT-[A-Z0-9]+ · [^<]+/, `${escape(tour.code)} · ${escape(tour.country)}`)
-        .replace(/(<h3 class="h"[^>]*>)[\s\S]*?(<\/h3>)/, `$1${escape(tour.title)}$2`)
-        .replace(/>บินตรง<\/span>/, `>${escape(tour.air)}<\/span>`)
-        .replace(/เดินทาง [^<]+<\/span>/, `เดินทาง ${escape(tour.period)}<\/span>`)
-        .replace(/>฿[\d,]+<\/div>/, `>฿${escape(tour.price)}<\/div>`)
-        .replace('href="/tours" aria-label="ดูรายละเอียดทัวร์"', `href="${escape(tour.path)}" aria-label="ดูรายละเอียดทัวร์"`);
-      return article;
-    });
-    return start + rendered + end;
-  });
-  const mobile = await getImage({ src: fuji, width: 640, format: 'avif', quality: 60 });
-  const desktop = await getImage({ src: fuji, width: fuji.width, format: 'avif', quality: 60 });
-  const srcset = `${mobile.src} 640w, ${desktop.src} ${fuji.width}w`;
-  // No hero <link rel=preload>: Chrome treats the full-bleed hero as background, so LCP is the headline text and an
-  // early 80 KB image fetch only competes with it (simulated mobile FCP 2.9 s -> 1.1 s).
-  body = body
-    // The full-bleed hero is treated as background (LCP is the headline), so it gets no priority boost.
-    .replace('fetchpriority="high" src="assets/img/tour-fuji.jpg"',
-      `srcset="${srcset}" sizes="max(100vw, 150vh)" src="assets/img/tour-fuji.jpg"`)
-    .replace('src="{{s.img}}" alt="{{s.place}}"',
-      'src="{{s.img}}" srcset="{{s.srcset}}" sizes="max(100vw, 150vh)" fetchpriority="{{s.priority}}" loading="{{s.loading}}" alt="{{s.place}}"')
-    .replace("img: x.img, pressed:",
-      `img: x.img, srcset: i === 0 ? ${JSON.stringify(srcset)} : null, priority: on ? 'auto' : 'low', loading: on ? 'eager' : 'lazy', pressed:`);
-  // Inactive hero slides stay out of rendering: their lazy images otherwise paint as alt text, then grow (CLS) and become late LCP candidates.
-  // Hero images fill their layer even before they load, so a pending image never grows from its alt-text box.
-  body = body.replaceAll('style="width: 100%; height: 100%; object-fit: cover; object-position: center', 'style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center')
-    .replace("imgStyle: 'width: 100%; height: 100%; object-fit: cover; object-position: ' + x.pos", "imgStyle: 'position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: ' + x.pos");
-  body = body.replaceAll('transition: opacity 1.2s ease; opacity: 0"', 'transition: opacity 1.2s ease, visibility 1.2s; opacity: 0; visibility: hidden"')
-    .replace("layer: 'position: absolute; inset: 0; transition: opacity 1.2s ease; opacity: ' + (on ? 1 : 0),",
-      "layer: 'position: absolute; inset: 0; transition: opacity 1.2s ease, visibility 1.2s; opacity: ' + (on ? 1 : 0) + '; visibility: ' + (on ? 'visible' : 'hidden'),");
-  body = body.replaceAll('style="padding-top: 0px; height: 1305px"', 'style="padding-top: 0; padding-bottom: 88px; height: auto"');
-}
 if (page.id === 'tours') {
   body = body.replace(/<template id="dc-template">[\s\S]*$/, '');
   body = body.replace(/<div class="grid">[\s\S]*?<\/div>(?=\s*<\/div>\s*<\/div>\s*<\/div>\s*<footer)/, '<!-- LIVE_CATALOG -->');
-}
-if (page.id === 'index' && publishedTours.length > 0) {
-  body = body.replaceAll(/(<header\b[^>]*>[\s\S]*?<nav\b[^>]*>[\s\S]*?)(<\/nav>)/g,
-    '$1<a href="/tours#published-tours" style="color: inherit">ทัวร์ที่เปิดให้บริการ</a>$2');
 }
 if (englishPath) {
   body = body.replace(/(<\/header>)/gi, `<a class="lang-switch" href="${englishPath}" hreflang="en" lang="en">English</a>$1`);
@@ -217,7 +68,7 @@ head = head.replace(/<meta\s+name="description"\s+content="([^"]*)"\s*\/?>\s*/i,
   .replace(/<meta\s+property="og:[^"]+"\s+content="[^"]*"\s*\/?>\s*/gi, '');
 // Fonts are self-hosted (<Fonts />), so drop the template's Google Fonts links.
 head = head.replace(/<link[^>]+fonts\.(?:googleapis|gstatic)\.com[^>]*>\s*/gi, '');
-const bodyParts = body.split(page.id === 'tours' ? '<!-- LIVE_CATALOG -->' : '<!-- LIVE_TOURS -->');
+const bodyParts = body.split('<!-- LIVE_CATALOG -->');
 ---
 <!doctype html>
 <html lang="th">
@@ -240,37 +91,8 @@ const bodyParts = body.split(page.id === 'tours' ? '<!-- LIVE_CATALOG -->' : '<!
   </body>
 </html>
 <style is:global>
-  html:has(> .v5-index),.v5-index{overflow-x:clip}
   @media(max-width:860px){
-    .v5-index section:first-of-type>header{padding:10px 18px!important;gap:4px 8px;flex-wrap:wrap;align-content:start}
-    .v5-index section:first-of-type>header>a:first-child{padding:0!important;min-height:44px!important}
-    .v5-index section:first-of-type>header>div{display:contents!important}
-    .v5-index section:first-of-type>header>div>div{margin-left:auto!important;gap:4px!important;max-width:calc(100% - 105px)}
-    .v5-index section:first-of-type>header>div>div>a{flex:none;width:44px!important;height:44px!important}
-    .v5-index section:first-of-type>header .navlinks{display:flex!important;order:3;flex:0 0 100%;max-width:100%;min-width:0;overflow-x:auto;gap:16px!important;white-space:nowrap;flex-wrap:nowrap!important;margin:0!important;padding:0 0 2px}
-    .v5-index section:first-of-type>header .navlinks a{flex:none;min-height:44px;display:inline-flex;align-items:center}
-    .v5-index section:first-of-type>header .btn{display:none!important}
     .v5-tours header>.wrap{grid-template-columns:minmax(0,1fr) auto!important;gap:4px 8px!important}
     .v5-tours header .navlinks{grid-column:1/-1!important;grid-row:2!important;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:auto;justify-self:stretch!important}
-    .v5-index a.card[href="/tours#published-tours"]{max-width:100%;min-width:0;flex-wrap:wrap}
-    .v5-index a.card[href="/tours#published-tours"]>span:first-child{width:88px!important;height:88px!important}
-    .v5-index a.card[href="/tours#published-tours"]>span:last-child{max-width:100%;margin-left:auto}
-  }
-  @media(max-width:400px){
-    .v5-index section:first-of-type>header>div>div>a:nth-child(n+3){display:none!important}
-  }
-  @media(max-width:640px){
-    .v5-index .themepanel{padding:18px!important;gap:20px!important}
-    .v5-index .themepanel a.card{flex-wrap:wrap;align-items:flex-start!important;gap:12px 14px!important;padding:12px!important}
-    .v5-index .themepanel a.card>span:first-child{width:100%!important;height:auto!important;aspect-ratio:16/10;border-radius:14px!important;overflow:hidden}
-    .v5-index .themepanel a.card>span:first-child:not(:has(img)){display:none!important}
-    .v5-index .themepanel a.card>span:nth-child(2){flex:1 1 100%!important;gap:6px!important}
-    .v5-index .themepanel a.card>span:nth-child(2)>span:first-child{font-size:19px!important;line-height:1.35!important}
-    .v5-index .themepanel a.card>span:last-child{flex:1 1 100%!important;flex-direction:row!important;align-items:baseline!important;justify-content:space-between;gap:8px}
-    .v5-index .themepanel a.card>span:last-child>span:last-child{font-size:28px!important}
-    .v5-index .themepanel [aria-hidden="true"]{font-size:14px!important;padding:5px 12px 18px!important;top:-26px!important;right:12px!important}
-    .v5-index .themes>button{min-height:0!important;padding:14px!important}
-    .v5-index .themes>button>span:first-child{width:84px!important;height:84px!important;border-radius:20px!important}
-    .v5-index .themes>button>span:first-child img{width:84px!important;height:84px!important}
   }
 </style>

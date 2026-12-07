@@ -1,0 +1,46 @@
+---
+import { outings } from '../../lib/v5-home-content.mjs';
+import { v5Image } from '../../lib/v5-images';
+import { outingNav, outingTrack } from '../../lib/v5-home-styles.mjs';
+
+const photos = await Promise.all(outings.map(outing => v5Image(outing.photo)));
+---
+<section id="outing" style="margin-top: -31px; padding: 80px 0 88px; background: #FFF1E6">
+<div class="wrap">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 32px">
+<div>
+<div class="eyebrow" style="font-size: 13px; font-weight: 700; color: #D9480F">For HR &amp; Event Teams</div>
+<h2 class="h" style="margin: 8px 0 0; font-size: 48px; letter-spacing: -.02em; color: #d9480f">ทัวร์ Outing บริษัท ยอดฮิต</h2>
+<p style="margin: 10px 0 0; font-size: 16px; color: #6E5F56; max-width: 600px">จัดครบตั้งแต่รถ ที่พัก ห้องสัมมนา จนถึงกิจกรรมทีม — เคยดูแลกรุ๊ปองค์กรอย่าง Hitachi, Chevron และ Johnson Controls</p>
+</div>
+<div style="display: flex; gap: 10px">
+<button class="navbtn" type="button" data-outing-step="-1" aria-disabled="true" aria-label="แพ็กเกจก่อนหน้า" style={outingNav(false)}>← Previous</button>
+<button class="navbtn" type="button" data-outing-step="1" aria-disabled="false" aria-label="แพ็กเกจถัดไป" style={outingNav(true)}>Next →</button>
+</div>
+</div>
+</div>
+<div style="overflow: hidden; padding-left: max(32px, calc((100% - 1240px) / 2 + 32px))">
+<div class="otrack" data-outing-track data-max={outings.length - 2} style={outingTrack(0)}>
+{outings.map((outing, i) => (
+  <article class="ocard" style="background: #FFFFFF; border-radius: 28px; overflow: hidden; display: flex; min-height: 320px; box-shadow: 0 1px 0 #F3E3D3">
+  <div style="flex: 1 1 56%; padding: 26px 28px; display: flex; flex-direction: column; gap: 12px">
+  <div style="display: flex; gap: 12px; align-items: center"><span style="display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 12px; background: linear-gradient(135deg, #FF3B30 0%, #FF6B1A 100%); color: #FFFFFF; font-size: 18px; font-weight: 800; letter-spacing: -.01em; box-shadow: 0 8px 20px rgba(255,59,48,.35), 0 1px 3px rgba(20,14,10,.18)"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M7 0C8 4 13 6 13 10.5A6 6 0 0 1 1 10.5C1 8 3 7 3.5 5C5 7 5.5 7.5 6 7.5C6 5 5.5 3 7 0Z" fill="#FFE14A"></path></svg>{outing.tag}</span><span style="font-size: 14px; font-weight: 600; color: #6E5F56">{outing.days}</span></div>
+  <h3 class="h" style="margin: 0; font-size: 22px; line-height: 1.35"><a href="outing-detail.html" style="color: inherit; text-decoration: none">{outing.name}</a></h3>
+  <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #3D332D">{outing.desc}</p>
+  <div style="display: flex; flex-wrap: wrap; gap: 6px">
+  {outing.acts.map(act => <span style="font-size: 13px; border: 1px solid #EBCFB5; padding: 3px 10px; border-radius: 999px">{act}</span>)}
+  </div>
+  <div style="margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 8px">
+  <span style="font-size: 14px; color: #6E5F56">กลุ่ม {outing.size}</span>
+  <a href="outing-detail.html" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 10px; background: #1F1A17; color: #FFFFFF; font-weight: 700; font-size: 14px; text-decoration: none">ดูรายละเอียด + ปรับแพ็กเกจ →</a>
+  </div>
+  </div>
+  <div style={`flex: 1 1 44%; position: relative; min-height: 320px; clip-path: polygon(26% 0, 100% 0, 100% 100%, 0 100%); background: linear-gradient(210deg, #FFF1E4 0%, ${outing.bg} 100%)`}><img loading="lazy" decoding="async" src={photos[i]} alt={outing.place} style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block"><span style="position: absolute; inset: 0; background: linear-gradient(90deg, rgba(255,241,228,.85) 0%, rgba(255,241,228,0) 38%), linear-gradient(0deg, rgba(31,26,23,.35) 0%, rgba(31,26,23,0) 35%)"></span><span style="position: absolute; right: 14px; bottom: 12px; font-size: 12px; font-weight: 600; color: #fff">📍 {outing.place}</span></div>
+  </article>
+))}
+</div>
+</div>
+<div class="wrap" style="display: flex; gap: 16px; flex-wrap: wrap; margin-top: 26px; font-size: 14px; color: #3D332D">
+<span style="font-weight: 700; color: #1F1A17">ทุกแพ็กเกจปรับได้:</span><span>รถบัส/รถตู้พร้อมคนขับ</span><span>·</span><span>ที่พัก + ห้องสัมมนา</span><span>·</span><span>Walk Rally / Car Rally</span><span>·</span><span>กิจกรรม CSR</span><span>·</span><span>ใบกำกับภาษีบริษัท</span>
+</div>
+</section>

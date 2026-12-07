@@ -1,0 +1,49 @@
+---
+import { homeDeals } from '../../lib/v5-home-data.mjs';
+import { groups } from '../../lib/v5-home-content.mjs';
+import { groupChip } from '../../lib/v5-home-styles.mjs';
+
+const field = 'display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; color: #6E5F56';
+const input = 'min-height: 48px; border: 1px solid #EBCFB5; border-radius: 12px; padding: 0 14px; background: #FFFBF7';
+---
+<section class="wrap" style="padding-top: 96px">
+<div class="two">
+<div style="background: linear-gradient(145deg, #FF4D0D 0%, #FF8A3D 55%, #FFC08A 100%); color: #1F1A17; border-radius: 32px; padding: 36px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<span class="eyebrow" style="font-size: 13px; font-weight: 700; color: #1F1A17">Secret Deal · ดีลลับ</span>
+<span style="font-size: 14px; font-weight: 600; color: #1F1A17">ดีลที่ <span data-deal-no>1</span> / {homeDeals.length}</span>
+</div>
+{homeDeals.map((deal, i) => (
+  <div data-deal hidden={i !== 0} style="background: #FFFFFF; color: #1F1A17; border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 10px; min-height: 170px">
+  <span style="align-self: flex-start; background: #FFEBDB; color: #D9480F; font-weight: 700; font-size: 14px; padding: 4px 10px; border-radius: 8px">{deal.tag}</span>
+  <div class="h" style="font-size: 24px; font-weight: 600; line-height: 1.35">{deal.title}</div>
+  <div style="font-size: 15px; color: #6E5F56">{deal.detail}</div>
+  <div style="display: flex; align-items: baseline; gap: 10px"><span class="h" style="font-size: 28px; font-weight: 700">฿{deal.price}</span></div>
+  </div>
+))}
+<div style="display: flex; gap: 12px; flex-wrap: wrap">
+<button class="btn" type="button" data-next-deal style="background: #1F1A17; color: #FFFFFF; border-radius: 999px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"></path><path d="M20 4v5h-5"></path></svg>เปิดดีลถัดไป</button>
+<a class="btn" href="https://m.me/SIAMBURITRAVELTOUR" style="background: rgba(255,255,255,.35); color: #1F1A17; border: 1.5px solid #1F1A17; border-radius: 999px">รับดีลใหม่ทาง Messenger ทุกวันศุกร์</a>
+</div>
+</div>
+
+<div id="custom" style="background: #FFFFFF; border: 1px solid #F3E3D3; border-radius: 32px; padding: 36px; display: flex; flex-direction: column; gap: 18px">
+<span style="font-size: 14px; font-weight: 700; color: #D9480F; letter-spacing: .06em">ไม่เจอโปรแกรมที่ใช่?</span>
+<h2 class="h" style="margin: 0; font-size: 28px; font-weight: 600; line-height: 1.35">ให้เราออกแบบทริปตามงบของคุณ</h2>
+<p style="margin: 0; color: #6E5F56; font-size: 15px; line-height: 1.6">ทัวร์ครอบครัว กรุ๊ปบริษัท สัมมนา CSR ทัศนศึกษา — บอกแค่ 3 อย่าง ทีมงานจะส่งแผนพร้อมราคากลับไปให้</p>
+<div>
+<div style="font-size: 14px; font-weight: 600; color: #6E5F56; margin-bottom: 8px">1. เดินทางกับใคร</div>
+<div role="group" aria-label="ประเภทกลุ่ม" style="display: flex; gap: 8px; flex-wrap: wrap">
+{groups.map(([key, label], i) => <button class="chip" type="button" data-group={key} aria-pressed={i === 0 ? 'true' : 'false'} style={groupChip(i === 0)}>{label}</button>)}
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<label style={field}>2. จำนวนคน
+<input type="number" placeholder="เช่น 4" min="1" style={input}></label>
+<label style={field}>3. งบต่อท่าน (บาท)
+<input type="text" placeholder="เช่น 20,000" style={input}></label>
+</div>
+<button class="btn" type="button" style="background: #D9480F; color: #FFFFFF">ขอแผนการเดินทาง</button>
+</div>
+</div>
+</section>
