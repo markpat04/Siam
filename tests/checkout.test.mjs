@@ -355,6 +355,8 @@ test("signed webhooks persist receipt before acknowledgment and retry current St
       method: options.method,
       body: JSON.parse(options.body),
     });
+    // PostgREST answers inserts with return=minimal as 201 with an empty body.
+    if (path.includes("stripe_events")) return new Response(null, { status: 201 });
     return new Response(null, { status: 204 });
   };
   try {
