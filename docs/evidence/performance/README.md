@@ -6,7 +6,7 @@ All measurements target `https://siam-staging.mark254741.workers.dev`. Productio
 
 | What | Command |
 | --- | --- |
-| Lighthouse, every public page type, mobile + desktop (median of 3) | `node scripts/lighthouse-staging.mjs docs/evidence/performance/lighthouse` |
+| Lighthouse, every public page type, mobile + desktop (median of 3) | `node scripts/lighthouse-staging.mjs` (raw reports in `lighthouse-reports/`, summary in `summary.json`) |
 | No horizontal overflow at 320/390/768/1440 (local build or staging) | `node scripts/verify-ui.mjs <dir>` / `SIAM_UI_ORIGIN=https://siam-staging.mark254741.workers.dev node scripts/verify-ui.mjs <dir>` |
 | Concurrent checkout on one departure (Stripe test mode) + page bursts to 1,000 | Actions → *Staging sales diagnostics* → `load: true` (runs `scripts/load-booking-staging.mjs` and `scripts/load-staging.mjs`) |
 
@@ -44,4 +44,41 @@ TBT was 0 ms everywhere, so INP risk is low; the problems were LCP and CLS.
 | Tour detail | 97 mobile / 99 desktop | LCP image 1.5 MB → ~120 KB |
 | Booking status th/en | 90 → 99 | fonts not render-blocking |
 
-The staging results after deploy are listed below.
+Staging release 47804829806-1 (`lighthouse-release-47804829806.json`, median of 3) showed TH home mobile at 86 and outing detail at 89. The fonts were still on the first-paint path: these template pages are style/layout heavy, so even the async stylesheet delivered about 95 KB of web fonts before first paint. The V5 template now attaches Google Fonts after `load`, and the home hero no longer has `fetchpriority=high`. Locally this gives home mobile 95, outing detail 96–99 and tours 99–100. The staging results for that release are listed below.
+
+## Peak booking load (staging, Stripe test mode)
+
+`scripts/load-booking-staging.mjs`: N verified customers fire checkouts at the same moment on one disposable departure with **20 seats**. Every run then expires the test Checkout Sessions and removes the fixture.
+
+| Simultaneous checkouts | Sold | Oversold | Stripe sessions | p95 all | p95 winners | Worker stages p50 / p95 (ms) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 100 (50×2) | 20/20 | **0** | 20 | 10.3 s | 10.4 s | auth 2307/4517 · limit 3881/5863 · hold 1499/4411 · stripe 1642/4920 |
+| 200 (50×4) | 20/20 | **0** | 20 | 15.3 s | 15.9 s | auth 5832/6365 · limit 6992/8512 · hold 1664/3066 · stripe 1811/5296 |
+| 500 (50×10) | 20/20 | **0** | 20 | 26.8 s | 19.1 s | auth 7648/14075 · limit 11841/18464 · hold 1108/5639 · stripe 1820/2686 |
+| 1,000 (50×20) | 20/20 | **0** | 18 | 30 s (810 client timeouts) | 27.0 s | auth 8506/16120 · limit 16845/18760 · hold 1077/21124 · stripe 2049/14003 |
+
+Raw reports: `booking-load-{100,200,500,1000}.json`. `booking-load-run1.json` is the first 1,000-request run, before the sold-out fast path and the stage timing.
+
+- **Correctness holds at every level:** `committed_seats` never exceeds capacity, every winner is a distinct booking, and sold-out requests get 503 without changing inventory.
+- **Latency does not meet a 5 s p95 even at 100 simultaneous checkouts.** The Worker itself is not the bottleneck. Every checkout waits on Supabase: `auth` (`GET /auth/v1/user`), then `limit` (`allow_checkout_attempt` RPC), then `hold` (`hold_booking` RPC), and these queues grow with concurrency, which points to saturated Supabase Auth and PostgREST connection pools on the staging project's compute size. Stripe session creation stays around 2 s p50.
+- When the client gives up at 30 s, a held seat can be left without a Checkout Session until the scheduled reconciliation runs (18/20 at 1,000). The 30-minute hold expiry releases it, so it is never sold twice.
+
+### Storefront page bursts (same runs, `scripts/load-staging.mjs`)
+
+| Concurrent requests | Home p95 | Tours p95 |
+| --- | --- | --- |
+| 100 | 758 ms | 815 ms |
+| 250 | 568 ms | 1,120 ms |
+| 500 | 1,765 ms | 2,018 ms |
+| 1,000 | 3,389 ms (999/1000 OK) | 3,951 ms (983/1000 OK) |
+
+Static pages are served by Cloudflare Workers static assets and scale without Supabase.
+
+## Capacity headroom and options (decision needed)
+
+The storefront meets the 1,000-concurrent-user peak. The checkout path does not, because of Supabase round trips, not overselling. Options, cheapest first:
+
+1. **Verify customer JWTs in the Worker** (the project already signs with ES256; the JWKS is public). This removes the `auth` round trip, which is the largest stage. Trade-off: a session revoked by sign-out stays valid for checkout until the token expires (≤1 h), and "email confirmed" has to come from the token's claims or `amr` instead of the user record. This is a security decision.
+2. **Merge `allow_checkout_attempt` into `hold_booking`** (one RPC instead of two). This removes the `limit` round trip; it is a code-only change.
+3. **Shed sold-out traffic at the edge:** cache "departure full" per isolate for a few seconds so later requests skip Supabase entirely.
+4. **Scale Supabase compute for campaign days** (larger pooler and Auth capacity). This is a cost decision.

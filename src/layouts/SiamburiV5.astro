@@ -185,12 +185,13 @@ document.addEventListener('click', function(event) {
   // No hero <link rel=preload>: Chrome treats the full-bleed hero as background, so LCP is the headline text and an
   // early 80 KB image fetch only competes with it (simulated mobile FCP 2.9 s -> 1.1 s).
   body = body
+    // The full-bleed hero is treated as background (LCP is the headline), so it gets no priority boost.
     .replace('fetchpriority="high" src="assets/img/tour-fuji.jpg"',
-      `fetchpriority="high" srcset="${srcset}" sizes="max(100vw, 150vh)" src="assets/img/tour-fuji.jpg"`)
+      `srcset="${srcset}" sizes="max(100vw, 150vh)" src="assets/img/tour-fuji.jpg"`)
     .replace('src="{{s.img}}" alt="{{s.place}}"',
       'src="{{s.img}}" srcset="{{s.srcset}}" sizes="max(100vw, 150vh)" fetchpriority="{{s.priority}}" loading="{{s.loading}}" alt="{{s.place}}"')
     .replace("img: x.img, pressed:",
-      `img: x.img, srcset: i === 0 ? ${JSON.stringify(srcset)} : null, priority: on ? 'high' : 'low', loading: on ? 'eager' : 'lazy', pressed:`);
+      `img: x.img, srcset: i === 0 ? ${JSON.stringify(srcset)} : null, priority: on ? 'auto' : 'low', loading: on ? 'eager' : 'lazy', pressed:`);
   // Inactive hero slides stay out of rendering: their lazy images otherwise paint as alt text, then grow (CLS) and become late LCP candidates.
   // Hero images fill their layer even before they load, so a pending image never grows from its alt-text box.
   body = body.replaceAll('style="width: 100%; height: 100%; object-fit: cover; object-position: center', 'style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center')
@@ -225,9 +226,11 @@ for (const path of imagePaths) {
 let pageDescription = '';
 head = head.replace(/<meta\s+name="description"\s+content="([^"]*)"\s*\/?>\s*/i, (_, value) => { pageDescription = value; return ''; })
   .replace(/<meta\s+property="og:[^"]+"\s+content="[^"]*"\s*\/?>\s*/gi, '');
-// Google Fonts must not block first render: preload the stylesheet and apply it once it arrives.
+// Google Fonts must stay off the first-paint path. These template pages are style/layout heavy, so even an async
+// stylesheet lands its ~95 KB of fonts before first paint; attach it after load instead (Lighthouse mobile FCP 2.9 s -> 1.4 s,
+// CLS unchanged because text already renders in the fallback face).
 head = head.replace(/<link href="(https:\/\/fonts\.googleapis\.com\/css2[^"]+)" rel="stylesheet">/i, (_, href) =>
-  `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="${href}"><link rel="stylesheet" href="${href}" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="${href}"></noscript>`);
+  `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><script>addEventListener('load',function(){var l=document.createElement('link');l.rel='stylesheet';l.href=${JSON.stringify(decode(href))};document.head.appendChild(l)})</script><noscript><link rel="stylesheet" href="${href}"></noscript>`);
 const bodyParts = body.split(page.id === 'tours' ? '<!-- LIVE_CATALOG -->' : '<!-- LIVE_TOURS -->');
 ---
 <!doctype html>

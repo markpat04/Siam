@@ -8,7 +8,7 @@ import { join } from 'node:path';
 
 const origin = new URL(process.env.SIAM_SITE_URL || 'https://siam-staging.mark254741.workers.dev');
 assert.ok(!/siamburitour\.com$/.test(origin.hostname), 'Lighthouse audits run against staging only');
-const outDir = process.argv[2] || 'docs/evidence/performance/lighthouse';
+const outDir = process.argv[2] || 'lighthouse-reports'; // raw reports are large; commit only summary.json
 mkdirSync(outDir, { recursive: true });
 const runs = Number(process.env.SIAM_LH_RUNS || 3);
 
