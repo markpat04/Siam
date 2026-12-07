@@ -22,6 +22,18 @@ async function google(url, token, body) {
   if (!result.ok) throw new Error(`Google API returned ${result.status}`);
   return result.json();
 }
+/** Impressions, clicks and click-through rate per recommendation slot. */
+export function recommendationSlots(rows) {
+  const slots = new Map();
+  for (const row of rows) {
+    if (row.position == null || (row.event_type !== 'impression' && row.event_type !== 'tour_click')) continue;
+    const slot = slots.get(row.position) ?? { position: row.position, impressions: 0, clicks: 0 };
+    if (row.event_type === 'impression') slot.impressions++; else slot.clicks++;
+    slots.set(row.position, slot);
+  }
+  return [...slots.values()].sort((a, b) => a.position - b.position)
+    .map(slot => ({ ...slot, ctr: slot.impressions ? Math.round(slot.clicks / slot.impressions * 1000) / 1000 : null }));
+}
 export async function analyticsReportRoute(request, env) {
   if (new URL(request.url).pathname !== '/api/admin/analytics') return null;
   if (request.method !== 'GET') return new Response(null, { status: 405, headers: { ...headers, Allow: 'GET' } });
@@ -32,11 +44,11 @@ export async function analyticsReportRoute(request, env) {
   if (!access.ok || await access.json() !== true) return new Response(null, { status: 403, headers });
   const now = new Date().toISOString();
   const since = new Date(Date.now() - 30 * 86400000).toISOString();
-  const events = await fetch(new URL(`/rest/v1/analytics_events?select=event_type,occurred_at,tour_id,source,campaign&occurred_at=gte.${encodeURIComponent(since)}&order=occurred_at.desc&limit=10000`, env.SIAM_SUPABASE_URL), { headers: { apikey: env.SIAM_SUPABASE_SERVICE_ROLE_KEY, authorization: `Bearer ${env.SIAM_SUPABASE_SERVICE_ROLE_KEY}` } });
+  const events = await fetch(new URL(`/rest/v1/analytics_events?select=event_type,occurred_at,tour_id,source,campaign,position&occurred_at=gte.${encodeURIComponent(since)}&order=occurred_at.desc&limit=10000`, env.SIAM_SUPABASE_URL), { headers: { apikey: env.SIAM_SUPABASE_SERVICE_ROLE_KEY, authorization: `Bearer ${env.SIAM_SUPABASE_SERVICE_ROLE_KEY}` } });
   if (!events.ok) return new Response(null, { status: 502, headers });
   const rows = await events.json();
   const funnel = Object.fromEntries(['impression','tour_click','search','availability','messenger_click','purchase','refund'].map(type => [type, rows.filter(row => row.event_type === type).length]));
-  const report = { refreshed_at: now, window_start: since, funnel, event_limit_reached: rows.length === 10000,
+  const report = { refreshed_at: now, window_start: since, funnel, recommendations: recommendationSlots(rows), event_limit_reached: rows.length === 10000,
     ga4: { status: 'unconfigured' }, search_console: { status: 'unconfigured' } };
   let token = null;
   try { token = await googleAccessToken(env); }

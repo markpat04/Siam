@@ -1,4 +1,5 @@
 ---
+import AnalyticsConsent from '../components/AnalyticsConsent.astro';
 import { getImage } from 'astro:assets';
 import PublishedTourCards from '../components/PublishedTourCards.astro';
 import ImportedTourCards from '../components/ImportedTourCards.astro';
@@ -220,6 +221,7 @@ const bodyParts = body.split(page.id === 'tours' ? '<!-- LIVE_CATALOG -->' : '<!
         <Fragment set:html={part} />
       </>
     ))}
+    <AnalyticsConsent locale="th" />
   </body>
 </html>
 <style is:global>

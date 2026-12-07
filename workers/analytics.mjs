@@ -2,9 +2,12 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const types = new Set(['impression','tour_click','search','availability','messenger_click']);
 const noStore = { 'Cache-Control': 'no-store' };
 
-async function db(env, path, method, body) {
+const int = (value, max) => value == null || (Number.isInteger(value) && value >= 0 && value <= max);
+const pagePattern = /^\/[A-Za-z0-9/_.%-]{0,127}$/;
+
+async function db(env, path, method, body, prefer = 'return=minimal') {
   const response = await fetch(new URL(`/rest/v1/${path}`, env.SIAM_SUPABASE_URL), {
-    method, headers: { apikey: env.SIAM_SUPABASE_SERVICE_ROLE_KEY, authorization: `Bearer ${env.SIAM_SUPABASE_SERVICE_ROLE_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    method, headers: { apikey: env.SIAM_SUPABASE_SERVICE_ROLE_KEY, authorization: `Bearer ${env.SIAM_SUPABASE_SERVICE_ROLE_KEY}`, 'Content-Type': 'application/json', Prefer: prefer },
     body: body && JSON.stringify(body),
   });
   return response;
@@ -26,10 +29,15 @@ export async function analyticsRoute(request, env) {
   if (input.consent !== true || !types.has(input.event_type) ||
       (input.tour_id != null && !uuid.test(input.tour_id)) ||
       (input.campaign != null && !/^[a-zA-Z0-9_-]{1,64}$/.test(input.campaign)) ||
-      (input.source != null && !['site','campaign','messenger'].includes(input.source))) return new Response(null, { status: 400, headers: noStore });
+      (input.source != null && !['site','campaign','messenger'].includes(input.source)) ||
+      (input.event_id != null && !uuid.test(input.event_id)) || !int(input.seq, 100000) ||
+      !int(input.position, 999) || !int(input.results, 1000) ||
+      (input.page != null && (typeof input.page !== 'string' || !pagePattern.test(input.page)))) return new Response(null, { status: 400, headers: noStore });
   const row = { visitor_id: input.visitor_id, event_type: input.event_type, consent: true,
-    tour_id: input.tour_id ?? null, campaign: input.campaign ?? null, source: input.source ?? 'site' };
-  const result = await db(env, 'analytics_events', 'POST', row);
+    tour_id: input.tour_id ?? null, campaign: input.campaign ?? null, source: input.source ?? 'site',
+    event_id: input.event_id ?? null, seq: input.seq ?? null, page: input.page ?? null, position: input.position ?? null, results: input.results ?? null };
+  // A retried beacon carries the same event_id; the duplicate is ignored rather than counted twice.
+  const result = await db(env, 'analytics_events?on_conflict=event_id', 'POST', row, 'return=minimal,resolution=ignore-duplicates');
   return new Response(null, { status: result.ok ? 204 : 502, headers: noStore });
 }
 

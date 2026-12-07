@@ -127,7 +127,7 @@ const th = locale === 'th';
         if (!response.ok) throw new Error();
         const rows = await response.json();
         if (request !== version) return;
-        recordEvent('availability', section.dataset.tour);
+        recordEvent('availability', section.dataset.tour, { results: Math.min(rows.filter((row: { bookable: boolean }) => row.bookable).length, 1000) });
         status.textContent = rows.length ? '' : (th ? 'ยังไม่มีรอบเปิดจอง' : 'No open departures.');
         for (const row of rows) {
           const item = document.createElement('li');
