@@ -2,8 +2,9 @@
 // Serves ./dist statically, screenshots each page at 320/390/768/1440 px,
 // and asserts there is no horizontal scroll and no undersized tap targets.
 // Usage: node scripts/verify-ui.mjs <screenshot-dir> [--no-assert]
+// Set SIAM_UI_ORIGIN (e.g. the staging URL) to check a deployed site instead of ./dist; never production.
 import { createServer } from 'node:http';
-import { readFile, mkdir } from 'node:fs/promises';
+import { readFile, readdir, mkdir } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { chromium } from 'playwright';
 
@@ -24,7 +25,10 @@ const server = createServer(async (req, res) => {
   }
   res.writeHead(404).end();
 }).listen(0);
-const origin = `http://localhost:${server.address().port}`;
+const remote = process.env.SIAM_UI_ORIGIN ? new URL(process.env.SIAM_UI_ORIGIN) : null;
+if (remote && /siamburitour\.com$/.test(remote.hostname)) throw new Error('UI checks run against staging only');
+const origin = remote ? remote.origin : `http://localhost:${server.address().port}`;
+const firstDir = async path => (await readdir(new URL(path, root), { withFileTypes: true }).catch(() => [])).find(entry => entry.isDirectory())?.name;
 
 const pages = [
   ['th-home', '/'], ['en-home', '/en/'], ['th-tours', '/tours'], ['en-tours', '/en/tours/'],
@@ -34,6 +38,13 @@ const pages = [
   ['th-tour', '/tour'], ['th-booking', '/booking'], ['th-booking-result', '/booking-result'],
   ['th-proposal', '/proposal'], ['th-photo-credit', '/photo-credit'],
 ];
+// Generated detail pages: one of each kind that this build contains.
+const itravels = process.env.SIAM_UI_ITRAVELS ?? await firstDir('itravels/');
+if (itravels) pages.push(['th-tour-detail', `/itravels/${itravels}/`]);
+const tour = await firstDir('tour/');
+if (tour) pages.push(['th-published-tour', `/tour/${tour}/`], ['en-published-tour', `/en/tours/${tour}/`]);
+const destination = await firstDir('destinations/');
+if (destination) pages.push(['th-destination', `/destinations/${destination}/`], ['en-destination', `/en/destinations/${destination}/`]);
 const widths = [320, 390, 768, 1440];
 
 await mkdir(out, { recursive: true });

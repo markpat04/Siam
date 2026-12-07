@@ -4,6 +4,8 @@ import { defineConfig } from 'astro/config';
 export default defineConfig({
   site: process.env.SIAM_SITE_URL ?? 'http://localhost:8787',
   build: { format: 'preserve' },
+  // iTravels catalogue photos are resized at build time (src/lib/remote-image.ts).
+  image: { remotePatterns: [{ protocol: 'https', hostname: '**.itravels.center' }] },
   integrations: [{
     name: 'siamburi-v5-assets',
     hooks: {
