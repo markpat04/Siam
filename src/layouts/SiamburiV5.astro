@@ -8,6 +8,7 @@ import { publishedTours } from '../lib/publication.mjs';
 import { importedTours, availablePeriods } from '../lib/itravels.mjs';
 import { homeTours as rawHomeTours, homeThemes as rawHomeThemes, homeHero, homeDeals } from '../lib/v5-home-data.mjs';
 import { remoteImage } from '../lib/remote-image';
+import { fillThemePanel } from '../lib/v5-theme-panel.mjs';
 import { storefrontPages } from '../lib/storefront-pages';
 import SeoMeta from '../components/SeoMeta.astro';
 import Fonts from '../components/Fonts.astro';
@@ -73,7 +74,7 @@ if (page.id === 'index') {
     .replace(/photo: \{ jp1:[\s\S]*?noPhoto: !\{ jp1:[\s\S]*?\}\[t.id\],/, "photo: t.image || '', hasPhoto: !!t.image, noPhoto: !t.image,");
   body = body.replace(/photo: \(\{ mu:[\s\S]*?thumb: 'flex: none;/,
     "photo: x[5] || '', hasPhoto: !!x[5], path: x[4], thumb: 'flex: none;");
-  body = body.replace("var promos = [", "var promos = [")
+  body = body
     .replace(/\{ badge: '🔥 ลดเดือด −฿2,000', off: 2000,/, "{ badge: 'รอบเดินทาง', off: 0,")
     .replace(/\{ badge: '⚡ มาแรงสัปดาห์นี้', off: 0,/, "{ badge: 'รอบเดินทาง', off: 0,")
     .replace(/\{ badge: '● เหลือ 3 ที่สุดท้าย', off: 0,/, "{ badge: 'รอบเดินทาง', off: 0,")
@@ -96,7 +97,6 @@ if (page.id === 'index') {
     .replace('href="#tours" style="align-self: flex-start; margin-top: auto; font-weight: 700; font-size: 15px; padding-top: 4px; text-align: left">ดูทัวร์สายมูทั้งหมด', 'href="/tours?theme=mu#itravels-tours" style="align-self: flex-start; margin-top: auto; font-weight: 700; font-size: 15px; padding-top: 4px; text-align: left">ดูทัวร์สายมูทั้งหมด')
     .replaceAll('ดูทั้งหมด 107 โปรแกรม', `ดูทั้งหมด ${importedTours.length} โปรแกรม`)
     .replaceAll('104 โปรแกรม', `${importedTours.length} โปรแกรม`);
-  body = body.replaceAll('SECRET DEAL · ดีลลับ', 'ทัวร์น่าสนใจ');
   const firstDeal = homeDeals[0];
   body = body.replace('ฮอกไกโด ซัปโปโร โอตารุ 6 วัน 4 คืน', escape(firstDeal.title))
     .replace('เดินทาง ก.พ. 2570 · เหลือ 5 ที่นั่ง', escape(firstDeal.detail))
@@ -144,19 +144,7 @@ document.addEventListener('click', function(event) {
 </script><script src="assets/js/dc-boot.js"></script>`);
   const themeStatic = homeThemes.mu ?? [];
   body = body.replace(/(<div class="themepanel"[\s\S]*?)(<!-- TOURS -->)/, (_, section, end) => {
-    if (!themeStatic.length) {
-      section = section.replace(/<a class="card"[\s\S]*?<\/a>/g, '');
-    }
-    const oldNames = ['มูไต้หวัน ขอคู่ที่วัดหลงซาน ไหว้เทพเจ้าแห่งความรัก', 'เกียวโต มูทะลุประตูแดง ศาลเจ้าจิ้งจอกฟูชิมิ อินาริ', 'ไหว้พระ 9 วัด เสริมดวงรับปีใหม่ (One Day)'];
-    const oldPrices = ['15,900', '22,900', '1,290'];
-    const oldImages = ['assets/img/mu-longshan.jpg', 'assets/img/mu-inari.jpg', 'assets/img/wat-ratchanatda.jpg'];
-    for (let i = 0; i < 3; i++) {
-      const tour = themeStatic[i];
-      if (!tour) continue;
-      section = section.replace(oldNames[i], escape(tour[0])).replace(oldPrices[i], escape(tour[2]))
-        .replace(oldImages[i], escape(tour[5] || ''));
-      section = section.replace('href="/tours" class="card"', `href="${escape(tour[4])}" class="card"`);
-    }
+    section = fillThemePanel(section, themeStatic);
     section = section.replace(/^.*(?:ลดเดือด|มาแรงสัปดาห์นี้|เหลือ 3 ที่สุดท้าย).*$/gm, '');
     section = section.replace('฿17,900', 'ราคาเริ่มต้น');
     return section + end;
