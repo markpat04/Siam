@@ -334,6 +334,12 @@ export async function checkoutInput(request) {
     reader.releaseLock();
   }
 }
+// Per-isolate hint only: the locked database check still decides every sale. A retry of
+// an already-held request key on a full departure waits out this TTL before it succeeds.
+const SOLD_OUT_TTL_MS = 5000;
+const soldOut = new Map();
+export function clearSoldOutCache() { soldOut.clear(); }
+
 export async function checkoutRoute(request, env, ctx) {
   const url = new URL(request.url),
     path = url.pathname;
@@ -399,6 +405,35 @@ export async function checkoutRoute(request, env, ctx) {
     const authorization = request.headers.get("authorization");
     if (!authorization?.startsWith("Bearer "))
       return new Response(null, { status: 401, headers });
+    const checkout = path === "/api/checkout" && request.method === "POST";
+    let input;
+    if (checkout) {
+      const parsed = await checkoutInput(request);
+      if (parsed.status)
+        return new Response(null, { status: parsed.status, headers });
+      ({ input } = parsed);
+      if (
+        ![input.departure, input.request_key].every(
+          (v) =>
+            typeof v === "string" &&
+            /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(v),
+        ) ||
+        (input.locale !== undefined && !["en", "th"].includes(input.locale)) ||
+        !Number.isInteger(input.adults) ||
+        !Number.isInteger(input.children) ||
+        input.adults < 0 ||
+        input.children < 0 ||
+        input.adults + input.children < 1 ||
+        input.adults + input.children > 10000
+      )
+        return new Response(null, { status: 400, headers });
+      // Peak load: skip auth and the database for a departure this isolate just saw sold out.
+      const full = soldOut.get(input.departure);
+      if (full && full.until > Date.now() && input.adults + input.children >= full.seats) {
+        mark("soldout");
+        throw new Error("Departure unavailable");
+      }
+    }
     const auth = await fetch(new URL("/auth/v1/user", env.SIAM_SUPABASE_URL), {
       headers: { apikey: env.SIAM_SUPABASE_PUBLISHABLE_KEY, authorization },
     });
@@ -434,33 +469,7 @@ export async function checkoutRoute(request, env, ctx) {
     }
     if (path !== "/api/checkout" || request.method !== "POST")
       return new Response(null, { status: 405, headers });
-    const parsed = await checkoutInput(request);
-    if (parsed.status)
-      return new Response(null, { status: parsed.status, headers });
-    const { input } = parsed;
-    if (
-      ![input.departure, input.request_key].every(
-        (v) =>
-          typeof v === "string" &&
-          /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(v),
-      ) ||
-      (input.locale !== undefined && !["en", "th"].includes(input.locale)) ||
-      !Number.isInteger(input.adults) ||
-      !Number.isInteger(input.children) ||
-      input.adults < 0 ||
-      input.children < 0 ||
-      input.adults + input.children < 1 ||
-      input.adults + input.children > 10000
-    )
-      return new Response(null, { status: 400, headers });
-    const allowed = await rpc(env, "allow_checkout_attempt", { p_customer: user.id });
-    mark("limit");
-    if (allowed !== true)
-      return new Response(null, {
-        status: 429,
-        headers: { ...timed(), "Retry-After": "60" },
-      });
-    const b = await rpc(env, "hold_booking", {
+    const held = await rpc(env, "checkout_hold", {
       p_customer: user.id,
       p_key: input.request_key,
       p_departure: input.departure,
@@ -469,6 +478,21 @@ export async function checkoutRoute(request, env, ctx) {
       p_locale: input.locale ?? "en",
     });
     mark("hold");
+    if (held?.status === "limited")
+      return new Response(null, {
+        status: 429,
+        headers: { ...timed(), "Retry-After": "60" },
+      });
+    if (held?.status !== "ok") {
+      if (held?.message === "Departure unavailable")
+        soldOut.set(input.departure, {
+          until: Date.now() + SOLD_OUT_TTL_MS,
+          // Smaller parties may still fit; only block requests at least this large.
+          seats: Math.min(input.adults + input.children, soldOut.get(input.departure)?.until > Date.now() ? soldOut.get(input.departure).seats : Infinity),
+        });
+      throw new Error(held?.message ?? "Hold failed");
+    }
+    const b = held.booking;
     const s = await reconcileBooking(env, b);
     mark("stripe");
     return Response.json(
