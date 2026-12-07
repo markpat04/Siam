@@ -7,7 +7,7 @@ const layout = await readFile('src/layouts/SiamburiV5.astro', 'utf8');
 
 test('theme picker uses the 3D theme illustrations', async () => {
   for (const id of ['mu', 'history', 'food', 'nature', 'shop']) {
-    assert.match(template, new RegExp(`${id}: 'assets/img/theme-${id}\.jpg'`));
+    assert.match(template, new RegExp(`${id}: 'assets/img/theme-${id}\\.jpg'`));
     await access(`siamburi-v5/assets/img/theme-${id}.jpg`);
   }
 });
