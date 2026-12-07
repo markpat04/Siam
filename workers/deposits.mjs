@@ -30,6 +30,7 @@ export function depositSelection(catalog, input, email, today) {
     locale,
     amount: quote.deposit_satang,
     snapshot: {
+      tour_slug: 'itravels-' + input.tour.toLowerCase(),
       tour: { th: { title: tour.name }, en: { title: tour.name } },
       travel_date: period.start,
       customer_email: email.trim().toLowerCase(),

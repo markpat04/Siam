@@ -91,6 +91,8 @@ const money = new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB
       if (response.status === 409) throw new Error('รอบนี้ไม่พร้อมรับมัดจำแล้ว กรุณาเลือกรอบอื่นหรือทักทีม');
       if (!response.ok) throw new Error('ชำระเงินไม่สำเร็จ กรุณาลองอีกครั้งเพื่อดำเนินการจองเดิม');
       const result = await response.json();
+      // An expired hold cannot be resumed: the next attempt must start a new booking.
+      if (!result.url) try { localStorage.removeItem(storageKey); } catch {}
       location.assign(result.url || '/booking-status?booking=' + result.booking_id);
     }
     form.addEventListener('submit', async event => {

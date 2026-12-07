@@ -464,9 +464,12 @@ async function refreshDeposits() {
     const confirm = document.createElement('button'); confirm.type = 'button'; confirm.textContent = 'Seats confirmed → prepare balance proposal';
     confirm.addEventListener('click', () => void run(async () => {
       if (!note.value.trim()) throw new Error('Enter the phone confirmation note.');
+      const tour = supplierTours.find(t => t.code === d.tour_code);
+      if (!tour) throw new Error('This iTravels tour is no longer in the catalog. Prepare the balance proposal manually.');
+      // Prepare the proposal's tour first: once confirmed, the booking leaves this queue.
+      const record = d.balance_satang > 0 ? await supplierTourRecord(tour) : null;
       checked(await client.rpc('confirm_itravels_deposit', { p_booking: b.id, p_note: note.value.trim() }));
-      const tour = supplierTours.find(t => t.code === d.tour_code) ?? { code: d.tour_code, name: b.snapshot.tour.th.title, highlight: '', countries: [], itinerary: [], image: null };
-      const record = await supplierTourRecord(tour);
+      if (!record) { status.textContent = 'Seats confirmed. The deposit covers the full price.'; await refreshDeposits(); return; }
       const form = element('proposal-form');
       form.elements.email.value = b.snapshot.customer_email;
       form.elements.tour.value = record.id;
