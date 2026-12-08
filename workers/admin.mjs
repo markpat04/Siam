@@ -105,15 +105,15 @@ export default {
     }
     // Public pages revalidate on every visit, so a release shows up at once while repeat visits get a 304 and
     // back/forward navigation can use the bfcache. The assets binding sends no ETag for HTML, so derive one
-    // from the page bytes.
+    // from the page bytes. It is a weak ETag because Cloudflare drops strong ETags when it compresses HTML.
     const body = await asset.arrayBuffer();
     const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', body));
-    const etag = `"${[...digest.slice(0, 16)].map(byte => byte.toString(16).padStart(2, '0')).join('')}"`;
+    const tag = `"${[...digest.slice(0, 16)].map(byte => byte.toString(16).padStart(2, '0')).join('')}"`;
     const headers = new Headers(asset.headers);
     headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
-    headers.set('ETag', etag);
+    headers.set('ETag', `W/${tag}`);
     const ifNoneMatch = request.headers.get('if-none-match') ?? '';
-    if (ifNoneMatch.split(',').some(tag => tag.trim().replace(/^W\//, '') === etag)) {
+    if (ifNoneMatch.split(',').some(candidate => candidate.trim().replace(/^W\//, '') === tag)) {
       headers.delete('Content-Length');
       return new Response(null, { status: 304, headers });
     }

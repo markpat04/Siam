@@ -36,7 +36,7 @@ test('private pages are never stored', async () => {
   for (const path of ['/bookings-guide', '/tours', '/proposals-info']) {
     const response = await worker.fetch(new Request(`https://siam.example${path}`), env, {});
     assert.equal(response.headers.get('cache-control'), 'public, max-age=0, must-revalidate', path);
-    assert.match(response.headers.get('etag'), /^"[0-9a-f]{32}"$/);
+    assert.match(response.headers.get('etag'), /^W\/"[0-9a-f]{32}"$/);
   }
 });
 
@@ -47,11 +47,11 @@ test('public pages answer a matching If-None-Match with 304 and change ETag when
   const first = await get({});
   const etag = first.headers.get('etag');
   assert.equal(await first.text(), 'release one');
-  const repeat = await get({ 'If-None-Match': `W/${etag}` });
+  const repeat = await get({ 'If-None-Match': etag });
   assert.equal(repeat.status, 304);
   assert.equal(await repeat.text(), '');
   page = 'release two';
-  const changed = await get({ 'If-None-Match': etag });
+  const changed = await get({ 'If-None-Match': etag.slice(2) });
   assert.equal(changed.status, 200);
   assert.notEqual(changed.headers.get('etag'), etag);
   assert.equal(await changed.text(), 'release two');
