@@ -41,11 +41,14 @@ for (const [name, path, indexable] of pages) {
 const home = await read('/');
 assert.match(home, /"@type":"WebSite"/);
 assert.ok(home.includes('id="themes"'));
-assert.ok(home.includes('window.__SIAM_REAL_HOME'));
+// The home page is rendered by Astro components (#48); it must not fall back to the hydrated V5 template engine.
+assert.ok(!home.includes('window.__SIAM_REAL_HOME') && !home.includes('dc-core.js'), 'home page ships the retired template engine');
 assert.ok(!home.includes('มูไต้หวัน ขอคู่ที่วัดหลงซาน'));
 assert.ok(!home.includes('SBT-JP01'));
 // Responsive optimised hero. It has no priority boost: LCP is the headline text (#13).
-assert.match(home, /<img srcset="[^"]+\.(?:avif|webp)[^"]+" sizes="max\(100vw, 150vh\)" src="[^"]+\.(?:avif|webp)"/);
+const hero = home.match(/<img\b[^>]*sizes="max\(100vw, 150vh\)"[^>]*>/)?.[0] ?? '';
+assert.match(hero, /\bsrcset="[^"]+\.(?:avif|webp) \d+w/, 'hero has a responsive srcset');
+assert.match(hero, /\bsrc="[^"]+\.(?:avif|webp)"/, 'hero src is optimised');
 assert.ok(!/<link rel="preload" as="image"/.test(home), 'home hero must not be preloaded');
 assert.match(await read('/assets/css/site.css'), /@media/);
 assert.ok(!home.includes('href="/th/#tours"'));
