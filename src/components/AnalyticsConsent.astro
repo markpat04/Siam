@@ -11,4 +11,6 @@ const { preferencesButton = false } = Astro.props;
   <button type="button" data-analytics-choice="no" style="min-height:40px;padding:0 14px">{th ? 'ไม่อนุญาต' : 'Decline'}</button>
 </aside>
 {preferencesButton && <p style="text-align:center;margin:12px 0"><button type="button" id="analytics-preferences">{th ? 'ตั้งค่าข้อมูลการใช้งาน' : 'Analytics preferences'}</button></p>}
+<!-- The inline display:flex above beats the browser's own [hidden] rule, so hide it explicitly on every page. -->
+<style is:global>#analytics-consent[hidden]{display:none!important}</style>
 <script src="../lib/analytics-client.mjs"></script>
