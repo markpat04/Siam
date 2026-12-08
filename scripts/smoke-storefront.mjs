@@ -85,7 +85,8 @@ if (imported.length) {
     assert.ok(sitemap.includes(new URL(path, site).href), `Sitemap includes ${path}`);
   }
   for (const tour of homeTours) assert.ok(home.includes(tour.path), `Home links to featured ${tour.code}`);
-  assert.equal(home.split('<!-- TOURS -->')[1].split('<!-- OUTING -->')[0].match(/<article class="card"/g)?.length ?? 0, homeTours.length);
+  // Featured tour cards are the only articles with data-key (src/components/home/Tours.astro).
+  assert.equal(home.match(/<article class="card" data-key=/g)?.length ?? 0, homeTours.length, 'one featured card per home tour');
   for (const tour of live ? imported.slice(0, 2) : imported) {
     const detail = await read(importedTourPath(tour.code));
     assert.ok(detail.includes(importedInquiryLink(tour.code).replaceAll('&', '&amp;')), `Facebook inquiry for ${tour.code}`);
