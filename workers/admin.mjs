@@ -98,10 +98,25 @@ export default {
     if (pathname.startsWith('/api/admin/')) return new Response(null, { status: 404, headers: noStore });
     const asset = await env.ASSETS.fetch(request);
     if (pathname !== '/release.json' && pathname !== '/sitemap.xml' && !asset.headers.get('content-type')?.startsWith('text/html')) return asset;
-    const response = new Response(asset.body, asset);
-    // Public pages revalidate against the asset ETag on every visit, so a release shows up at once while
-    // repeat visits get a 304 and back/forward navigation can use the bfcache. Private pages are never stored.
-    response.headers.set('Cache-Control', pathname === '/release.json' || privatePage.test(pathname) ? 'no-store' : 'public, max-age=0, must-revalidate');
-    return response;
+    if (pathname === '/release.json' || privatePage.test(pathname) || asset.status !== 200) {
+      const response = new Response(asset.body, asset);
+      response.headers.set('Cache-Control', 'no-store');
+      return response;
+    }
+    // Public pages revalidate on every visit, so a release shows up at once while repeat visits get a 304 and
+    // back/forward navigation can use the bfcache. The assets binding sends no ETag for HTML, so derive one
+    // from the page bytes.
+    const body = await asset.arrayBuffer();
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', body));
+    const etag = `"${[...digest.slice(0, 16)].map(byte => byte.toString(16).padStart(2, '0')).join('')}"`;
+    const headers = new Headers(asset.headers);
+    headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
+    headers.set('ETag', etag);
+    const ifNoneMatch = request.headers.get('if-none-match') ?? '';
+    if (ifNoneMatch.split(',').some(tag => tag.trim().replace(/^W\//, '') === etag)) {
+      headers.delete('Content-Length');
+      return new Response(null, { status: 304, headers });
+    }
+    return new Response(request.method === 'HEAD' ? null : body, { status: 200, headers });
   },
 };
