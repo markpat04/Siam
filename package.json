@@ -11,7 +11,9 @@
     "check": "astro check",
     "test": "node --test",
     "serve": "wrangler dev",
-    "audit:seo": "node scripts/audit-seo.mjs"
+    "audit:seo": "node scripts/audit-seo.mjs",
+    "lint": "biome ci .",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-exclude=\"tests/**\" --test-coverage-lines=75 --test-coverage-branches=65 --test-coverage-functions=65"
   },
   "dependencies": {
     "@fontsource/anuphan": "5.3.1",
@@ -22,6 +24,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
+    "@biomejs/biome": "2.6.10",
     "@electric-sql/pglite": "0.6.1",
     "playwright": "1.65.1",
     "typescript": "5.9.3",

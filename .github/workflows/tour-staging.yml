@@ -9,8 +9,13 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: tour-staging-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   verify:
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -19,8 +24,11 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - name: Lint (Biome)
+        run: npm run lint
       - run: npm run check
-      - run: npm test
+      - name: Unit tests with coverage gate
+        run: npm run test:coverage
       - run: npm run build
       - run: node scripts/smoke-storefront.mjs
 
@@ -38,11 +46,14 @@ jobs:
           export SIAM_SUPABASE_PUBLISHABLE_KEY="$(jq -r .PUBLISHABLE_KEY <<< "$settings")"
           export SIAM_SUPABASE_SECRET_KEY="$(jq -r .SECRET_KEY <<< "$settings")"
           node scripts/smoke-admin.mjs
+      - name: Database guardrails (pgTAP RLS tests)
+        run: supabase test db
 
   staging:
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
     needs: verify
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     environment: staging
     concurrency:
       group: siam-tour-staging
