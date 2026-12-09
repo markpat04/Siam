@@ -11,8 +11,9 @@ select is_empty(
 );
 
 select is_empty(
-  $$ select tablename from pg_tables where schemaname = 'public'
-     and has_table_privilege('anon', format('public.%I', tablename), 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE') $$,
+  $$ select c.relname from pg_class c
+     where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v', 'm')
+       and has_table_privilege('anon', c.oid, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE') $$,
   'guests (anon) have no direct access to any public table'
 );
 
@@ -25,9 +26,10 @@ select is_empty(
 );
 
 select is_empty(
-  $$ select tablename from pg_tables where schemaname = 'public'
-     and tablename in ('stripe_events', 'booking_outbox', 'checkout_attempt_limits', 'analytics_events')
-     and has_table_privilege('authenticated', format('public.%I', tablename), 'SELECT,INSERT,UPDATE,DELETE') $$,
+  $$ select c.relname from pg_class c
+     where c.relnamespace = 'public'::regnamespace
+       and c.relname in ('stripe_events', 'booking_outbox', 'checkout_attempt_limits', 'analytics_events')
+       and has_table_privilege('authenticated', c.oid, 'SELECT,INSERT,UPDATE,DELETE') $$,
   'signed-in users cannot touch payment, outbox, rate-limit or analytics tables'
 );
 
