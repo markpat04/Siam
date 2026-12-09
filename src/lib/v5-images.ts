@@ -1,6 +1,8 @@
 import { getImage } from 'astro:assets';
 
-const localImages = import.meta.glob<{ default: ImageMetadata }>('../../siamburi-v5/assets/img/*.{jpg,png}', { eager: true });
+const localImages = import.meta.glob<{ default: ImageMetadata }>('../../siamburi-v5/assets/img/*.{jpg,png}', {
+  eager: true,
+});
 
 /** Source image metadata for a file in siamburi-v5/assets/img. */
 export function v5Source(file: string): ImageMetadata {

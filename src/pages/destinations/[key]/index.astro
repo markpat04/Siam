@@ -1,9 +1,9 @@
 ---
 import V5Public from '../../../layouts/V5Public.astro';
+import { destinationPath, destinations } from '../../../lib/destinations.mjs';
 import { publishedTours } from '../../../lib/publication.mjs';
-import { destinations, destinationPath } from '../../../lib/destinations.mjs';
-import { tourPath, tourImageSet } from '../../../lib/tours.mjs';
 import { cardImageSizes, destinationSeo } from '../../../lib/seo.mjs';
+import { tourImageSet, tourPath } from '../../../lib/tours.mjs';
 export function getStaticPaths(){return destinations(publishedTours).map(group=>({params:{key:group.key},props:{group}}));}
 const {group}=Astro.props;
 const title=`ทัวร์${group.names.th}`;

@@ -1,11 +1,23 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
+import test from 'node:test';
 
 const store = new Map();
-globalThis.localStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
+globalThis.localStorage = {
+  getItem: k => store.get(k) ?? null,
+  setItem: (k, v) => store.set(k, String(v)),
+  removeItem: k => store.delete(k),
+};
 globalThis.location = { href: 'https://siam.test/en/tours/?utm_campaign=songkran&email=a@b.c', pathname: '/en/tours/' };
 const beacons = [];
-Object.defineProperty(globalThis, 'navigator', { value: { sendBeacon: (url, blob) => { beacons.push({ url, blob }); return true; } }, configurable: true });
+Object.defineProperty(globalThis, 'navigator', {
+  value: {
+    sendBeacon: (url, blob) => {
+      beacons.push({ url, blob });
+      return true;
+    },
+  },
+  configurable: true,
+});
 const { recordEvent, setAnalyticsConsent, placement } = await import('../src/lib/analytics-client.mjs');
 
 test('nothing is sent without consent', () => {
@@ -30,12 +42,17 @@ test('consented events go by beacon with stable visitor, unique ids and ordered 
 test('withdrawing consent deletes server rows and forgets the visitor', () => {
   const previous = globalThis.fetch;
   let deleted;
-  globalThis.fetch = async (_url, init) => { deleted = init; return new Response(null, { status: 204 }); };
+  globalThis.fetch = async (_url, init) => {
+    deleted = init;
+    return new Response(null, { status: 204 });
+  };
   try {
     setAnalyticsConsent(false);
     assert.equal(deleted.method, 'DELETE');
     assert.equal(store.get('siam-analytics-visitor'), undefined);
-  } finally { globalThis.fetch = previous; }
+  } finally {
+    globalThis.fetch = previous;
+  }
 });
 
 test('placement is the slot among sibling tour cards', () => {

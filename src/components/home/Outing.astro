@@ -1,7 +1,7 @@
 ---
 import { outings } from '../../lib/v5-home-content.mjs';
-import { v5Image } from '../../lib/v5-images';
 import { outingNav, outingTrack } from '../../lib/v5-home-styles.mjs';
+import { v5Image } from '../../lib/v5-images';
 
 const photos = await Promise.all(outings.map(outing => v5Image(outing.photo)));
 ---
@@ -14,8 +14,8 @@ const photos = await Promise.all(outings.map(outing => v5Image(outing.photo)));
 <p style="margin: 10px 0 0; font-size: 16px; color: #6E5F56; max-width: 600px">จัดครบตั้งแต่รถ ที่พัก ห้องสัมมนา จนถึงกิจกรรมทีม — เคยดูแลกรุ๊ปองค์กรอย่าง Hitachi, Chevron และ Johnson Controls</p>
 </div>
 <div style="display: flex; gap: 10px">
-<button class="navbtn" type="button" data-outing-step="-1" aria-disabled="true" aria-label="แพ็กเกจก่อนหน้า" style={outingNav(false)}>← Previous</button>
-<button class="navbtn" type="button" data-outing-step="1" aria-disabled="false" aria-label="แพ็กเกจถัดไป" style={outingNav(true)}>Next →</button>
+<button class="navbtn" type="button" data-outing-step="-1" aria-disabled="true" aria-label="Previous: แพ็กเกจก่อนหน้า" style={outingNav(false)}>← Previous</button>
+<button class="navbtn" type="button" data-outing-step="1" aria-disabled="false" aria-label="Next: แพ็กเกจถัดไป" style={outingNav(true)}>Next →</button>
 </div>
 </div>
 </div>

@@ -3,22 +3,22 @@
 // (src/scripts/v5-home.ts) only drives the carousel, theme switcher, filters and saved tours.
 import AnalyticsConsent from '../components/AnalyticsConsent.astro';
 import Fonts from '../components/Fonts.astro';
-import SeoMeta from '../components/SeoMeta.astro';
-import Hero from '../components/home/Hero.astro';
-import Search from '../components/home/Search.astro';
 import Categories from '../components/home/Categories.astro';
-import Themes from '../components/home/Themes.astro';
-import Tours from '../components/home/Tours.astro';
-import Outing from '../components/home/Outing.astro';
+import Closing from '../components/home/Closing.astro';
 import Cruise from '../components/home/Cruise.astro';
 import DealsCustom from '../components/home/DealsCustom.astro';
-import Closing from '../components/home/Closing.astro';
-import baseCss from '../styles/v5-home.css?raw';
+import Hero from '../components/home/Hero.astro';
+import Outing from '../components/home/Outing.astro';
+import Search from '../components/home/Search.astro';
+import Themes from '../components/home/Themes.astro';
+import Tours from '../components/home/Tours.astro';
+import SeoMeta from '../components/SeoMeta.astro';
 import { importedTours } from '../lib/itravels.mjs';
 import { publishedTours } from '../lib/publication.mjs';
-import { homeTours, homeThemes } from '../lib/v5-home-data.mjs';
 import { remoteImage } from '../lib/remote-image';
 import { website } from '../lib/seo.mjs';
+import { homeThemes, homeTours } from '../lib/v5-home-data.mjs';
+import baseCss from '../styles/v5-home.css?raw';
 
 const tours = await Promise.all(homeTours.filter(tour => tour !== null).map(async tour => ({ ...tour, image: await remoteImage(tour.image) })));
 const themeTours = Object.fromEntries(await Promise.all(Object.entries(homeThemes).map(async ([id, list]) =>

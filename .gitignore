@@ -7,3 +7,6 @@
 /.dev.vars*
 /coverage/
 lighthouse-reports/
+lighthouse-ci/
+playwright-report/
+test-results/

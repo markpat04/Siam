@@ -6,8 +6,13 @@ import { chromium } from 'playwright';
 const site = new URL(process.env.SIAM_SITE_URL);
 const destination = process.env.SIAM_DESIGN_EVIDENCE_DIR;
 const pages = [
-  ['home', '/'], ['tours', '/tours'], ['booking-status', '/booking-status'], ['bookings-en', '/en/booking-status/'],
-  ['proposal', '/proposal'], ['outing', '/outing'], ['about', '/about'],
+  ['home', '/'],
+  ['tours', '/tours'],
+  ['booking-status', '/booking-status'],
+  ['bookings-en', '/en/booking-status/'],
+  ['proposal', '/proposal'],
+  ['outing', '/outing'],
+  ['about', '/about'],
 ];
 
 await mkdir(destination, { recursive: true });
@@ -34,13 +39,18 @@ try {
           await hero.first().waitFor();
           assert.match(await hero.first().evaluate(image => image.currentSrc), /\.(?:avif|webp)$/);
         }
-        for (const link of await page.locator('link[rel="stylesheet"], script[src], img[src]').evaluateAll(elements =>
-          elements.map(element => element.src || element.href))) {
+        for (const link of await page
+          .locator('link[rel="stylesheet"], script[src], img[src]')
+          .evaluateAll(elements => elements.map(element => element.src || element.href))) {
           if (new URL(link).origin !== site.origin) continue;
           const asset = await page.request.get(link);
           assert.ok(asset.ok(), `Could not load ${new URL(link).pathname} on ${path}`);
         }
-        await page.screenshot({ path: join(destination, `${device}-${name}.png`), animations: 'disabled', fullPage: true });
+        await page.screenshot({
+          path: join(destination, `${device}-${name}.png`),
+          animations: 'disabled',
+          fullPage: true,
+        });
       }
       if (device === 'desktop') {
         await page.goto(site.href);

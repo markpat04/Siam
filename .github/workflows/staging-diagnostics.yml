@@ -22,8 +22,10 @@ jobs:
       SIAM_DIAG_REFUND: ${{ inputs.refund }}
       SIAM_DIAG_BOOKING: ${{ inputs.booking }}
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with: { node-version: '24', cache: npm }
       - run: npm ci
       - run: node scripts/diagnose-sales.mjs
@@ -41,13 +43,15 @@ jobs:
       SIAM_DIAG_BOOKING: ${{ inputs.booking }}
       SIAM_HOSTED_EVIDENCE_DIR: sales-evidence
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with: { node-version: '24', cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: node scripts/hosted-sales-evidence.mjs
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with: { name: sales-evidence, path: sales-evidence/, retention-days: 7 }
   load-test:
@@ -65,8 +69,10 @@ jobs:
       SIAM_SUPABASE_SECRET_KEY: ${{ secrets.SIAM_SUPABASE_SECRET_KEY }}
       STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with: { node-version: '24', cache: npm }
       - run: npm ci
       - run: mkdir -p load-evidence
@@ -81,6 +87,6 @@ jobs:
         run: |
           SIAM_LOAD_PATH=/ SIAM_LOAD_REPORT=load-evidence/home-load.json node scripts/load-staging.mjs
           SIAM_LOAD_PATH=/tours SIAM_LOAD_REPORT=load-evidence/tours-load.json node scripts/load-staging.mjs
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with: { name: load-evidence, path: load-evidence/, retention-days: 7 }

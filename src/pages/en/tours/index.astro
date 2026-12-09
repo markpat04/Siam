@@ -1,9 +1,10 @@
 ---
 import V5Public from '../../../layouts/V5Public.astro';
+import { destinationPath, destinations } from '../../../lib/destinations.mjs';
 import { publishedTours } from '../../../lib/publication.mjs';
-import { tourImageSet, tourPath } from '../../../lib/tours.mjs';
-import { destinations, destinationPath } from '../../../lib/destinations.mjs';
 import { breadcrumbs, cardImageSizes, itemList } from '../../../lib/seo.mjs';
+import { tourImageSet, tourPath } from '../../../lib/tours.mjs';
+
 const structured = [breadcrumbs([{ name: 'Home', path: '/en/' }, { name: 'All tours', path: '/en/tours/' }]), itemList(publishedTours.map(tour => ({ name: tour.published.en.title, path: tourPath('en', tour.slug) })))];
 ---
 <V5Public locale="en" title="All tours | Siamburi Travel Tour" description="Browse every Siamburi Travel Tour itinerary in English: Thailand and international tours with clear dates, prices and Messenger support." paths={{th:'/tours',en:'/en/tours/'}} structured={structured}>

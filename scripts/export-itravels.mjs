@@ -28,14 +28,23 @@ async function all(path) {
 }
 
 function plain(value) {
-  return String(value ?? '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&#160;/gi, ' ')
-    .replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>')
-    .replace(/\s+/g, ' ').trim();
+  return String(value ?? '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;|&#160;/gi, ' ')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&amp;/gi, '&') // last, so "&amp;lt;" stays "&lt;" instead of becoming "<"
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 function https(value) {
-  try { const url = new URL(value); return url.protocol === 'https:' ? url.href : null; }
-  catch { return null; }
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' ? url.href : null;
+  } catch {
+    return null;
+  }
 }
 
 function price(value) {
@@ -56,15 +65,19 @@ const results = [];
 for (const program of programs) {
   if (!/^[A-Za-z0-9-]{1,60}$/.test(program.code ?? '')) throw new Error('Invalid iTravels program code');
   const detail = await get(`/api/v2/programs/${encodeURIComponent(program.code)}/`);
-  const rows = (byProgram.get(program.id) ?? []).map(period => ({
-    code: String(period.code ?? ''),
-    start: String(period.date_start ?? ''),
-    end: String(period.date_end ?? ''),
-    available: Number.isInteger(period.seat_available) ? period.seat_available : null,
-    status: String(period.status ?? ''),
-    adultPrice: price(period.prices?.find(item => item.type === 'ADULT')?.price ?? period.final_price),
-    originalAdultPrice: price(period.prices?.find(item => item.type === 'ADULT')?.price_before_discount ?? period.original_price),
-  })).filter(period => /^\d{4}-\d{2}-\d{2}$/.test(period.start));
+  const rows = (byProgram.get(program.id) ?? [])
+    .map(period => ({
+      code: String(period.code ?? ''),
+      start: String(period.date_start ?? ''),
+      end: String(period.date_end ?? ''),
+      available: Number.isInteger(period.seat_available) ? period.seat_available : null,
+      status: String(period.status ?? ''),
+      adultPrice: price(period.prices?.find(item => item.type === 'ADULT')?.price ?? period.final_price),
+      originalAdultPrice: price(
+        period.prices?.find(item => item.type === 'ADULT')?.price_before_discount ?? period.original_price,
+      ),
+    }))
+    .filter(period => /^\d{4}-\d{2}-\d{2}$/.test(period.start));
   rows.sort((a, b) => a.start.localeCompare(b.start));
   results.push({
     code: program.code,
@@ -76,7 +89,9 @@ for (const program of programs) {
     tags: (detail.tags ?? []).map(tag => plain(tag.name)).filter(Boolean),
     days: Number.isInteger(detail.day) ? detail.day : null,
     nights: Number.isInteger(detail.night) ? detail.night : null,
-    itinerary: (detail.itinerary ?? []).map(day => ({ day: day.day, highlight: plain(day.highlight) })).filter(day => day.highlight),
+    itinerary: (detail.itinerary ?? [])
+      .map(day => ({ day: day.day, highlight: plain(day.highlight) }))
+      .filter(day => day.highlight),
     periods: rows,
   });
 }

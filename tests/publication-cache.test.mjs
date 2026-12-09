@@ -14,22 +14,39 @@ for (const configFile of ['wrangler.jsonc', 'wrangler.production.jsonc']) {
 test('public asset requests resolve against the active deployment', async () => {
   for (const release of ['old-release', 'new-release']) {
     const seen = [];
-    const env = { ASSETS: { fetch: async request => {
-      seen.push(new URL(request.url).pathname);
-      return new Response(release, { headers: { 'Content-Type': 'text/html' } });
-    } } };
+    const env = {
+      ASSETS: {
+        fetch: async request => {
+          seen.push(new URL(request.url).pathname);
+          return new Response(release, { headers: { 'Content-Type': 'text/html' } });
+        },
+      },
+    };
     for (const path of ['/release.json', '/', '/tour/example/', '/sitemap.xml']) {
       const response = await worker.fetch(new Request(`https://siam.example${path}`), env, {});
       assert.equal(await response.text(), release);
-      assert.equal(response.headers.get('cache-control'), path === '/release.json' ? 'no-store' : 'public, max-age=0, must-revalidate');
+      assert.equal(
+        response.headers.get('cache-control'),
+        path === '/release.json' ? 'no-store' : 'public, max-age=0, must-revalidate',
+      );
     }
     assert.deepEqual(seen, ['/release.json', '/', '/tour/example/', '/sitemap.xml']);
   }
 });
 
 test('private pages are never stored', async () => {
-  const env = { ASSETS: { fetch: async () => new Response('page', { headers: { 'Content-Type': 'text/html', ETag: '"v1"' } }) } };
-  for (const path of ['/admin/', '/booking', '/booking.html', '/booking-status', '/booking-result', '/proposal', '/en/booking-status/']) {
+  const env = {
+    ASSETS: { fetch: async () => new Response('page', { headers: { 'Content-Type': 'text/html', ETag: '"v1"' } }) },
+  };
+  for (const path of [
+    '/admin/',
+    '/booking',
+    '/booking.html',
+    '/booking-status',
+    '/booking-result',
+    '/proposal',
+    '/en/booking-status/',
+  ]) {
     const response = await worker.fetch(new Request(`https://siam.example${path}`), env, {});
     assert.equal(response.headers.get('cache-control'), 'no-store', path);
   }

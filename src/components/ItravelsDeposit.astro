@@ -1,6 +1,7 @@
 ---
-import { depositCapacity, depositQuote, depositPercent, confirmHours } from '../lib/deposit.mjs';
+import { confirmHours, depositCapacity, depositPercent, depositQuote } from '../lib/deposit.mjs';
 import type { ImportedPeriod } from '../lib/itravels.mjs';
+
 interface Props { code: string; periods: ImportedPeriod[] }
 const { code, periods } = Astro.props;
 const percent = depositPercent(process.env.SIAM_DEPOSIT_PERCENT);
