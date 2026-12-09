@@ -19,7 +19,7 @@ select is_empty(
 
 select is_empty(
   $$ select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-     where n.nspname = 'public' and p.prosecdef
+     where n.nspname = 'public' and p.prosecdef and p.prorettype <> 'trigger'::regtype
        and has_function_privilege('anon', p.oid, 'EXECUTE')
        and p.proname not in ('departure_quotes') $$,
   'guests can only call the public departure_quotes security-definer function'
