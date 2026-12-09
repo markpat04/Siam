@@ -1,5 +1,8 @@
 const design = document.querySelector('#design');
-design?.addEventListener('change', () => window.location.assign(design.value));
+// Only follow same-site relative paths from the design picker.
+design?.addEventListener('change', () => {
+  if (/^\.?\/?[\w./-]+$/.test(design.value) && !design.value.startsWith('//')) window.location.assign(design.value);
+});
 
 const finder = document.querySelector('#finder');
 finder?.addEventListener('submit', event => {

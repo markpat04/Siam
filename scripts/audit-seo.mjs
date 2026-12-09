@@ -22,7 +22,8 @@ async function htmlFiles(dir) {
 
 const attr = (tag, name) => tag.match(new RegExp(`\\b${name}="([^"]*)"`))?.[1];
 const tags = (html, pattern) => [...html.matchAll(pattern)].map(match => match[0]);
-const decode = value => value?.replaceAll('&amp;', '&').replaceAll('&quot;', '"').replaceAll('&#39;', "'");
+// &amp; last, so "&amp;quot;" decodes to "&quot;" rather than '"'.
+const decode = value => value?.replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&amp;', '&');
 
 const pages = [];
 for (const file of await htmlFiles(dist)) {
