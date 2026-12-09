@@ -31,9 +31,9 @@ function plain(value) {
   return String(value ?? '')
     .replace(/<[^>]*>/g, ' ')
     .replace(/&nbsp;|&#160;/gi, ' ')
-    .replace(/&amp;/gi, '&')
     .replace(/&lt;/gi, '<')
     .replace(/&gt;/gi, '>')
+    .replace(/&amp;/gi, '&') // last, so "&amp;lt;" stays "&lt;" instead of becoming "<"
     .replace(/\s+/g, ' ')
     .trim();
 }

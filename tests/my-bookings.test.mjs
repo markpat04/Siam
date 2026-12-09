@@ -82,7 +82,7 @@ test('localized confirmation sends stable delivery identity and retries without 
     if (String(url).includes('claim_booking')) return Response.json([job]);
     if (String(url).includes('/auth/v1/admin/users/')) return Response.json({ email: 'customer@example.com' });
     if (String(url).includes('prepare_booking_confirmation_recipient')) return Response.json('customer@example.com');
-    if (String(url).includes('api.resend.com'))
+    if (new URL(String(url)).hostname === 'api.resend.com')
       return fail ? new Response('secret personal provider error', { status: 503 }) : Response.json({ id: 'sent' });
     return Response.json(true);
   };
@@ -99,7 +99,7 @@ test('localized confirmation sends stable delivery identity and retries without 
     assert.ok(!JSON.stringify(calls.filter(c => c.url.includes('finish_booking'))).includes('personal provider'));
     fail = false;
     await deliverConfirmations(env);
-    const sends = calls.filter(c => c.url.includes('api.resend.com'));
+    const sends = calls.filter(c => new URL(c.url).hostname === 'api.resend.com');
     assert.equal(sends.length, 2);
     assert.equal(sends[0].options.headers['Idempotency-Key'], sends[1].options.headers['Idempotency-Key']);
     assert.match(JSON.parse(sends[0].options.body).subject, /ยืนยัน/);

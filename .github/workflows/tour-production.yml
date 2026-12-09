@@ -39,9 +39,12 @@ jobs:
         run: |
           set -euo pipefail
           settings="$(supabase status -o json)"
-          export SIAM_SUPABASE_URL="$(jq -r .API_URL <<< "$settings")"
-          export SIAM_SUPABASE_PUBLISHABLE_KEY="$(jq -r .PUBLISHABLE_KEY <<< "$settings")"
-          export SIAM_SUPABASE_SECRET_KEY="$(jq -r .SECRET_KEY <<< "$settings")"
+          SIAM_SUPABASE_URL="$(jq -r .API_URL <<< "$settings")"
+          export SIAM_SUPABASE_URL
+          SIAM_SUPABASE_PUBLISHABLE_KEY="$(jq -r .PUBLISHABLE_KEY <<< "$settings")"
+          export SIAM_SUPABASE_PUBLISHABLE_KEY
+          SIAM_SUPABASE_SECRET_KEY="$(jq -r .SECRET_KEY <<< "$settings")"
+          export SIAM_SUPABASE_SECRET_KEY
           node scripts/smoke-admin.mjs
       - name: Database guardrails (pgTAP RLS tests)
         run: supabase test db
@@ -149,7 +152,7 @@ jobs:
       - name: Smoke test production
         id: live-smoke
         run: |
-          for attempt in 1 2 3; do
+          for _ in 1 2 3; do
             if node scripts/smoke-storefront.mjs --live; then exit 0; fi
             sleep 5
           done

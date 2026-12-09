@@ -51,8 +51,8 @@ for (const file of await htmlFiles(dist)) {
     description: meta('name', 'description'),
     og: { title: meta('property', 'og:title'), image: meta('property', 'og:image'), url: meta('property', 'og:url') },
     twitter: meta('name', 'twitter:card'),
-    jsonLd: tags(html, /<script type="application\/ld\+json">[\s\S]*?<\/script>/g).map(tag =>
-      tag.replace(/^<script[^>]*>|<\/script>$/g, ''),
+    jsonLd: tags(html, /<script type="application\/ld\+json">[\s\S]*?<\/script\s*>/gi).map(tag =>
+      tag.replace(/^<script[^>]*>|<\/script\s*>$/gi, ''),
     ),
     lcpImages: tags(html, /<img\b[^>]*fetchpriority="high"[^>]*>/g),
     lazyAboveFold: tags(html, /<img\b[^>]*fetchpriority="high"[^>]*loading="lazy"[^>]*>/g),
