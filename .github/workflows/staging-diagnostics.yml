@@ -14,6 +14,7 @@ jobs:
   diagnose:
     if: ${{ !inputs.load }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment: staging
     env:
       SIAM_SUPABASE_URL: ${{ vars.SIAM_SUPABASE_URL }}
@@ -29,6 +30,7 @@ jobs:
   sales-evidence:
     if: ${{ inputs.tour != '' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     environment: staging
     env:
       SIAM_SITE_URL: ${{ vars.SIAM_STAGING_URL }}

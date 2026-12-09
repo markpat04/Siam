@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   verify:
+    timeout-minutes: 30
     if: github.event_name != 'schedule' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
@@ -19,8 +20,11 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - name: Lint (Biome)
+        run: npm run lint
       - run: npm run check
-      - run: npm test
+      - name: Unit tests with coverage gate
+        run: npm run test:coverage
       - run: npm run build
       - run: node scripts/smoke-storefront.mjs
 
@@ -38,11 +42,14 @@ jobs:
           export SIAM_SUPABASE_PUBLISHABLE_KEY="$(jq -r .PUBLISHABLE_KEY <<< "$settings")"
           export SIAM_SUPABASE_SECRET_KEY="$(jq -r .SECRET_KEY <<< "$settings")"
           node scripts/smoke-admin.mjs
+      - name: Database guardrails (pgTAP RLS tests)
+        run: supabase test db
 
   production:
     if: github.ref == 'refs/heads/main'
     needs: verify
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     environment: production
     concurrency:
       group: siam-tour-production

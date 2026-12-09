@@ -252,7 +252,7 @@ async function launchCheckFlows(booking) {
   const sales = await until(async () => {
     const r = await (await call(`/api/admin/sales?tour=${tour.id}`, staffToken)).json();
     const web = r.rows.find(x => x.channel === 'web'), messenger = r.rows.find(x => x.channel === 'messenger');
-    return web?.payments_satang == 15000 && web?.refunds_satang == 15000 && messenger?.payments_satang == 12000 && r;
+    return Number(web?.payments_satang) === 15000 && Number(web?.refunds_satang) === 15000 && Number(messenger?.payments_satang) === 12000 && r;
   }, 5 * 60 * 1000);
   const web = sales.rows.find(x => x.channel === 'web');
   assert.equal(Number(web.after_refunds_satang), 0);

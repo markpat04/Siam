@@ -6,8 +6,8 @@ import { storefrontPages } from '../lib/storefront-pages';
 
 type Entry = { th?: string; en?: string; lastmod?: string };
 
-const escape = (value: string) => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-const absolute = (path: string) => escape(new URL(path, siteUrl).href);
+const escapeXml = (value: string) => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+const absolute = (path: string) => escapeXml(new URL(path, siteUrl).href);
 
 /** Every indexable page, grouped with its other-language version so each URL can list its hreflang alternates. */
 export function sitemapEntries(): Entry[] {
