@@ -1,9 +1,9 @@
 ---
-import V5Public from '../../../layouts/V5Public.astro';
-import { importedTours, importedInquiryLink, importedTourPath, availablePeriods } from '../../../lib/itravels.mjs';
-import { importedTourSeo } from '../../../lib/seo.mjs';
-import { remoteImage } from '../../../lib/remote-image';
 import ItravelsDeposit from '../../../components/ItravelsDeposit.astro';
+import V5Public from '../../../layouts/V5Public.astro';
+import { availablePeriods, importedInquiryLink, importedTourPath, importedTours } from '../../../lib/itravels.mjs';
+import { remoteImage } from '../../../lib/remote-image';
+import { importedTourSeo } from '../../../lib/seo.mjs';
 
 export function getStaticPaths() {
   return importedTours.map(tour => ({ params: { code: tour.code }, props: { tour } }));

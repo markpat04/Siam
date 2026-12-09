@@ -1,15 +1,14 @@
 ---
-import AnalyticsConsent from '../components/AnalyticsConsent.astro';
 import { getImage } from 'astro:assets';
-import PublishedTourCards from '../components/PublishedTourCards.astro';
-import ImportedTourCards from '../components/ImportedTourCards.astro';
-import { publishedTours } from '../lib/publication.mjs';
-import { importedTours } from '../lib/itravels.mjs';
-import { storefrontPages } from '../lib/storefront-pages';
-import SeoMeta from '../components/SeoMeta.astro';
+import AnalyticsConsent from '../components/AnalyticsConsent.astro';
 import Fonts from '../components/Fonts.astro';
+import ImportedTourCards from '../components/ImportedTourCards.astro';
+import PublishedTourCards from '../components/PublishedTourCards.astro';
+import SeoMeta from '../components/SeoMeta.astro';
+import { importedTourPath, importedTours } from '../lib/itravels.mjs';
+import { publishedTours } from '../lib/publication.mjs';
 import { breadcrumbs, itemList } from '../lib/seo.mjs';
-import { importedTourPath } from '../lib/itravels.mjs';
+import type { storefrontPages } from '../lib/storefront-pages';
 import { tourPath } from '../lib/tours.mjs';
 
 interface Props {

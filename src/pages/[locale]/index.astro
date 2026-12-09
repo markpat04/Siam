@@ -1,8 +1,8 @@
 ---
 import V5Public from '../../layouts/V5Public.astro';
 import { publishedTours } from '../../lib/publication.mjs';
-import { tourImageSet, tourPath } from '../../lib/tours.mjs';
 import { cardImageSizes, itemList, website } from '../../lib/seo.mjs';
+import { tourImageSet, tourPath } from '../../lib/tours.mjs';
 export function getStaticPaths(){return [{params:{locale:'en'}},{params:{locale:'th'}}];}
 const locale = Astro.params.locale;
 ---

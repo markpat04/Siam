@@ -1,7 +1,10 @@
 import { z } from 'zod';
 
 export const localeSchema = z.enum(['th', 'en']);
-export const tourSlug = z.string().max(80).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+export const tourSlug = z
+  .string()
+  .max(80)
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
 export const tourFields = {
   title: 'Tour name',
   destination: 'Destination',
@@ -16,8 +19,15 @@ export const tourFields = {
 
 const text = z.string().trim().min(1);
 const translation = z.object({
-  title: text, destination: text, description: text, itinerary: text,
-  pickup: text, inclusions: text, cancellation: text, seoTitle: text, seoDescription: text,
+  title: text,
+  destination: text,
+  description: text,
+  itinerary: text,
+  pickup: text,
+  inclusions: text,
+  cancellation: text,
+  seoTitle: text,
+  seoDescription: text,
 });
 
 const publicImage = /^https:\/\/[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?(?:[/?#][^\s,]*)?$/i;
@@ -32,12 +42,14 @@ export const tourContent = z.object({
   en: translation,
   photos: z.array(photo).min(1).max(6),
 });
-export const releasedTours = z.array(z.object({
-  id: z.uuid(),
-  slug: tourSlug,
-  published: tourContent,
-  publishedAt: z.iso.datetime({ offset: true }).optional(),
-}));
+export const releasedTours = z.array(
+  z.object({
+    id: z.uuid(),
+    slug: tourSlug,
+    published: tourContent,
+    publishedAt: z.iso.datetime({ offset: true }).optional(),
+  }),
+);
 
 /** @param {{ url: string, smallUrl?: string }} photo */
 export function tourImageSet(photo) {

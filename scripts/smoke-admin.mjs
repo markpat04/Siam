@@ -27,17 +27,29 @@ const config = JSON.parse(await readFile('wrangler.jsonc', 'utf8'));
 const admin = hosted ? null : worker(config.assets.directory);
 const site = hosted ? new URL(process.env.SIAM_SITE_URL) : (await admin.listen()).url;
 if (hosted) assert.equal(site.origin, 'https://siam-staging.mark254741.workers.dev');
-const browser = await chromium.launch(process.env.SIAM_BROWSER_CHANNEL ? {
-  channel: process.env.SIAM_BROWSER_CHANNEL,
-} : {});
-const context = await browser.newContext(hosted ? {
-  recordVideo: { dir: evidence, size: { width: 1280, height: 720 } },
-} : {});
+const browser = await chromium.launch(
+  process.env.SIAM_BROWSER_CHANNEL
+    ? {
+        channel: process.env.SIAM_BROWSER_CHANNEL,
+      }
+    : {},
+);
+const context = await browser.newContext(
+  hosted
+    ? {
+        recordVideo: { dir: evidence, size: { width: 1280, height: 720 } },
+      }
+    : {},
+);
 const page = await context.newPage();
 page.setDefaultTimeout(10000);
-const { user } = checked(await service.auth.admin.createUser({
-  ...login, email_confirm: true, app_metadata: { siam_role: 'staff' },
-}));
+const { user } = checked(
+  await service.auth.admin.createUser({
+    ...login,
+    email_confirm: true,
+    app_metadata: { siam_role: 'staff' },
+  }),
+);
 
 try {
   checked(await staff.auth.signInWithPassword(login));
@@ -58,7 +70,10 @@ try {
   await page.getByLabel('Password').fill(login.password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   const otp = page.getByLabel('Six-digit authenticator code');
-  if (hosted) await otp.evaluate(input => { input.style.webkitTextSecurity = 'disc'; });
+  if (hosted)
+    await otp.evaluate(input => {
+      input.style.webkitTextSecurity = 'disc';
+    });
   await otp.fill(totp(factor.totp.secret));
   await page.getByRole('button', { name: 'Verify code' }).click();
   await page.getByRole('heading', { name: 'Edit draft' }).waitFor();
@@ -66,29 +81,47 @@ try {
   await page.locator('#th-title').fill('เที่ยวอ่าวพังงา');
   await page.getByRole('button', { name: 'Save draft' }).click();
   await status('Draft saved.');
-  assert.equal((await exportSnapshot()).some(tour => tour.slug === slug), false);
+  assert.equal(
+    (await exportSnapshot()).some(tour => tour.slug === slug),
+    false,
+  );
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   await status(/Complete both languages/);
 
   const details = {
     th: {
-      title: 'เที่ยวอ่าวพังงา', destination: 'อ่าวพังงา', description: 'ทัวร์อ่าวพังงาหนึ่งวัน',
-      itinerary: 'ล่องเรือตอนเช้า', pickup: 'โรงแรม', inclusions: 'อาหารกลางวัน',
-      cancellation: 'ยกเลิกล่วงหน้า 24 ชั่วโมง', seoTitle: 'ทัวร์พังงา', seoDescription: 'เที่ยวอ่าวพังงากับ Siam',
+      title: 'เที่ยวอ่าวพังงา',
+      destination: 'อ่าวพังงา',
+      description: 'ทัวร์อ่าวพังงาหนึ่งวัน',
+      itinerary: 'ล่องเรือตอนเช้า',
+      pickup: 'โรงแรม',
+      inclusions: 'อาหารกลางวัน',
+      cancellation: 'ยกเลิกล่วงหน้า 24 ชั่วโมง',
+      seoTitle: 'ทัวร์พังงา',
+      seoDescription: 'เที่ยวอ่าวพังงากับ Siam',
     },
     en: {
-      title: "Siam's Phang Nga Bay & Islands tour", destination: 'Phang Nga', description: 'A day on the bay',
-      itinerary: 'Morning cruise', pickup: 'Hotel', inclusions: 'Lunch',
-      cancellation: 'Cancel 24 hours in advance', seoTitle: 'Visit Phang Nga', seoDescription: 'Sail the bay with Siam',
+      title: "Siam's Phang Nga Bay & Islands tour",
+      destination: 'Phang Nga',
+      description: 'A day on the bay',
+      itinerary: 'Morning cruise',
+      pickup: 'Hotel',
+      inclusions: 'Lunch',
+      cancellation: 'Cancel 24 hours in advance',
+      seoTitle: 'Visit Phang Nga',
+      seoDescription: 'Sail the bay with Siam',
     },
   };
   for (const [locale, fields] of Object.entries(details)) {
     for (const [field, value] of Object.entries(fields)) await page.locator(`#${locale}-${field}`).fill(value);
   }
   await page.getByRole('button', { name: 'Add image' }).click();
-  if (!hosted) await page.route('https://example.com/siam-*.webp', route => route.fulfill({
-    path: 'prototypes/assets/img/photo-f111793521-500.webp',
-  }));
+  if (!hosted)
+    await page.route('https://example.com/siam-*.webp', route =>
+      route.fulfill({
+        path: 'prototypes/assets/img/photo-f111793521-500.webp',
+      }),
+    );
   await page.getByLabel('Image URL', { exact: true }).fill(tourImage);
   if (!hosted) await page.getByLabel('Mobile image URL (optional)').fill('https://example.com/siam-mobile.webp');
   await page.getByLabel('Thai image description').fill('เรือในอ่าวพังงา');
@@ -115,9 +148,14 @@ try {
 
   await page.getByRole('button', { name: 'Hide tour' }).click();
   await status(hosted ? /Storefront build queued/ : /Changes saved. Deployment could not be queued/);
-  assert.equal((await exportSnapshot()).some(tour => tour.slug === slug), false);
+  assert.equal(
+    (await exportSnapshot()).some(tour => tour.slug === slug),
+    false,
+  );
   await checkRoutes(404);
-  console.info(`Verified ${hosted ? 'hosted' : 'local'} Admin MFA, draft, validation, bilingual preview, published storefront and hide.`);
+  console.info(
+    `Verified ${hosted ? 'hosted' : 'local'} Admin MFA, draft, validation, bilingual preview, published storefront and hide.`,
+  );
 } finally {
   await context.close();
   await browser.close();
@@ -138,7 +176,12 @@ async function status(message) {
 
 function run(args) {
   execFileSync(process.execPath, args, {
-    env: { ...process.env, SIAM_TOURS_FILE: snapshot, SIAM_SITE_URL: site.origin, SIAM_ARTIFACT_DIR: artifactDirectory },
+    env: {
+      ...process.env,
+      SIAM_TOURS_FILE: snapshot,
+      SIAM_SITE_URL: site.origin,
+      SIAM_ARTIFACT_DIR: artifactDirectory,
+    },
     stdio: 'inherit',
   });
 }
@@ -213,8 +256,9 @@ async function checkRoutes(status) {
           await buyer.getByText('Invalid or expired code. Try again.').waitFor();
           await buyer.reload();
           await codeField.fill(mail);
-          const verified = buyer.waitForResponse(response =>
-            response.url() === new URL('/auth/v1/verify', database).href && response.ok());
+          const verified = buyer.waitForResponse(
+            response => response.url() === new URL('/auth/v1/verify', database).href && response.ok(),
+          );
           await buyer.getByRole('button', { name: 'Verify email' }).click();
           const verifiedUser = (await (await verified).json()).user;
           assert.equal(verifiedUser.email, email);
@@ -258,12 +302,16 @@ async function checkHostedCustomer(buyer) {
     await buyer.getByRole('button', { name: 'Send sign-in email' }).click();
     const codeField = buyer.getByLabel('Email code');
     await codeField.waitFor();
-    await codeField.evaluate(input => { input.style.webkitTextSecurity = 'disc'; });
+    await codeField.evaluate(input => {
+      input.style.webkitTextSecurity = 'disc';
+    });
     await codeField.fill(code === '000000' ? '111111' : '000000');
     await buyer.getByRole('button', { name: 'Verify email' }).click();
     await buyer.getByText('Invalid or expired code. Try again.').waitFor();
     await buyer.reload();
-    await codeField.evaluate(input => { input.style.webkitTextSecurity = 'disc'; });
+    await codeField.evaluate(input => {
+      input.style.webkitTextSecurity = 'disc';
+    });
     await codeField.fill(code);
     await buyer.getByRole('button', { name: 'Verify email' }).click();
     await buyer.getByText('Signed in', { exact: true }).waitFor();
@@ -272,16 +320,24 @@ async function checkHostedCustomer(buyer) {
     await buyer.getByText('2099-06-15 · 2 adults · 1 child', { exact: true }).waitFor();
     const linkEmail = `buyer-link-${randomUUID()}@example.com`;
     const selectionUrl = buyer.url();
-    const link = checked(await service.auth.admin.generateLink({
-      type: 'magiclink', email: linkEmail,
-      options: { redirectTo: selectionUrl },
-    }));
+    const link = checked(
+      await service.auth.admin.generateLink({
+        type: 'magiclink',
+        email: linkEmail,
+        options: { redirectTo: selectionUrl },
+      }),
+    );
     linkCustomerId = link.user.id;
     await buyer.goto(link.properties.action_link);
     await buyer.getByText('Signed in', { exact: true }).waitFor();
     await buyer.getByText('2099-06-15 · 2 adults · 1 child', { exact: true }).waitFor();
-    assert.equal(new URL(buyer.url()).searchParams.get('departure'), new URL(selectionUrl).searchParams.get('departure'));
-    console.info('Verified hosted customer OTP verification and selection resume using a generated code; email delivery was bypassed.');
+    assert.equal(
+      new URL(buyer.url()).searchParams.get('departure'),
+      new URL(selectionUrl).searchParams.get('departure'),
+    );
+    console.info(
+      'Verified hosted customer OTP verification and selection resume using a generated code; email delivery was bypassed.',
+    );
   } finally {
     await buyer.unroute(endpoint);
     if (customerId) checked(await service.auth.admin.deleteUser(customerId));
@@ -291,11 +347,15 @@ async function checkHostedCustomer(buyer) {
 
 function worker(directory) {
   return createTestHarness({
-    workers: [{ config: {
-      ...config,
-      vars: { SIAM_SUPABASE_URL, SIAM_SUPABASE_PUBLISHABLE_KEY },
-      assets: { ...config.assets, directory },
-    } }],
+    workers: [
+      {
+        config: {
+          ...config,
+          vars: { SIAM_SUPABASE_URL, SIAM_SUPABASE_PUBLISHABLE_KEY },
+          assets: { ...config.assets, directory },
+        },
+      },
+    ],
   });
 }
 
@@ -310,15 +370,14 @@ function totp(secret) {
   return String((digest.readUInt32BE(offset) & 0x7fffffff) % 1000000).padStart(6, '0');
 }
 
-
 async function inboxCode(email) {
   const inbox = new URL('/api/v1/search', process.env.SIAM_MAILPIT_URL ?? 'http://127.0.0.1:54324');
   assert.equal(inbox.hostname, '127.0.0.1');
-  inbox.searchParams.set('query', 'to:' + email);
+  inbox.searchParams.set('query', `to:${email}`);
   for (let attempt = 0; attempt < 30; attempt++) {
     const { messages } = await (await fetch(inbox)).json();
     if (messages?.length) {
-      const message = await (await fetch(new URL('/api/v1/message/' + messages[0].ID, inbox))).json();
+      const message = await (await fetch(new URL(`/api/v1/message/${messages[0].ID}`, inbox))).json();
       const match = message.Text.match(/\b(\d{6,10})\b/);
       assert.ok(match, 'The delivered email must display its OTP');
       return match[1];

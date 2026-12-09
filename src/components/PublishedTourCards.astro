@@ -1,7 +1,8 @@
 ---
+import { destinationPath, destinations } from '../lib/destinations.mjs';
 import { publishedTours } from '../lib/publication.mjs';
 import { tourImageSet } from '../lib/tours.mjs';
-import { destinations, destinationPath } from '../lib/destinations.mjs';
+
 const { compact = false } = Astro.props;
 ---
 <section id="published-tours" aria-label="ทัวร์ที่เปิดให้บริการ" style={compact ? 'margin-bottom:22px' : 'position:relative;z-index:10;margin-bottom:24px'}>

@@ -23,18 +23,23 @@ export function confirmHours(value) {
 }
 
 export function bangkokDate(now = new Date()) {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Bangkok',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
 }
 
 function addDays(date, days) {
-  const value = new Date(date + 'T00:00:00Z');
+  const value = new Date(`${date}T00:00:00Z`);
   value.setUTCDate(value.getUTCDate() + days);
   return value.toISOString().slice(0, 10);
 }
 
 /** Most travellers one deposit can cover on this period, or 0 when it cannot take a deposit. */
 export function depositCapacity(period, today = bangkokDate()) {
-  if (!period || period.status !== 'AVAILABLE' || !Number.isSafeInteger(period.available) || period.available < 1) return 0;
+  if (period?.status !== 'AVAILABLE' || !Number.isSafeInteger(period.available) || period.available < 1) return 0;
   if (typeof period.adultPrice !== 'number' || !Number.isFinite(period.adultPrice) || period.adultPrice <= 0) return 0;
   if (typeof period.start !== 'string' || period.start < addDays(today, DEPOSIT_LEAD_DAYS)) return 0;
   return Math.min(period.available, MAX_DEPOSIT_TRAVELLERS);
@@ -56,11 +61,25 @@ export function depositCatalog(tours, { percent, hours } = {}) {
   return {
     percent: depositPercent(percent),
     confirm_hours: confirmHours(hours),
-    tours: Object.fromEntries(tours.map(tour => [tour.code, {
-      name: tour.name,
-      periods: Object.fromEntries(tour.periods.map(p => [p.code, {
-        start: p.start, end: p.end, status: p.status, available: p.available, adultPrice: p.adultPrice,
-      }])),
-    }])),
+    tours: Object.fromEntries(
+      tours.map(tour => [
+        tour.code,
+        {
+          name: tour.name,
+          periods: Object.fromEntries(
+            tour.periods.map(p => [
+              p.code,
+              {
+                start: p.start,
+                end: p.end,
+                status: p.status,
+                available: p.available,
+                adultPrice: p.adultPrice,
+              },
+            ]),
+          ),
+        },
+      ]),
+    ),
   };
 }

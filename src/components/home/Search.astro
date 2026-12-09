@@ -1,5 +1,5 @@
 ---
-import { importedTours, availablePeriods } from '../../lib/itravels.mjs';
+import { availablePeriods, importedTours } from '../../lib/itravels.mjs';
 
 const months = [...new Set(importedTours.flatMap(tour => availablePeriods(tour).map(period => period.start.slice(0, 7))))].sort();
 const monthLabel = (month: string) => new Intl.DateTimeFormat('th-TH', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`));

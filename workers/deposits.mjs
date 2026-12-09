@@ -1,5 +1,5 @@
-import { checkoutInput, ready, reconcileBooking, rpc } from './checkout.mjs';
 import { DEPOSIT_QUOTES_PATH, depositQuote } from '../src/lib/deposit.mjs';
+import { checkoutInput, ready, reconcileBooking, rpc } from './checkout.mjs';
 
 const headers = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
@@ -19,8 +19,14 @@ export async function depositCatalog(env) {
 
 /** Validates a deposit request against the catalog and returns the booking snapshot, or null. */
 export function depositSelection(catalog, input, email, today) {
-  if (!code.test(input.tour ?? '') || !code.test(input.period ?? '') || !uuid.test(input.request_key ?? '')
-    || (input.locale !== undefined && !['en', 'th'].includes(input.locale)) || !Number.isInteger(input.travellers)) return null;
+  if (
+    !code.test(input.tour ?? '') ||
+    !code.test(input.period ?? '') ||
+    !uuid.test(input.request_key ?? '') ||
+    (input.locale !== undefined && !['en', 'th'].includes(input.locale)) ||
+    !Number.isInteger(input.travellers)
+  )
+    return null;
   const tour = Object.hasOwn(catalog.tours, input.tour) ? catalog.tours[input.tour] : null;
   const period = tour && Object.hasOwn(tour.periods, input.period) ? tour.periods[input.period] : null;
   const quote = period && depositQuote(period, input.travellers, catalog.percent, today);
@@ -30,15 +36,21 @@ export function depositSelection(catalog, input, email, today) {
     locale,
     amount: quote.deposit_satang,
     snapshot: {
-      tour_slug: 'itravels-' + input.tour.toLowerCase(),
+      tour_slug: `itravels-${input.tour.toLowerCase()}`,
       tour: { th: { title: tour.name }, en: { title: tour.name } },
       travel_date: period.start,
       customer_email: email.trim().toLowerCase(),
       deposit: {
-        supplier: 'itravels', tour_code: input.tour, period_code: input.period,
-        start: period.start, end: period.end, travellers: input.travellers,
-        adult_satang: Math.round(period.adultPrice * 100), percent: catalog.percent,
-        confirm_hours: catalog.confirm_hours, ...quote,
+        supplier: 'itravels',
+        tour_code: input.tour,
+        period_code: input.period,
+        start: period.start,
+        end: period.end,
+        travellers: input.travellers,
+        adult_satang: Math.round(period.adultPrice * 100),
+        percent: catalog.percent,
+        confirm_hours: catalog.confirm_hours,
+        ...quote,
       },
     },
   };
@@ -52,9 +64,16 @@ async function customer(request, env) {
   });
   if (!auth.ok) return { status: 401 };
   const user = await auth.json();
-  if (!user || typeof user.id !== 'string' || !uuid.test(user.id) || user.is_anonymous !== false
-    || typeof user.email !== 'string' || !user.email.trim()
-    || typeof user.email_confirmed_at !== 'string' || !Number.isFinite(Date.parse(user.email_confirmed_at)))
+  if (
+    !user ||
+    typeof user.id !== 'string' ||
+    !uuid.test(user.id) ||
+    user.is_anonymous !== false ||
+    typeof user.email !== 'string' ||
+    !user.email.trim() ||
+    typeof user.email_confirmed_at !== 'string' ||
+    !Number.isFinite(Date.parse(user.email_confirmed_at))
+  )
     return { status: 403 };
   return { user };
 }
@@ -73,16 +92,26 @@ export async function depositRoute(request, env) {
     if ((await rpc(env, 'allow_checkout_attempt', { p_customer: user.id })) !== true)
       return new Response(null, { status: 429, headers: { ...headers, 'Retry-After': '60' } });
     const b = await rpc(env, 'hold_itravels_deposit', {
-      p_customer: user.id, p_key: parsed.input.request_key, p_adults: parsed.input.travellers,
-      p_locale: selection.locale, p_amount: selection.amount, p_snapshot: selection.snapshot,
+      p_customer: user.id,
+      p_key: parsed.input.request_key,
+      p_adults: parsed.input.travellers,
+      p_locale: selection.locale,
+      p_amount: selection.amount,
+      p_snapshot: selection.snapshot,
     });
     const s = await reconcileBooking(env, b);
-    return Response.json({
-      booking_id: b.id,
-      url: s.status === 'open' && Date.parse(b.hold_until) > Date.now() ? s.url : null,
-      hold_until: b.hold_until,
-    }, { headers });
+    return Response.json(
+      {
+        booking_id: b.id,
+        url: s.status === 'open' && Date.parse(b.hold_until) > Date.now() ? s.url : null,
+        hold_until: b.hold_until,
+      },
+      { headers },
+    );
   } catch {
-    return Response.json({ error: 'Deposit checkout could not complete. Retry the same request; your booking is preserved.' }, { status: 503, headers });
+    return Response.json(
+      { error: 'Deposit checkout could not complete. Retry the same request; your booking is preserved.' },
+      { status: 503, headers },
+    );
   }
 }

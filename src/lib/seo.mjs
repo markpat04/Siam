@@ -1,7 +1,7 @@
-import { siteUrl, publishedTours } from './publication.mjs';
-import { destinations, destinationPath } from './destinations.mjs';
-import { tourImageSet, tourPath } from './tours.mjs';
+import { destinationPath, destinations } from './destinations.mjs';
 import { importedTourPath } from './itravels.mjs';
+import { publishedTours, siteUrl } from './publication.mjs';
+import { tourImageSet, tourPath } from './tours.mjs';
 
 export const brand = { th: 'สยามบุรี ทราเวล ทัวร์', en: 'Siamburi Travel Tour' };
 
@@ -50,7 +50,10 @@ export function breadcrumbs(items) {
   return {
     '@type': 'BreadcrumbList',
     itemListElement: items.map((item, index) => ({
-      '@type': 'ListItem', position: index + 1, name: item.name, item: absoluteUrl(item.path),
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      item: absoluteUrl(item.path),
     })),
   };
 }
@@ -96,7 +99,7 @@ export function tourTrip(tour) {
   } else {
     Object.assign(trip, { identifier: tour.sku });
   }
-  const stops = tour.itinerary?.length ? tour.itinerary : tour.destinations ?? [];
+  const stops = tour.itinerary?.length ? tour.itinerary : (tour.destinations ?? []);
   if (stops.length) {
     trip.itinerary = {
       '@type': 'ItemList',
@@ -111,7 +114,10 @@ export function itemList(items) {
   return {
     '@type': 'ItemList',
     itemListElement: items.map((item, index) => ({
-      '@type': 'ListItem', position: index + 1, name: item.name, url: absoluteUrl(item.path),
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      url: absoluteUrl(item.path),
     })),
   };
 }
@@ -124,8 +130,13 @@ export function itemList(items) {
 export function destinationSeo(group, locale) {
   const th = locale === 'th';
   const name = group.names[locale];
-  const title = th ? `ทัวร์${name} ${group.tours.length} โปรแกรม | ${brand.th}` : `${name} tours (${group.tours.length}) | ${brand.en}`;
-  const titles = group.tours.slice(0, 3).map(tour => tour.published[locale].title).join(th ? ', ' : '; ');
+  const title = th
+    ? `ทัวร์${name} ${group.tours.length} โปรแกรม | ${brand.th}`
+    : `${name} tours (${group.tours.length}) | ${brand.en}`;
+  const titles = group.tours
+    .slice(0, 3)
+    .map(tour => tour.published[locale].title)
+    .join(th ? ', ' : '; ');
   const description = th
     ? `รวมทัวร์${name} ${group.tours.length} โปรแกรม เช่น ${titles} สอบถามรอบเดินทางและราคากับ${brand.th}`
     : `${name} tours from ${brand.en} (${group.tours.length} ${group.tours.length === 1 ? 'itinerary' : 'itineraries'}), including ${titles}. Ask us about dates and prices.`;
@@ -148,7 +159,9 @@ export function destinationSeo(group, locale) {
 
 /** Trim text to a meta-description length on a word boundary. */
 export function clip(text, max = 155) {
-  const clean = String(text ?? '').replace(/\s+/g, ' ').trim();
+  const clean = String(text ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (clean.length <= max) return clean;
   const cut = clean.slice(0, max - 1);
   const space = cut.lastIndexOf(' ');
@@ -171,8 +184,16 @@ export function importedTourSeo(tour, prices, validUntil, seats = null) {
     description: clip(tour.highlight ? `${tour.highlight} · ${facts}` : `${facts} สอบถามรอบเดินทางกับ${brand.th}`),
     structured: [
       tourTrip({
-        path, name: tour.name, description: tour.highlight || tour.name, locale: 'th', sku: tour.code,
-        images: tour.image ? [tour.image] : [], prices, validUntil, seats, destinations: tour.countries,
+        path,
+        name: tour.name,
+        description: tour.highlight || tour.name,
+        locale: 'th',
+        sku: tour.code,
+        images: tour.image ? [tour.image] : [],
+        prices,
+        validUntil,
+        seats,
+        destinations: tour.countries,
         itinerary: tour.itinerary.map(day => `วันที่ ${day.day}: ${day.highlight}`),
       }),
       breadcrumbs([
@@ -197,17 +218,23 @@ export function publishedTourSeo(tour, locale) {
   const path = tourPath(locale, tour.slug);
   const photo = tour.published.photos[0];
   const group = destinations(publishedTours).find(item => item.tours.some(other => other.id === tour.id));
-  const labels = locale === 'th'
-    ? { home: 'หน้าแรก', homePath: '/', all: 'ทัวร์ทั้งหมด', allPath: '/tours', group: name => `ทัวร์${name}` }
-    : { home: 'Home', homePath: '/en/', all: 'All tours', allPath: '/en/tours/', group: name => `Tours in ${name}` };
+  const labels =
+    locale === 'th'
+      ? { home: 'หน้าแรก', homePath: '/', all: 'ทัวร์ทั้งหมด', allPath: '/tours', group: name => `ทัวร์${name}` }
+      : { home: 'Home', homePath: '/en/', all: 'All tours', allPath: '/en/tours/', group: name => `Tours in ${name}` };
   return {
     path,
     photo,
     preload: { src: photo.url, srcset: tourImageSet(photo), sizes: detailImageSizes },
     structured: [
       tourTrip({
-        path, name: content.title, description: content.description, locale, sku: tour.id,
-        images: tour.published.photos.map(({ url }) => url), destinations: [content.destination],
+        path,
+        name: content.title,
+        description: content.description,
+        locale,
+        sku: tour.id,
+        images: tour.published.photos.map(({ url }) => url),
+        destinations: [content.destination],
       }),
       breadcrumbs([
         { name: labels.home, path: labels.homePath },
