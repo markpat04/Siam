@@ -49,10 +49,9 @@ export function languageSwitchHtml(current, paths, className = '') {
     .map(code => {
       const active = code === current;
       const href = paths[code] ?? (code === 'en' ? '/en/tours/' : '/tours');
-      const attrs = active
-        ? 'aria-current="page"'
-        : `data-lang-switch="${code}" aria-label="${code === 'en' ? 'Switch to English' : 'เปลี่ยนเป็นภาษาไทย'}"`;
-      return `<a href="${href}" hreflang="${code}" lang="${code}" title="${names[code]}" ${attrs}>${code.toUpperCase()}</a>`;
+      const attrs = active ? 'aria-current="page"' : `data-lang-switch="${code}"`;
+      // Accessible name starts with the visible "TH"/"EN" (WCAG 2.5.3), then the full language name.
+      return `<a href="${href}" hreflang="${code}" lang="${code}" title="${names[code]}" ${attrs}>${code.toUpperCase()}<span class="langswitch-name"> ${names[code]}</span></a>`;
     })
     .join('');
   return `<nav class="${`langswitch ${className}`.trim()}" aria-label="${label}">${globe}${items}</nav>`;
