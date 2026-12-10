@@ -1,4 +1,4 @@
-import { DEPOSIT_QUOTES_PATH, depositQuote } from '../src/lib/deposit.mjs';
+import { DEPOSIT_QUOTES_PATH, depositQuote } from '../src/lib/deposit.ts';
 import { checkoutInput, ready, reconcileBooking, rpc } from './checkout.mjs';
 
 const headers = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
