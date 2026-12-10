@@ -1,4 +1,5 @@
 import { reconcileRefundEvent } from './refunds.mjs';
+import { passesTurnstile } from './turnstile.mjs';
 export function validateSession(b, s) {
   if (
     s.mode !== 'payment' ||
@@ -357,6 +358,8 @@ export async function checkoutRoute(request, env, ctx) {
         mark('soldout');
         throw new Error('Departure unavailable');
       }
+      if (!(await passesTurnstile(env, input.turnstile_token, request.headers.get('cf-connecting-ip'))))
+        return new Response(null, { status: 403, headers });
     }
     const auth = await fetch(new URL('/auth/v1/user', env.SIAM_SUPABASE_URL), {
       headers: { apikey: env.SIAM_SUPABASE_PUBLISHABLE_KEY, authorization },

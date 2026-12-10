@@ -12,6 +12,21 @@ const noStore = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
 const privatePage =
   /^\/(?:admin|booking|booking-status|booking-result|proposal|en\/booking-status|(?:th|en)\/my-bookings)(?:[/.]|$)/;
 
+const DEPARTURES_TTL_S = 5;
+// Applied to every Worker response; static assets get the same set from public/_headers.
+const securityHeaders = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'X-Frame-Options': 'DENY',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Content-Security-Policy': "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+};
+export function withSecurityHeaders(response) {
+  const secured = new Response(response.body, response);
+  for (const [name, value] of Object.entries(securityHeaders)) secured.headers.set(name, value);
+  return secured;
+}
+
 export default {
   async scheduled(_event, env, ctx) {
     ctx.waitUntil(
@@ -25,6 +40,12 @@ export default {
     );
   },
   async fetch(request, env, ctx) {
+    return withSecurityHeaders(await handle(request, env, ctx));
+  },
+};
+
+async function handle(request, env, ctx) {
+  {
     const legacyPath = new URL(request.url).pathname;
     if (request.method === 'GET' || request.method === 'HEAD') {
       const tour = legacyPath.match(/^\/th\/tours\/([a-z0-9-]+)\/?$/);
@@ -77,6 +98,14 @@ export default {
         return new Response(null, { status: 400, headers: noStore });
       }
       if (!supabaseUrl || !publishableKey) return new Response(null, { status: 503, headers: noStore });
+      // Peak load: share one database read per tour and party size for a few seconds across visitors.
+      // Safe because checkout re-checks seats under a row lock before it holds any.
+      const cache = globalThis.caches?.default;
+      const cacheKey = new Request(
+        `https://departures.cache/${tour.toLowerCase()}/${Number(adults)}/${Number(children)}`,
+      );
+      const cached = await cache?.match(cacheKey);
+      if (cached) return new Response(cached.body, { headers: { ...noStore, 'Content-Type': 'application/json' } });
       try {
         const quotes = await fetch(new URL('/rest/v1/rpc/departure_quotes', supabaseUrl), {
           method: 'POST',
@@ -84,14 +113,26 @@ export default {
           body: JSON.stringify({ p_tour: tour, p_adults: Number(adults), p_children: Number(children) }),
         });
         if (!quotes.ok) return new Response(null, { status: 502, headers: noStore });
-        return Response.json(await quotes.json(), { headers: noStore });
+        const body = JSON.stringify(await quotes.json());
+        ctx?.waitUntil?.(
+          cache?.put(
+            cacheKey,
+            new Response(body, {
+              headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${DEPARTURES_TTL_S}` },
+            }),
+          ) ?? Promise.resolve(),
+        );
+        return new Response(body, { headers: { ...noStore, 'Content-Type': 'application/json' } });
       } catch {
         return new Response(null, { status: 502, headers: noStore });
       }
     }
     if (['/api/admin/config', '/api/customer/config'].includes(pathname) && request.method === 'GET') {
       if (!supabaseUrl || !publishableKey) return new Response(null, { status: 503, headers: noStore });
-      return Response.json({ url: supabaseUrl, key: publishableKey }, { headers: noStore });
+      return Response.json(
+        { url: supabaseUrl, key: publishableKey, turnstile: env.TURNSTILE_SITE_KEY || null },
+        { headers: noStore },
+      );
     }
     if (pathname === '/api/admin/tour-release' && request.method === 'POST') {
       const authorization = request.headers.get('authorization');
@@ -153,5 +194,5 @@ export default {
       return new Response(null, { status: 304, headers });
     }
     return new Response(request.method === 'HEAD' ? null : body, { status: 200, headers });
-  },
-};
+  }
+}
