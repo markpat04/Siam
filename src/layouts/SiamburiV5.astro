@@ -4,6 +4,7 @@ import AnalyticsConsent from '../components/AnalyticsConsent.astro';
 import Fonts from '../components/Fonts.astro';
 import ImportedTourCards from '../components/ImportedTourCards.astro';
 import PublishedTourCards from '../components/PublishedTourCards.astro';
+import QuickBar from '../components/QuickBar.astro';
 import SeoMeta from '../components/SeoMeta.astro';
 import { importedTourPath, importedTours } from '../lib/itravels.mjs';
 import { publishedTours } from '../lib/publication.mjs';
@@ -86,6 +87,7 @@ const bodyParts = body.split('<!-- LIVE_CATALOG -->');
         <Fragment set:html={part} />
       </>
     ))}
+    <QuickBar locale="th" />
     <AnalyticsConsent locale="th" preferencesButton />
   </body>
 </html>
