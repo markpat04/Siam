@@ -2,31 +2,31 @@
  "about.html": [
   [
    [
-    "index.html",
+    "/",
     "Siamburi — หน้าแรก"
    ],
    [
-    "tours.html",
+    "/tours",
     "ทัวร์"
    ],
    [
-    "outing.html",
+    "/outing",
     "Outing บริษัท"
    ],
    [
-    "index.html#cruise",
-    "ล่องเรือเจ้าพระยา"
+    "/#cruise",
+    "ล่องเรือ"
    ],
    [
-    "about.html",
+    "/about",
     "เกี่ยวกับเรา"
    ],
    [
-    "tours.html",
+    "/tours",
     "ทัวร์ที่บันทึกไว้"
    ],
    [
-    "booking-status.html",
+    "/booking-status",
     "การจองของฉัน"
    ],
    [
@@ -40,6 +40,10 @@
    [
     "tel:0863187103",
     "โทร 086-318-7103"
+   ],
+   [
+    "/tours",
+    "วางแผนทริป"
    ],
    [
     "/about",
@@ -56,19 +60,47 @@
   [
    [
     "/",
-    "Siamburi home"
+    "Siamburi — หน้าแรก"
    ],
    [
     "/tours",
     "ทัวร์"
    ],
    [
-    "/booking-status",
-    "การจองของฉัน"
+    "/outing",
+    "Outing บริษัท"
+   ],
+   [
+    "/#cruise",
+    "ล่องเรือ"
    ],
    [
     "/about",
     "เกี่ยวกับเรา"
+   ],
+   [
+    "/tours",
+    "ทัวร์ที่บันทึกไว้"
+   ],
+   [
+    "/booking-status",
+    "การจองของฉัน"
+   ],
+   [
+    "https://m.me/SIAMBURITRAVELTOUR",
+    "แชทกับเราทาง Messenger"
+   ],
+   [
+    "https://www.facebook.com/SIAMBURITRAVELTOUR",
+    "Facebook สยามบุรี"
+   ],
+   [
+    "tel:0863187103",
+    "โทร 086-318-7103"
+   ],
+   [
+    "/tours",
+    "วางแผนทริป"
    ],
    [
     "/booking-status",
@@ -93,15 +125,15 @@
    ],
    [
     "/en/outing",
-    "Corporate Outings"
+    "Company outings"
    ],
    [
     "/en/#cruise",
-    "Chao Phraya Cruises"
+    "River cruises"
    ],
    [
     "/en/about",
-    "About Us"
+    "About us"
    ],
    [
     "/en/tours/",
@@ -121,7 +153,11 @@
    ],
    [
     "tel:0863187103",
-    "Call +66 86 318 7103"
+    "Call 086-318-7103"
+   ],
+   [
+    "/en/tours/",
+    "Plan a trip"
    ],
    [
     "/about",
@@ -137,19 +173,47 @@
   [
    [
     "/en/",
-    "Siamburi home"
+    "Siamburi — Home"
    ],
    [
     "/en/tours/",
     "Tours"
    ],
    [
-    "/en/booking-status",
-    "My bookings"
+    "/en/outing",
+    "Company outings"
+   ],
+   [
+    "/en/#cruise",
+    "River cruises"
    ],
    [
     "/en/about",
     "About us"
+   ],
+   [
+    "/en/tours/",
+    "Saved tours"
+   ],
+   [
+    "/en/booking-status",
+    "My bookings"
+   ],
+   [
+    "https://m.me/SIAMBURITRAVELTOUR",
+    "Chat with us on Messenger"
+   ],
+   [
+    "https://www.facebook.com/SIAMBURITRAVELTOUR",
+    "Siamburi on Facebook"
+   ],
+   [
+    "tel:0863187103",
+    "Call 086-318-7103"
+   ],
+   [
+    "/en/tours/",
+    "Plan a trip"
    ],
    [
     "/booking-status",
@@ -164,7 +228,7 @@
  "en/index.html": [
   [
    [
-    "#",
+    "/en/",
     "Siamburi — Home"
    ],
    [
@@ -176,7 +240,7 @@
     "Company outings"
    ],
    [
-    "#cruise",
+    "/en/#cruise",
     "River cruises"
    ],
    [
@@ -189,7 +253,7 @@
    ],
    [
     "/en/booking-status",
-    "Your bookings"
+    "My bookings"
    ],
    [
     "https://m.me/SIAMBURITRAVELTOUR",
@@ -230,15 +294,15 @@
    ],
    [
     "/en/outing",
-    "Company Outings"
+    "Company outings"
    ],
    [
     "/en/#cruise",
-    "Chao Phraya Cruises"
+    "River cruises"
    ],
    [
     "/en/about",
-    "About Us"
+    "About us"
    ],
    [
     "/en/tours/",
@@ -259,6 +323,10 @@
    [
     "tel:0863187103",
     "Call 086-318-7103"
+   ],
+   [
+    "/en/tours/",
+    "Plan a trip"
    ],
    [
     "/outing-detail",
@@ -282,15 +350,15 @@
    ],
    [
     "/en/outing",
-    "Company Outings"
+    "Company outings"
    ],
    [
     "/en/#cruise",
-    "Chao Phraya Cruises"
+    "River cruises"
    ],
    [
     "/en/about",
-    "About Us"
+    "About us"
    ],
    [
     "/en/tours/",
@@ -313,6 +381,10 @@
     "Call 086-318-7103"
    ],
    [
+    "/en/tours/",
+    "Plan a trip"
+   ],
+   [
     "/outing",
     "ไทย"
    ],
@@ -326,23 +398,47 @@
   [
    [
     "/en/",
-    "Siamburi home"
+    "Siamburi — Home"
    ],
    [
     "/en/tours/",
     "Tours"
    ],
    [
-    "/en/booking-status",
-    "My bookings"
-   ],
-   [
     "/en/outing",
     "Company outings"
    ],
    [
+    "/en/#cruise",
+    "River cruises"
+   ],
+   [
     "/en/about",
     "About us"
+   ],
+   [
+    "/en/tours/",
+    "Saved tours"
+   ],
+   [
+    "/en/booking-status",
+    "My bookings"
+   ],
+   [
+    "https://m.me/SIAMBURITRAVELTOUR",
+    "Chat with us on Messenger"
+   ],
+   [
+    "https://www.facebook.com/SIAMBURITRAVELTOUR",
+    "Siamburi on Facebook"
+   ],
+   [
+    "tel:0863187103",
+    "Call 086-318-7103"
+   ],
+   [
+    "/en/tours/",
+    "Plan a trip"
    ],
    [
     "/tours",
@@ -357,32 +453,32 @@
  "index.html": [
   [
    [
-    "#",
+    "/",
     "Siamburi — หน้าแรก"
    ],
    [
-    "tours.html",
+    "/tours",
     "ทัวร์"
    ],
    [
-    "outing.html",
+    "/outing",
     "Outing บริษัท"
    ],
    [
-    "#cruise",
+    "/#cruise",
     "ล่องเรือ"
    ],
    [
-    "about.html",
+    "/about",
     "เกี่ยวกับเรา"
    ],
    [
-    "tours.html",
+    "/tours",
     "ทัวร์ที่บันทึกไว้"
    ],
    [
-    "booking-status.html",
-    "ตะกร้าการจอง"
+    "/booking-status",
+    "การจองของฉัน"
    ],
    [
     "https://m.me/SIAMBURITRAVELTOUR",
@@ -397,7 +493,7 @@
     "โทร 086-318-7103"
    ],
    [
-    "tours.html",
+    "/tours",
     "วางแผนทริป"
    ],
    [
@@ -413,31 +509,31 @@
  "outing-detail.html": [
   [
    [
-    "index.html",
+    "/",
     "Siamburi — หน้าแรก"
    ],
    [
-    "tours.html",
+    "/tours",
     "ทัวร์"
    ],
    [
-    "outing.html",
+    "/outing",
     "Outing บริษัท"
    ],
    [
-    "index.html#cruise",
-    "ล่องเรือเจ้าพระยา"
+    "/#cruise",
+    "ล่องเรือ"
    ],
    [
-    "about.html",
+    "/about",
     "เกี่ยวกับเรา"
    ],
    [
-    "tours.html",
+    "/tours",
     "ทัวร์ที่บันทึกไว้"
    ],
    [
-    "booking-status.html",
+    "/booking-status",
     "การจองของฉัน"
    ],
    [
@@ -451,6 +547,10 @@
    [
     "tel:0863187103",
     "โทร 086-318-7103"
+   ],
+   [
+    "/tours",
+    "วางแผนทริป"
    ],
    [
     "/outing-detail",
@@ -465,31 +565,31 @@
  "outing.html": [
   [
    [
-    "index.html",
+    "/",
     "Siamburi — หน้าแรก"
    ],
    [
-    "tours.html",
+    "/tours",
     "ทัวร์"
    ],
    [
-    "outing.html",
+    "/outing",
     "Outing บริษัท"
    ],
    [
-    "index.html#cruise",
-    "ล่องเรือเจ้าพระยา"
+    "/#cruise",
+    "ล่องเรือ"
    ],
    [
-    "about.html",
+    "/about",
     "เกี่ยวกับเรา"
    ],
    [
-    "tours.html",
+    "/tours",
     "ทัวร์ที่บันทึกไว้"
    ],
    [
-    "booking-status.html",
+    "/booking-status",
     "การจองของฉัน"
    ],
    [
@@ -503,6 +603,10 @@
    [
     "tel:0863187103",
     "โทร 086-318-7103"
+   ],
+   [
+    "/tours",
+    "วางแผนทริป"
    ],
    [
     "/outing",
@@ -537,31 +641,31 @@
  "tours.html": [
   [
    [
-    "index.html",
+    "/",
     "Siamburi — หน้าแรก"
    ],
    [
-    "tours.html",
+    "/tours",
     "ทัวร์"
    ],
    [
-    "outing.html",
+    "/outing",
     "Outing บริษัท"
    ],
    [
-    "index.html#cruise",
-    "ล่องเรือเจ้าพระยา"
+    "/#cruise",
+    "ล่องเรือ"
    ],
    [
-    "about.html",
+    "/about",
     "เกี่ยวกับเรา"
    ],
    [
-    "tours.html",
+    "/tours",
     "ทัวร์ที่บันทึกไว้"
    ],
    [
-    "booking-status.html",
+    "/booking-status",
     "การจองของฉัน"
    ],
    [
@@ -575,6 +679,10 @@
    [
     "tel:0863187103",
     "โทร 086-318-7103"
+   ],
+   [
+    "/tours",
+    "วางแผนทริป"
    ],
    [
     "/tours",

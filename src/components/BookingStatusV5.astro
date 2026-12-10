@@ -1,7 +1,8 @@
 ---
+import { luxeHeaderHtml } from '../lib/luxe-header.mjs';
 import Fonts from './Fonts.astro';
-import LanguageSwitch from './LanguageSwitch.astro';
 import LuxeNav from './LuxeNav.astro';
+import QuickBar from './QuickBar.astro';
 
 const { locale } = Astro.props;
 const th = locale === 'th';
@@ -10,7 +11,7 @@ const th = locale === 'th';
 <html lang={locale}>
 <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex,follow" /><title>{th ? 'การจองของฉัน' : 'My bookings'} — Siamburi Travel Tour</title><Fonts /><link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg" /><link rel="stylesheet" href="/assets/css/site.css" /></head>
 <body>
-  <header><div class="wrap nav"><a href={th ? '/' : '/en/'} aria-label="Siamburi home"><img src="/assets/img/logo-mark-white2.svg" alt="Siamburi" width="145" height="32" /></a><nav aria-label={th ? 'เมนูหลัก' : 'Main menu'}><a href={th ? '/tours' : '/en/tours/'}>{th ? 'ทัวร์' : 'Tours'}</a><a href={th ? '/booking-status' : '/en/booking-status'} aria-current="page">{th ? 'การจองของฉัน' : 'My bookings'}</a><a href={th ? '/about' : '/en/about'}>{th ? 'เกี่ยวกับเรา' : 'About us'}</a></nav><LanguageSwitch locale={locale} paths={{ th: '/booking-status', en: '/en/booking-status' }} /></div></header>
+  <Fragment set:html={luxeHeaderHtml({ locale, paths: { th: '/booking-status', en: '/en/booking-status' } })} />
   <section class="hero"><div class="wrap"><span class="eyebrow">MY BOOKINGS</span><h1>{th ? 'การจองของฉัน' : 'My bookings'}</h1><p>{th ? 'ตรวจสอบสถานะการจองและการชำระเงินด้วยอีเมลที่ใช้จอง' : 'Check your booking and payment status with the email you used to book.'}</p></div></section>
   <main class="wrap" data-locale={locale}><div class="content">
     <section class="panel" aria-label={th ? 'เข้าสู่ระบบ' : 'Sign in'}><h2>{th ? 'เข้าสู่ระบบเพื่อดูการจอง' : 'Sign in to view bookings'}</h2><p>{th ? 'เราจะส่งรหัสยืนยันไปยังอีเมลที่ใช้จอง' : 'We will send a verification code to your booking email.'}</p><noscript>{th ? 'กรุณาเปิด JavaScript เพื่อเข้าสู่ระบบอย่างปลอดภัย' : 'Enable JavaScript to sign in securely.'}</noscript>
@@ -21,6 +22,7 @@ const th = locale === 'th';
     <section class="panel" aria-labelledby="booking-heading"><div class="section-head"><div><span class="eyebrow">STATUS</span><h2 id="booking-heading">{th ? 'สถานะการจอง' : 'Booking status'}</h2></div><a href={th ? '/tours' : '/en/tours/'}>{th ? 'ดูทัวร์ทั้งหมด' : 'Browse tours'} ↗</a></div><ol id="bookings" class="bookings"></ol></section>
   </div><aside class="panel help"><h2>{th ? 'ต้องการความช่วยเหลือ?' : 'Need help?'}</h2><p>{th ? 'ส่งเลขการจองให้ทีมงานตรวจสอบได้ทาง Messenger' : 'Send your booking reference to our team on Messenger.'}</p><a class="messenger" href="https://m.me/SIAMBURITRAVELTOUR">{th ? 'คุยกับทีมงานทาง Messenger' : 'Chat on Messenger'} ↗</a><a href="tel:0863187103">{th ? 'โทร' : 'Call'} 086-318-7103</a></aside></main>
   <footer><div class="wrap">Siamburi Travel Tour · Tour operator license 11/08790</div></footer><script>import '../lib/my-bookings.mjs';</script>
+  <QuickBar locale={locale} />
   <LuxeNav locale={locale} />
 </body></html>
 <style>

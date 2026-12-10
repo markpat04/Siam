@@ -1,4 +1,4 @@
-// Browser side of LuxeNav.astro: decorates the page's existing top menu without changing its links.
+// Browser side of LuxeNav.astro: motion and state for the glass top bar and the phone tab bar.
 
 interface Card {
   match: string;
@@ -8,6 +8,7 @@ interface Card {
 }
 
 const CURTAIN_FLAG = 'luxe-curtain';
+const SAVED_KEY = 'siam-saved-tours';
 const hoverDesktop = () => matchMedia('(hover: hover) and (min-width: 861px)').matches;
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -21,13 +22,12 @@ export function samePage(a: string, b: string): boolean {
   return norm(a) === norm(b);
 }
 
-function menus(): HTMLElement[] {
-  return [...document.querySelectorAll<HTMLElement>('header nav')].filter(nav => {
-    // The TH/EN switch is also a <nav> of links; it keeps its own design.
-    if (nav.querySelector('a[hreflang]')) return false;
-    const links = nav.querySelectorAll(':scope > a').length;
-    return links >= 2 && nav.children.length === links + nav.querySelectorAll(':scope > .luxe-ind').length;
-  });
+/** The link for the page being viewed: same path and no in-page #hash. */
+export function currentLink<T extends { pathname: string; hash: string; origin: string }>(
+  links: T[],
+  here: { pathname: string; origin: string },
+): T | undefined {
+  return links.find(link => !link.hash && link.origin === here.origin && samePage(link.pathname, here.pathname));
 }
 
 function rollLabel(link: HTMLAnchorElement) {
@@ -44,20 +44,8 @@ function rollLabel(link: HTMLAnchorElement) {
   link.replaceChildren(roll);
 }
 
-function enhance(nav: HTMLElement) {
-  nav.dataset.luxe = '1';
-  nav.classList.add('luxe-nav');
-  const links = [...nav.querySelectorAll<HTMLAnchorElement>(':scope > a')];
-  const indicator = document.createElement('span');
-  indicator.className = 'luxe-ind';
-  indicator.setAttribute('aria-hidden', 'true');
-  nav.prepend(indicator);
-  links.forEach(rollLabel);
-
-  const current = links.find(
-    link => !link.hash && link.origin === location.origin && samePage(link.pathname, location.pathname),
-  );
-  current?.classList.add('luxe-on');
+/** A sliding pill under the current item that follows the pointer. */
+function glide(nav: HTMLElement, links: HTMLAnchorElement[], indicator: HTMLElement, current?: HTMLAnchorElement) {
   const moveTo = (link?: HTMLAnchorElement) => {
     if (!link) {
       indicator.style.opacity = '0';
@@ -68,13 +56,13 @@ function enhance(nav: HTMLElement) {
     indicator.style.transform = `translateX(${link.offsetLeft}px)`;
   };
   const rest = () => {
-    links.forEach(link => link.classList.toggle('luxe-on', link === current));
+    for (const link of links) link.classList.toggle('luxe-on', link === current);
     moveTo(current);
   };
   for (const link of links) {
     link.addEventListener('mouseenter', () => {
       if (!hoverDesktop()) return;
-      links.forEach(other => other.classList.toggle('luxe-on', other === link));
+      for (const other of links) other.classList.toggle('luxe-on', other === link);
       moveTo(link);
     });
   }
@@ -88,7 +76,49 @@ function enhance(nav: HTMLElement) {
   requestAnimationFrame(() => indicator.style.removeProperty('transition'));
   addEventListener('resize', rest);
   document.fonts?.ready.then(rest);
-  setupFlyout(links);
+}
+
+function enhanceHeader(header: HTMLElement) {
+  header.dataset.luxe = '1';
+  const nav = header.querySelector<HTMLElement>('.lx-menu');
+  if (nav) {
+    const links = [...nav.querySelectorAll<HTMLAnchorElement>(':scope > a')];
+    const indicator = document.createElement('span');
+    indicator.className = 'luxe-ind';
+    indicator.setAttribute('aria-hidden', 'true');
+    nav.prepend(indicator);
+    for (const link of links) rollLabel(link);
+    glide(nav, links, indicator, currentLink(links, location));
+    setupFlyout(links);
+  }
+  const tools = [...header.querySelectorAll<HTMLAnchorElement>('.lx-tool:not(.lx-heart)')];
+  currentLink(tools, location)?.classList.add('luxe-on');
+  // Clear glass over the hero; frosted white once the page moves.
+  const light = () => header.classList.toggle('lx-light', scrollY > 24);
+  light();
+  addEventListener('scroll', light, { passive: true });
+}
+
+function enhanceTabbar(bar: HTMLElement) {
+  bar.dataset.luxe = '1';
+  const links = [...bar.querySelectorAll<HTMLAnchorElement>('.lx-tab:not(.lx-call)')];
+  const indicator = bar.querySelector<HTMLElement>('.lx-tab-ind');
+  if (indicator) glide(bar, links, indicator, currentLink(links, location));
+}
+
+/** Saved-tour badge: same storage as the home page's save buttons; hidden at zero. */
+function syncSaved() {
+  for (const badge of document.querySelectorAll<HTMLElement>('.lx-count[data-saved-count]')) {
+    if (!badge.dataset.synced) {
+      badge.dataset.synced = '1';
+      try {
+        const saved = JSON.parse(localStorage.getItem(SAVED_KEY) || '{}') as Record<string, boolean>;
+        badge.textContent = String(Object.values(saved).filter(Boolean).length);
+      } catch {}
+    }
+    const empty = (badge.textContent ?? '0').trim() === '0';
+    if (badge.hasAttribute('data-empty') !== empty) badge.toggleAttribute('data-empty', empty);
+  }
 }
 
 function setupFlyout(links: HTMLAnchorElement[]) {
@@ -137,7 +167,7 @@ function setupFlyout(links: HTMLAnchorElement[]) {
     const width = panel.offsetWidth;
     const left = Math.min(Math.max(16, box.left + box.width / 2 - width / 2), innerWidth - width - 16);
     panel.style.left = `${left}px`;
-    panel.style.top = `${box.bottom + 14}px`;
+    panel.style.top = `${box.bottom + 18}px`;
     panel.classList.add('open');
     tours.setAttribute('aria-expanded', 'true');
   };
@@ -168,20 +198,12 @@ function setupFlyout(links: HTMLAnchorElement[]) {
   addEventListener('scroll', close, { passive: true });
 }
 
-function curtain(state: 'in' | 'out') {
+function curtain() {
   const el = document.createElement('div');
-  el.className = `luxe-curtain ${state}`;
+  el.className = 'luxe-curtain in';
   el.setAttribute('aria-hidden', 'true');
   el.innerHTML = '<i></i><i></i><i></i><i></i><i></i><i></i>';
   document.body.append(el);
-  return el;
-}
-
-/** The language switch: header links marked with hreflang or the switch classes, or labelled English/ไทย. */
-function isLanguageLink(link: HTMLAnchorElement) {
-  if (!link.closest('header')) return false;
-  if (link.matches('[hreflang], .lang-switch, [data-lang-switch]')) return true;
-  return /^(English|ไทย)$/.test(link.textContent?.trim() ?? '');
 }
 
 let listening = false;
@@ -189,8 +211,8 @@ function listenForLanguage() {
   if (listening) return;
   listening = true;
   document.addEventListener('click', event => {
-    const link = (event.target as Element).closest?.('a');
-    if (!link || !isLanguageLink(link) || link.getAttribute('aria-current') === 'page') return;
+    const link = (event.target as Element).closest?.<HTMLAnchorElement>('a[data-lang-switch]');
+    if (!link) return;
     if (
       event.defaultPrevented ||
       event.button !== 0 ||
@@ -200,10 +222,9 @@ function listenForLanguage() {
       event.altKey
     )
       return;
-    if (link.target && link.target !== '_self') return;
     if (reducedMotion()) return;
     event.preventDefault();
-    curtain('in');
+    curtain();
     addEventListener(
       'pageswap',
       swap => (swap as Event & { viewTransition?: { skipTransition(): void } }).viewTransition?.skipTransition(),
@@ -218,5 +239,8 @@ function listenForLanguage() {
 
 export function enhanceAll() {
   listenForLanguage();
-  for (const nav of menus()) if (!nav.dataset.luxe) enhance(nav);
+  for (const header of document.querySelectorAll<HTMLElement>('header[data-luxe-header]:not([data-luxe])'))
+    enhanceHeader(header);
+  for (const bar of document.querySelectorAll<HTMLElement>('nav.lx-tabbar:not([data-luxe])')) enhanceTabbar(bar);
+  syncSaved();
 }
