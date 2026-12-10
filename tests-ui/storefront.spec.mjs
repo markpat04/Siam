@@ -20,6 +20,8 @@ const pages = [
 for (const [name, path] of pages) {
   test.describe(name, () => {
     test.beforeEach(async ({ page }) => {
+      // Freeze timers so the hero slideshow cannot advance between runs.
+      await page.clock.install();
       const response = await page.goto(path, { waitUntil: 'networkidle' });
       expect(response?.ok(), `${path} responds 200`).toBeTruthy();
       await page.evaluate(() => document.fonts.ready);
@@ -48,7 +50,12 @@ for (const [name, path] of pages) {
     });
 
     test('matches the visual baseline', async ({ page }) => {
-      await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true });
+      // Scroll-linked reveals depend on where the stitcher scrolls; show every element in its final state.
+      await expect(page).toHaveScreenshot(`${name}.png`, {
+        fullPage: true,
+        animations: 'disabled',
+        style: '*, *::before, *::after { animation: none !important; transition: none !important; }',
+      });
     });
   });
 }
