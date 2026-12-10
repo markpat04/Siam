@@ -3,10 +3,10 @@ import { getImage } from 'astro:assets';
 import AnalyticsConsent from '../components/AnalyticsConsent.astro';
 import Fonts from '../components/Fonts.astro';
 import ImportedTourCards from '../components/ImportedTourCards.astro';
-import LanguageSwitch from '../components/LanguageSwitch.astro';
 import PublishedTourCards from '../components/PublishedTourCards.astro';
 import QuickBar from '../components/QuickBar.astro';
 import SeoMeta from '../components/SeoMeta.astro';
+import { switchLabel } from '../lib/i18n.mjs';
 import { importedTourPath, importedTours } from '../lib/itravels.mjs';
 import { publishedTours } from '../lib/publication.mjs';
 import { breadcrumbs, itemList } from '../lib/seo.mjs';
@@ -78,9 +78,13 @@ head = head.replace(/(\b(?:src|href)=")assets\//g, '$1/assets/');
 body = body.replace(/(\b(?:src|href)=")assets\//g, '$1/assets/');
 const otherLocale = en ? 'th' : 'en';
 const otherPath = paths[otherLocale];
-const headerEnd = body.search(/<\/header>/i);
-const [beforeSwitch, afterSwitch] = otherPath && headerEnd >= 0 ? [body.slice(0, headerEnd), body.slice(headerEnd)] : ['', body];
-const bodyParts = afterSwitch.split('<!-- LIVE_CATALOG -->');
+// The page runtime re-renders #app from <template id="dc-template">, so the switch goes after every </header>, template copy included.
+// Same markup as LanguageSwitch.astro.
+if (otherPath) {
+  const link = `<a class="lang-switch" href="${otherPath}" hreflang="${otherLocale}" lang="${otherLocale}" aria-label="${en ? 'เปลี่ยนเป็นภาษาไทย' : 'Switch to English'}" data-lang-switch="${otherLocale}">${switchLabel[otherLocale]}</a>`;
+  body = body.replace(/<\/header>/gi, `${link}</header>`);
+}
+const bodyParts = body.split('<!-- LIVE_CATALOG -->');
 ---
 <!doctype html>
 <html lang={locale}>
@@ -90,7 +94,6 @@ const bodyParts = afterSwitch.split('<!-- LIVE_CATALOG -->');
     <SeoMeta locale={locale} title={pageTitle} description={decode(pageDescription)} path={ownPath} alternates={paths} noindex={!page.indexable} structured={structured} />
   </head>
   <body class={`v5-${page.id}`}>
-    {beforeSwitch && <><Fragment set:html={beforeSwitch} /><LanguageSwitch to={otherLocale} href={otherPath!} /></>}
     {bodyParts.map((part, i) => (
       <>
         {i > 0 && page.id === 'tours' && <>
