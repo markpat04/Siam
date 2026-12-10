@@ -53,6 +53,10 @@ if (picks.length) {
     const data = picks[index].dataset;
     tour.href = data.path!;
     for (const field of all('[data-f]', tour)) field.textContent = data[field.dataset.f!] ?? '';
+    // Replay the card's soft entrance so the new tour reads as a change, not a jump.
+    tour.classList.remove('is-swapping');
+    void tour.offsetWidth;
+    tour.classList.add('is-swapping');
     progress.style.cssText = heroProgress(index);
   };
   // Reduced motion keeps autoplay but slower; the CSS then crossfades without zoom or slide-up.
