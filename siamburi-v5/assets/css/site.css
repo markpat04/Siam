@@ -122,13 +122,10 @@ nav a, .navlinks a { white-space: nowrap; }
 }
 
 /* ---------- Language switch injected into V5 headers ---------- */
-.lang-switch { position: absolute; right: 16px; top: 82px; z-index: 2; display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 14px; border-radius: 10px; background: var(--c-surface); color: var(--c-ink); }
+.lang-switch { position: absolute; right: 16px; top: 82px; z-index: 2; }
 @media (max-width: 860px) {
-  /* Compact square "EN" next to the icon cluster; accessible name stays "English". */
-  .lang-switch { top: 10px; width: var(--tap); padding: 0; justify-content: center; font-size: 0; font-weight: 700; }
-  .lang-switch::after { content: 'EN'; font-size: 14px; }
-  .lang-switch[lang="th"]::after { content: 'TH'; }
-  header:has(> .lang-switch) > .wrap > div:last-child { margin-right: 52px; }
+  .lang-switch { top: 10px; }
+  header:has(> .lang-switch) > .wrap > div:last-child { margin-right: 92px; }
   .v5-index section:first-of-type > header > .lang-switch { position: static; order: 2; margin-left: 6px; }
 }
 @media (max-width: 860px) {
@@ -216,7 +213,7 @@ html { scroll-behavior: smooth; }
 @media (min-width: 861px) {
   header:has(> .lang-switch) { position: relative; }
   header:has(> .lang-switch) > .lang-switch { top: 50%; translate: 0 -50%; }
-  header:has(> .lang-switch) > .wrap > div:last-child { margin-right: 76px; }
+  header:has(> .lang-switch) > .wrap > div:last-child { margin-right: 104px; }
 }
 
 /* Home hero: under reduced motion keep the gentle crossfade between slides, drop zoom and slide-up. */

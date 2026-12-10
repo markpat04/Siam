@@ -6,7 +6,8 @@ import ImportedTourCards from '../components/ImportedTourCards.astro';
 import PublishedTourCards from '../components/PublishedTourCards.astro';
 import QuickBar from '../components/QuickBar.astro';
 import SeoMeta from '../components/SeoMeta.astro';
-import { switchLabel } from '../lib/i18n.mjs';
+import { languageSwitchHtml } from '../lib/i18n.mjs';
+import '../styles/lang-switch.css';
 import { importedTourPath, importedTours } from '../lib/itravels.mjs';
 import { publishedTours } from '../lib/publication.mjs';
 import { breadcrumbs, itemList } from '../lib/seo.mjs';
@@ -79,9 +80,8 @@ body = body.replace(/(\b(?:src|href)=")assets\//g, '$1/assets/');
 const otherLocale = en ? 'th' : 'en';
 const otherPath = paths[otherLocale];
 // The page runtime re-renders #app from <template id="dc-template">, so the switch goes after every </header>, template copy included.
-// Same markup as LanguageSwitch.astro.
 if (otherPath) {
-  const link = `<a class="lang-switch" href="${otherPath}" hreflang="${otherLocale}" lang="${otherLocale}" aria-label="${en ? 'เปลี่ยนเป็นภาษาไทย' : 'Switch to English'}" data-lang-switch="${otherLocale}">${switchLabel[otherLocale]}</a>`;
+  const link = languageSwitchHtml(locale, paths, 'lang-switch');
   body = body.replace(/<\/header>/gi, `${link}</header>`);
 }
 const bodyParts = body.split('<!-- LIVE_CATALOG -->');
