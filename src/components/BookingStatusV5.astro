@@ -1,6 +1,7 @@
 ---
 import Fonts from './Fonts.astro';
 import LanguageSwitch from './LanguageSwitch.astro';
+import LuxeNav from './LuxeNav.astro';
 
 const { locale } = Astro.props;
 const th = locale === 'th';
@@ -20,6 +21,7 @@ const th = locale === 'th';
     <section class="panel" aria-labelledby="booking-heading"><div class="section-head"><div><span class="eyebrow">STATUS</span><h2 id="booking-heading">{th ? 'สถานะการจอง' : 'Booking status'}</h2></div><a href={th ? '/tours' : '/en/tours/'}>{th ? 'ดูทัวร์ทั้งหมด' : 'Browse tours'} ↗</a></div><ol id="bookings" class="bookings"></ol></section>
   </div><aside class="panel help"><h2>{th ? 'ต้องการความช่วยเหลือ?' : 'Need help?'}</h2><p>{th ? 'ส่งเลขการจองให้ทีมงานตรวจสอบได้ทาง Messenger' : 'Send your booking reference to our team on Messenger.'}</p><a class="messenger" href="https://m.me/SIAMBURITRAVELTOUR">{th ? 'คุยกับทีมงานทาง Messenger' : 'Chat on Messenger'} ↗</a><a href="tel:0863187103">{th ? 'โทร' : 'Call'} 086-318-7103</a></aside></main>
   <footer><div class="wrap">Siamburi Travel Tour · Tour operator license 11/08790</div></footer><script>import '../lib/my-bookings.mjs';</script>
+  <LuxeNav locale={locale} />
 </body></html>
 <style>
   :global(*){box-sizing:border-box} :global(body){margin:0;background:#fff8f1;color:#1f1a17;font:500 16px/1.6 Anuphan,sans-serif} :global(a){color:inherit} :global(button),:global(input),:global(textarea){font:inherit} :global(:focus-visible){outline:3px solid #ff6b1a;outline-offset:3px}

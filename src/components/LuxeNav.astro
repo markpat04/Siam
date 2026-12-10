@@ -1,0 +1,84 @@
+---
+// Restyles whatever top bar a page already renders into the glass-pill menu (issue #82). It adds no links of its
+// own to the header: menu items, icons and the language switch keep their markup, order and targets. The script
+// only adds decoration (a gliding indicator, rolling labels), a Tours flyout whose cards reuse the header's own
+// links, and a curtain before the language switch navigates. V5 template pages re-render #app, so it re-applies.
+import { getImage } from 'astro:assets';
+import { v5Source } from '../lib/v5-images';
+
+interface Props {
+  locale?: 'th' | 'en';
+}
+const { locale = 'th' } = Astro.props;
+const th = locale === 'th';
+const card = async (file: string) => (await getImage({ src: v5Source(file), width: 360, format: 'avif', quality: 55 })).src;
+// Each card points at a link the header already has, picked by `match` against that link's href.
+const cards = [
+  { match: 'tours', label: th ? 'ทัวร์ทั้งหมด' : 'All tours', note: th ? 'ญี่ปุ่น · จีน · ยุโรป · เอเชีย' : 'Japan · China · Europe · Asia', img: await card('tour-fuji.jpg') },
+  { match: 'outing', label: th ? 'Outing บริษัท' : 'Company outings', note: th ? 'สัมมนา · Team building' : 'Seminars · Team building', img: await card('svc-outing.jpg') },
+  { match: 'cruise', label: th ? 'ล่องเรือเจ้าพระยา' : 'River cruises', note: th ? 'ดินเนอร์ริมแม่น้ำ' : 'Dinner on the river', img: await card('cruise-dinner.jpg') },
+  { match: 'about', label: th ? 'เกี่ยวกับเรา' : 'About us', note: th ? 'ใบอนุญาต ททท. 11/08790' : 'TAT licence 11/08790', img: await card('hist-xian.jpg') },
+];
+---
+<template id="luxe-flyout" data-luxe-cards={JSON.stringify(cards)}></template>
+<style is:global>
+  :root{--luxe-ease:cubic-bezier(.22,1,.36,1);--luxe-spring:cubic-bezier(.34,1.4,.64,1)}
+  .luxe-nav{position:relative!important;display:flex!important;align-items:center;gap:2px!important;padding:5px!important;margin:0 8px 0 0!important;border-radius:999px;
+    background:rgba(255,255,255,.14);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);
+    border:1px solid rgba(255,255,255,.3);box-shadow:0 12px 32px rgba(70,24,0,.14);scrollbar-width:none}
+  .luxe-nav::-webkit-scrollbar{display:none}
+  .luxe-nav>a{position:relative;z-index:1;display:inline-flex!important;align-items:center;min-height:40px;padding:0 16px!important;border-radius:999px;
+    color:#fff!important;text-decoration:none!important;white-space:nowrap;transition:color .35s var(--luxe-ease)}
+  .luxe-nav>a.luxe-on{color:#1F1A17!important}
+  .luxe-nav>a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .luxe-ind{position:absolute;z-index:0;top:5px;bottom:5px;left:0;width:0;border-radius:999px;background:#fff;box-shadow:0 6px 18px rgba(60,20,0,.18);opacity:0;
+    transition:transform .55s var(--luxe-spring),width .55s var(--luxe-spring),opacity .3s}
+  .luxe-roll{display:block;height:1.5em;line-height:1.5em;overflow:hidden}
+  .luxe-roll>span{display:block;transition:transform .45s var(--luxe-ease)}
+  .luxe-roll>span+span{color:#FFD7A8}
+  .luxe-nav>a.luxe-on .luxe-roll>span+span{color:#FF4E0D}
+  .luxe-nav>a:hover .luxe-roll>span,.luxe-nav>a:focus-visible .luxe-roll>span{transform:translateY(-100%)}
+  .luxe-flyout{position:fixed;z-index:60;width:min(760px,calc(100vw - 32px));padding:14px;border-radius:26px;background:rgba(22,16,12,.92);color:#fff;
+    -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 36px 80px rgba(20,8,0,.35);display:grid;grid-template-columns:repeat(4,1fr);gap:8px;
+    opacity:0;visibility:hidden;transform:translateY(-10px) scale(.97);transform-origin:top center;clip-path:inset(0 30% 100% 30% round 26px);
+    transition:opacity .25s,transform .5s var(--luxe-ease),clip-path .55s var(--luxe-ease),visibility 0s .55s}
+  .luxe-flyout.open{opacity:1;visibility:visible;transform:none;clip-path:inset(0 0 0 0 round 26px);transition:opacity .25s,transform .5s var(--luxe-ease),clip-path .55s var(--luxe-ease)}
+  .luxe-flyout a{display:block;font-family:Anuphan,system-ui,sans-serif;text-align:left;padding:8px;border-radius:18px;color:#fff;text-decoration:none;opacity:0;transform:translateY(10px);transition:opacity .4s,transform .5s var(--luxe-ease),background .3s}
+  .luxe-flyout.open a{opacity:1;transform:none}
+  .luxe-flyout.open a:nth-child(2){transition-delay:.05s}.luxe-flyout.open a:nth-child(3){transition-delay:.1s}.luxe-flyout.open a:nth-child(4){transition-delay:.15s}
+  .luxe-flyout a:hover,.luxe-flyout a:focus-visible{background:rgba(255,255,255,.08)}
+  .luxe-flyout .luxe-ph{display:block;height:104px;border-radius:14px;overflow:hidden;margin-bottom:10px;background:#2a211b}
+  .luxe-flyout img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .8s var(--luxe-ease)}
+  .luxe-flyout a:hover img{transform:scale(1.07)}
+  .luxe-flyout b{display:block;font:700 15px/1.4 inherit;font-family:inherit;color:#fff}.luxe-flyout small{display:block;font-family:inherit;line-height:1.4;margin-top:2px;color:#b9ada2;font-size:12.5px}
+  .luxe-curtain{position:fixed;inset:0;z-index:2147483647;display:grid;grid-template-columns:repeat(6,1fr);pointer-events:none}
+  .luxe-curtain i{background:#1F1A17;transform:translateY(-101%)}
+  .luxe-curtain.in i{animation:luxe-in .42s var(--luxe-ease) forwards}
+  .luxe-curtain.out i{transform:none;animation:luxe-out .5s var(--luxe-ease) forwards}
+  .luxe-curtain i:nth-child(2){animation-delay:.035s}.luxe-curtain i:nth-child(3){animation-delay:.07s}.luxe-curtain i:nth-child(4){animation-delay:.105s}.luxe-curtain i:nth-child(5){animation-delay:.14s}.luxe-curtain i:nth-child(6){animation-delay:.175s}
+  @keyframes luxe-in{to{transform:none}}@keyframes luxe-out{to{transform:translateY(101%)}}
+  @media (max-width:860px){.luxe-nav{margin:0!important;padding:3px!important}.luxe-ind{top:3px;bottom:3px}.luxe-nav>a{min-height:32px;padding:0 11px!important}.luxe-flyout{display:none}}
+  @media (prefers-reduced-motion:reduce){.luxe-ind,.luxe-roll>span,.luxe-flyout,.luxe-flyout a,.luxe-nav>a{transition:none!important}.luxe-nav>a:hover .luxe-roll>span{transform:none}}
+</style>
+<script is:inline>
+  // Runs during parsing so the second half of a language-switch curtain covers the page before first paint.
+  try {
+    if (sessionStorage.getItem('luxe-curtain') === '1' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const el = document.createElement('div');
+      el.className = 'luxe-curtain out';
+      el.setAttribute('aria-hidden', 'true');
+      el.innerHTML = '<i></i><i></i><i></i><i></i><i></i><i></i>';
+      document.body.append(el);
+      setTimeout(() => el.remove(), 800);
+      // The curtain replaces the site's default cross-fade for this one navigation.
+      addEventListener('pagereveal', event => event.viewTransition?.skipTransition(), { once: true });
+    }
+    sessionStorage.removeItem('luxe-curtain');
+  } catch {}
+</script>
+<script>
+  import { enhanceAll } from '../scripts/luxe-nav';
+  enhanceAll();
+  // V5 template pages rebuild #app after hydration; re-apply when the header is replaced.
+  new MutationObserver(() => enhanceAll()).observe(document.body, { childList: true, subtree: true });
+</script>

@@ -3,6 +3,7 @@ import { getImage } from 'astro:assets';
 import AnalyticsConsent from '../components/AnalyticsConsent.astro';
 import Fonts from '../components/Fonts.astro';
 import ImportedTourCards from '../components/ImportedTourCards.astro';
+import LuxeNav from '../components/LuxeNav.astro';
 import PublishedTourCards from '../components/PublishedTourCards.astro';
 import QuickBar from '../components/QuickBar.astro';
 import SeoMeta from '../components/SeoMeta.astro';
@@ -104,6 +105,7 @@ const bodyParts = body.split('<!-- LIVE_CATALOG -->');
       </>
     ))}
     <QuickBar locale={locale} />
+    <LuxeNav locale={locale} />
     <AnalyticsConsent locale={locale} preferencesButton />
   </body>
 </html>

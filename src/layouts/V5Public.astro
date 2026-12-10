@@ -2,6 +2,7 @@
 import AnalyticsConsent from '../components/AnalyticsConsent.astro';
 import Fonts from '../components/Fonts.astro';
 import LanguageSwitch from '../components/LanguageSwitch.astro';
+import LuxeNav from '../components/LuxeNav.astro';
 import QuickBar from '../components/QuickBar.astro';
 import SeoMeta from '../components/SeoMeta.astro';
 
@@ -47,6 +48,7 @@ const menu = locale === 'th'
     <main id="main"><slot /></main>
     <footer><div class="wrap"><strong>Siamburi Travel Tour</strong><p>{locale === 'th' ? 'พร้อมพาคุณออกเดินทาง' : 'Ready for your next journey.'}</p><a href="https://m.me/SIAMBURITRAVELTOUR">Messenger</a> <button type="button" id="analytics-preferences">{locale === 'th' ? 'ตั้งค่าข้อมูลการใช้งาน' : 'Analytics preferences'}</button></div></footer>
     <QuickBar locale={locale} />
+    <LuxeNav locale={locale} />
     <AnalyticsConsent locale={locale} />
   </body>
 </html>
