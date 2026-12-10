@@ -247,3 +247,212 @@ export const services = [
 ];
 
 export const formatNumber = n => n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+// English copy for /en/, in the same order and shape as the Thai lists above. Ids, images, prices and tags are
+// shared, so only the words differ between the two home pages.
+const themeCopyEn = {
+  mu: {
+    name: 'Temples & blessings',
+    tagline: 'Make a wish, pay your respects\nfor work, wealth and love\n',
+    keys: ['Temple blessings', 'Lucky charms', 'Unhurried pace'],
+    pace: 'Relaxed, little walking',
+    fit: 'merit-makers, working professionals, anyone wanting a fresh start',
+  },
+  history: {
+    name: 'History',
+    tagline: 'Step back in time, walk through the stories',
+    keys: ['In-depth guiding', 'Entrance fees included', 'Great for study trips'],
+    pace: 'Moderate, walking around historic sites',
+    fit: 'curious minds, families with children, schools',
+  },
+  food: {
+    name: 'Food lovers',
+    tagline: 'No diets on this trip',
+    keys: ['Signature local meals', 'Street food', 'Morning markets'],
+    pace: 'Relaxed, built around meals',
+    fit: 'small groups of friends, couples, food reviewers',
+  },
+  nature: {
+    name: 'Scenery & photos',
+    tagline: 'Views worth posting',
+    keys: ['Timed for the best light', 'Guide helps with photos', 'Special seasons'],
+    pace: 'Moderate to active, early starts',
+    fit: 'content creators, couples, nature lovers',
+  },
+  shop: {
+    name: 'Shopping',
+    tagline: 'Full bags, happy hearts',
+    keys: ['Plenty of free time', 'Outlets', 'Hotels near shopping districts'],
+    pace: 'Relaxed, lots of free time',
+    fit: 'groups of friends, brand lovers',
+  },
+  family: {
+    name: 'Easy family trips',
+    tagline: 'Take your parents along, without wearing them out',
+    keys: ['Little walking', 'Fewer hotel changes', 'Care for older travellers'],
+    pace: 'The most relaxed',
+    fit: 'families, older travellers, young children',
+  },
+};
+const themesEn = themes.map(theme => ({ ...theme, ...themeCopyEn[theme.id] }));
+
+const destinationChipsEn = [
+  ['all', 'All'],
+  ['japan', 'Japan'],
+  ['korea', 'Korea'],
+  ['china', 'China'],
+  ['taiwan', 'Taiwan'],
+  ['vietnam', 'Vietnam'],
+  ['europe', 'Europe'],
+];
+
+const outingCopyEn = [
+  {
+    tag: 'Most popular',
+    name: 'Khao Yai Team Building + Seminar',
+    days: '2 days 1 night',
+    desc: 'Cool air close to Bangkok, a seminar room at the resort, then team-bonding activities in the afternoon.',
+    acts: ['Half-day seminar', 'Walk Rally', 'Themed evening party'],
+    size: '30–150 people',
+    place: 'Khao Yai',
+  },
+  {
+    tag: 'Beach',
+    name: 'Rayong–Koh Samet Beach Outing',
+    days: '2 days 1 night',
+    desc: 'A chartered boat to the island, beach activities and a seaside party in the evening.',
+    acts: ['Beach Games', 'Chartered boat', 'Beach BBQ'],
+    size: '20–100 people',
+    place: 'Koh Samet',
+  },
+  {
+    tag: 'Nature',
+    name: 'Kanchanaburi Rafting + Walk Rally',
+    days: '2 days 1 night',
+    desc: 'Stay on a riverside raft house and race a Walk Rally between historic sites: fun and team spirit in one.',
+    acts: ['River rafting', 'Walk Rally', 'CSR'],
+    size: '20–80 people',
+    place: 'River Kwai raft house',
+  },
+  {
+    tag: 'Near Bangkok',
+    name: 'Pattaya Car Rally + Gala Dinner',
+    days: '2 days 1 night',
+    desc: 'A Car Rally solving clues along the route, finished with an awards dinner.',
+    acts: ['Car Rally', 'Seminar', 'Gala Dinner'],
+    size: '40–200 people',
+    place: 'Pattaya',
+  },
+  {
+    tag: 'CSR',
+    name: 'Hua Hin–Cha-am Seminar + Mangrove Planting',
+    days: '3 days 2 nights',
+    desc: 'An annual seminar with a CSR activity that gives you great photos for your sustainability report.',
+    acts: ['Seminar', 'Mangrove planting', 'Team Activity'],
+    size: '30–150 people',
+    place: 'Mangrove forest',
+  },
+  {
+    tag: 'One Day',
+    name: 'Private Chao Phraya Dinner Cruise Charter',
+    days: '1 evening',
+    desc: 'A thank-you party for staff or clients without travelling far, with your own theme and MC.',
+    acts: ['Private charter', 'Live music', 'MC'],
+    size: '30–300 people',
+    place: 'Dinner cruise',
+  },
+];
+const outingsEn = outings.map((outing, i) => ({ ...outing, ...outingCopyEn[i] }));
+
+const cruiseCopyEn = [
+  {
+    pier: 'Asiatique / ICONSIAM',
+    food: 'Thai-international buffet + free-flow beer',
+    vibe: 'Lively cabaret show',
+    suits: 'Groups of friends, company outings',
+    sunset: 'Sunset from ฿699',
+    badge: 'Best value for groups',
+  },
+  {
+    pier: 'ICONSIAM',
+    food: 'International buffet',
+    vibe: 'Live show, sails past Wat Arun',
+    suits: 'Families with children (child prices available)',
+    sunset: 'Sunset from ฿599',
+    badge: '',
+  },
+  {
+    pier: 'ICONSIAM / Charoen Nakhon 61',
+    food: 'International buffet, with an Indian buffet sailing',
+    vibe: 'Live music, fun atmosphere',
+    suits: 'First-timers, international guests',
+    sunset: 'Sunset from ฿750',
+    badge: '',
+  },
+  {
+    pier: 'River City',
+    food: 'Full buffet',
+    vibe: 'Large boat that fits big groups',
+    suits: 'Company groups, families',
+    sunset: 'Dinner sailing',
+    badge: '',
+  },
+  {
+    pier: 'River City',
+    food: 'Buffet with Japanese dishes',
+    vibe: 'Live music + Thai dance, new boat',
+    suits: 'Couples, corporate hospitality',
+    sunset: 'Dinner sailing',
+    badge: 'Popular premium choice',
+  },
+  {
+    pier: '[Pier to be confirmed]',
+    food: 'Set menu served at your table',
+    vibe: 'Quiet and private',
+    suits: 'Couples, anniversaries, VIP',
+    sunset: 'Dinner sailing',
+    badge: '',
+  },
+];
+const cruisesEn = cruises.map((cruise, i) => ({ ...cruise, ...cruiseCopyEn[i] }));
+
+const cruiseChipsEn = [
+  ['all', 'All'],
+  ['budget', 'Up to ฿1,000'],
+  ['company', 'Company groups'],
+  ['family', 'Families'],
+  ['couple', 'Couples'],
+];
+
+const groupsEn = [
+  ['family', 'Family'],
+  ['friends', 'Friends'],
+  ['company', 'Company / seminar'],
+  ['school', 'School / study trip'],
+];
+
+const serviceCopyEn = [
+  ['Seminars / CSR', 'Seminars combined with community activities'],
+  ['Walk Rally / Car Rally', 'Team-building activities for organisations'],
+  ['Dinner Cruise', 'Dinner cruises on the Chao Phraya River'],
+  ['Van / bus hire', 'With driver, anywhere in Thailand'],
+  ['Flight tickets', 'Domestic and international'],
+  ['Study trips', 'Learning trips for schools and universities'],
+  ['Custom itineraries', 'Trips planned around your budget'],
+  ['Tours within Thailand', 'Private groups to every region'],
+];
+const servicesEn = services.map((service, i) => ({ ...service, name: serviceCopyEn[i][0], desc: serviceCopyEn[i][1] }));
+
+/** Every fixed home page list, by locale. The Thai entries are the exports above, unchanged. */
+export const homeCopy = {
+  th: { themes, destinationChips, outings, cruises, cruiseChips, groups, services },
+  en: {
+    themes: themesEn,
+    destinationChips: destinationChipsEn,
+    outings: outingsEn,
+    cruises: cruisesEn,
+    cruiseChips: cruiseChipsEn,
+    groups: groupsEn,
+    services: servicesEn,
+  },
+};

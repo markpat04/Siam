@@ -2,31 +2,37 @@
 import { importedTours } from '../../lib/itravels.mjs';
 import { v5Image } from '../../lib/v5-images';
 
+interface Props {
+  locale?: 'th' | 'en';
+}
+const { locale = 'th' } = Astro.props;
+const en = locale === 'en';
+
 const [fuji, cruise, outing] = await Promise.all(['tour-fuji.jpg', 'cruise-dinner.jpg', 'svc-outing.jpg'].map(file => v5Image(file)));
 const card = 'text-decoration: none; border-radius: 26px; position: relative; overflow: hidden; color: #1F1A17; display: flex';
 const photo = 'position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; display: block';
 const tint = 'position: absolute; inset: 0; background: linear-gradient(0deg, #FF4D0D 0%, rgba(255,90,20,.85) 18%, rgba(255,122,46,.35) 32%, rgba(255,140,60,0) 42%); opacity: 0.56';
 const shadow = 'text-shadow: 0 2px 10px rgba(0,0,0,.75), 0 1px 2px rgba(0,0,0,.6)';
 const small = [
-  { href: '#cruise', bg: 'linear-gradient(200deg,#F1E6FD 0%,#9B6FD0 100%)', img: cruise, count: '6 ลำ', name: 'ล่องเรือเจ้าพระยา', text: 'เทียบดินเนอร์ครูซในตารางเดียว ↗' },
-  { href: '#outing', bg: 'linear-gradient(200deg,#FFF1D0 0%,#E8901A 100%)', img: outing, count: '6 แพ็กเกจ', name: 'Outing บริษัท', text: 'เขาใหญ่ · เสม็ด · พัทยา · หัวหิน ↗' },
+  { href: '#cruise', bg: 'linear-gradient(200deg,#F1E6FD 0%,#9B6FD0 100%)', img: cruise, count: en ? '6 boats' : '6 ลำ', name: en ? 'Chao Phraya River Cruises' : 'ล่องเรือเจ้าพระยา', text: en ? 'Compare dinner cruises in one table ↗' : 'เทียบดินเนอร์ครูซในตารางเดียว ↗' },
+  { href: '#outing', bg: 'linear-gradient(200deg,#FFF1D0 0%,#E8901A 100%)', img: outing, count: en ? '6 packages' : '6 แพ็กเกจ', name: en ? 'Company Outings' : 'Outing บริษัท', text: en ? 'Khao Yai · Samet · Pattaya · Hua Hin ↗' : 'เขาใหญ่ · เสม็ด · พัทยา · หัวหิน ↗' },
 ];
 ---
 <section class="wrap" style="padding-top: 52px">
 <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; margin-bottom: 28px">
 <div>
-<div class="eyebrow" style="font-size: 14px; font-weight: 700; color: #6b3a1f">บริการของเรา</div>
+<div class="eyebrow" style="font-size: 14px; font-weight: 700; color: #6b3a1f">{en ? 'What we offer' : 'บริการของเรา'}</div>
 <h2 class="h" style="margin: 6px 0 0; font-size: 46px; letter-spacing: -.02em; margin-top: -8px; color: #d9480f">Program</h2>
 </div>
 </div>
 <div class="bento">
-<a class="card" href="#tours" style={`${card}; flex-direction: column; justify-content: flex-end`}>
+<a class="card" href={en ? '/en/tours/' : '#tours'} style={`${card}; flex-direction: column; justify-content: flex-end`}>
 <span aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(200deg,#FFE1C7 0%,#FFB27A 55%,#FF8A4C 100%)">
 <img loading="lazy" decoding="async" src={fuji} alt="" style={photo}>
 </span>
 <span aria-hidden="true" style={tint}></span>
 <span style={`position: relative; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; padding: 22px 22px 22px; color: #ffffff; height: 56px; ${shadow}`}>
-<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 700">{importedTours.length} โปรแกรม</span><span class="h" style="font-size: 38px; letter-spacing: -.02em; line-height: 1.15">ทัวร์ต่างประเทศ</span><span style="font-size: 15px">เอเชีย · ยุโรป · แอฟริกา</span></span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 700">{en ? `${importedTours.length} programmes` : `${importedTours.length} โปรแกรม`}</span><span class="h" style="font-size: 38px; letter-spacing: -.02em; line-height: 1.15">{en ? 'International Tours' : 'ทัวร์ต่างประเทศ'}</span><span style="font-size: 15px">{en ? 'Asia · Europe · Africa' : 'เอเชีย · ยุโรป · แอฟริกา'}</span></span>
 <span aria-hidden="true" style="flex: none; width: 48px; height: 48px; border-radius: 24px; background: #1F1A17; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 20px">↗</span>
 </span>
 </a>
