@@ -93,7 +93,8 @@ nav a, .navlinks a { white-space: nowrap; }
 }
 @media (hover: hover) {
   .btn:hover, .button:hover, .chip:hover { translate: 0 -2px; }
-  .card:hover, .ocard:hover, a[style*="border-radius: 22px"]:hover { translate: 0 -4px; }
+  /* Cards do not lift: moving the hit area away from the pointer made hover flicker at the card edge. */
+  a[style*="border-radius: 22px"]:hover { translate: 0 -4px; }
 }
 .btn:active, .button:active, .chip:active, .card:active, .ocard:active, header > .wrap > div:last-child > a:active { scale: .97; }
 
@@ -156,7 +157,7 @@ html { scroll-behavior: smooth; }
 }
 
 /* ---------- Cards: the whole tour card opens the tour, photo eases in on hover ---------- */
-.tours > .card { position: relative; }
+.tours > .card { position: relative; cursor: pointer; }
 .tours > .card a[aria-label]::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
 .tours > .card [data-save] { z-index: 2; }
 .card img, .ocard img { transition: transform 600ms var(--ease-out); }
@@ -210,4 +211,10 @@ html { scroll-behavior: smooth; }
   header:has(> .lang-switch) { position: relative; }
   header:has(> .lang-switch) > .lang-switch { top: 50%; translate: 0 -50%; }
   header:has(> .lang-switch) > .wrap > div:last-child { margin-right: 76px; }
+}
+
+/* Home hero: under reduced motion keep the gentle crossfade between slides, drop zoom and slide-up. */
+@media (prefers-reduced-motion: reduce) {
+  #hero [data-hero-layer], #hero [data-hero-word] { transition: opacity 1s ease, visibility 1s !important; }
+  #hero [data-hero-layer] img, #hero [data-hero-word] { transform: none !important; }
 }
