@@ -16,9 +16,12 @@ const pages = [];
   }
 })(root);
 
+/** Visible text of a fragment: drops aria-hidden elements and tags, and keeps no angle brackets at all. */
 const text = html =>
   html
-    .replace(/<[^>]+>/g, ' ')
+    .replace(/<[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/[^>]+>/g, '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/[<>]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
 const attr = (tag, name) => tag.match(new RegExp(`\\b${name}="([^"]*)"`))?.[1] ?? '';
@@ -29,9 +32,7 @@ for (const page of pages.sort()) {
   out[page] = headers.map(header =>
     [...header.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)].map(([, tag, inner]) => [
       attr(tag, 'href'),
-      attr(tag, 'aria-label') ||
-        attr(tag, 'title') ||
-        text(inner.replace(/<[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/[^>]+>/g, '')),
+      attr(tag, 'aria-label') || attr(tag, 'title') || text(inner),
     ]),
   );
 }
