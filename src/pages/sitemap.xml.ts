@@ -1,6 +1,7 @@
 import { destinationPath, destinations } from '../lib/destinations.mjs';
 import { importedTourPath, importedTours } from '../lib/itravels.mjs';
 import { publishedTours, siteUrl } from '../lib/publication.mjs';
+import { ledger, previousLedger } from '../lib/sitemap-freshness.mjs';
 import { storefrontPages } from '../lib/storefront-pages';
 import { tourPath } from '../lib/tours.mjs';
 
@@ -14,7 +15,11 @@ export function sitemapEntries(): Entry[] {
   const english: Record<string, string> = { '/': '/en/', '/tours': '/en/tours/' };
   return [
     ...storefrontPages.filter(page => page.indexable).map(page => ({ th: page.path, en: english[page.path] })),
-    ...importedTours.map(tour => ({ th: importedTourPath(tour.code) })),
+    ...importedTours.map(tour => {
+      const path = importedTourPath(tour.code);
+      // Only published once a previous ledger exists to compare against (see src/lib/freshness.mjs).
+      return { th: path, lastmod: previousLedger ? ledger[path]?.lastmod : undefined };
+    }),
     ...destinations(publishedTours).map(group => ({
       th: destinationPath('th', group.key),
       en: destinationPath('en', group.key),
