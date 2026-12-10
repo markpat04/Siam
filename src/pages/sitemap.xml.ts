@@ -1,5 +1,5 @@
 import { destinationPath, destinations } from '../lib/destinations.mjs';
-import { xDefault } from '../lib/i18n.mjs';
+import { xDefault } from '../lib/i18n.ts';
 import { importedTourPath, importedTours } from '../lib/itravels.mjs';
 import { publishedTours, siteUrl } from '../lib/publication.mjs';
 import { ledger, previousLedger } from '../lib/sitemap-freshness.mjs';
