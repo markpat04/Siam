@@ -55,6 +55,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: production
+    permissions:
+      contents: write # only to move the production-approved tag after a successful release
     concurrency:
       group: siam-tour-production
       cancel-in-progress: false
@@ -118,6 +120,16 @@ jobs:
         env:
           ITRAVELS_API_TOKEN: ${{ secrets.ITRAVELS_API_TOKEN }}
         run: node scripts/export-itravels.mjs
+      - name: Fetch the previously deployed freshness ledger and sitemap
+        # Keeps sitemap lastmod stable for pages whose data did not change (src/lib/freshness.mjs).
+        run: |
+          echo "SIAM_FRESHNESS_FILE=$RUNNER_TEMP/previous-freshness.json" >> "$GITHUB_ENV"
+          curl --silent --fail --max-time 20 --retry 2 --output "$RUNNER_TEMP/previous-freshness.json" "${SIAM_SITE_URL%/}/freshness.json" || echo "::notice::No previous freshness ledger; lastmod is omitted for imported tours this build."
+          curl --silent --fail --max-time 20 --retry 2 --output "$RUNNER_TEMP/previous-sitemap.xml" "${SIAM_SITE_URL%/}/sitemap.xml" || true
+      - name: Write the IndexNow key file
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        run: node scripts/indexnow.mjs write-key
       - run: npm run build
       - run: node scripts/smoke-storefront.mjs
       - name: Deploy production
@@ -157,6 +169,26 @@ jobs:
             sleep 5
           done
           exit 1
+      - name: Record the approved release for daily data refreshes
+        # tour-production-data.yml redeploys exactly this commit with fresh iTravels data.
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/production-approved" > /dev/null 2>&1; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/production-approved" -f sha="$GITHUB_SHA" -F force=true > /dev/null
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/tags/production-approved -f sha="$GITHUB_SHA" > /dev/null
+          fi
+          echo "production-approved -> $GITHUB_SHA"
+      - name: Notify IndexNow of new or changed URLs
+        # Production only, after the approved deploy passed its smoke test; never fails the release.
+        if: success() && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        continue-on-error: true
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        run: node scripts/indexnow.mjs submit "$RUNNER_TEMP/previous-sitemap.xml"
       - name: Restore the previous production version
         if: failure() && steps.live-smoke.outcome == 'failure' && steps.deploy.outputs.previous != ''
         env:
