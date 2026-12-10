@@ -67,9 +67,11 @@ jobs:
       - run: npm ci
       - name: Fetch the live freshness ledger and sitemap
         run: |
-          echo "SIAM_FRESHNESS_FILE=$RUNNER_TEMP/previous-freshness.json" >> "$GITHUB_ENV"
-          echo "SIAM_ITRAVELS_FILE=$RUNNER_TEMP/siam-itravels.json" >> "$GITHUB_ENV"
-          echo "SIAM_TOURS_FILE=$RUNNER_TEMP/siam-tours.json" >> "$GITHUB_ENV"
+          {
+            echo "SIAM_FRESHNESS_FILE=$RUNNER_TEMP/previous-freshness.json"
+            echo "SIAM_ITRAVELS_FILE=$RUNNER_TEMP/siam-itravels.json"
+            echo "SIAM_TOURS_FILE=$RUNNER_TEMP/siam-tours.json"
+          } >> "$GITHUB_ENV"
           curl --silent --fail --max-time 20 --retry 2 --output "$RUNNER_TEMP/previous-freshness.json" "${SIAM_SITE_URL%/}/freshness.json" || echo "::notice::No live freshness ledger; the tour-count check is skipped."
           curl --silent --fail --max-time 20 --retry 2 --output "$RUNNER_TEMP/previous-sitemap.xml" "${SIAM_SITE_URL%/}/sitemap.xml" || true
       - name: Export published tour snapshot
