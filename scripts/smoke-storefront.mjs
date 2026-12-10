@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { destinationPath, destinations } from '../src/lib/destinations.mjs';
 import { importedInquiryLink, importedTourPath } from '../src/lib/itravels.mjs';
-import { releasedTours, tourPath } from '../src/lib/tours.mjs';
+import { releasedTours, tourPath } from '../src/lib/tours.ts';
 import { homeTours } from '../src/lib/v5-home-data.mjs';
 
 const {

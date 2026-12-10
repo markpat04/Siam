@@ -4,7 +4,7 @@ import { importedTourPath, importedTours } from '../lib/itravels.mjs';
 import { publishedTours, siteUrl } from '../lib/publication.mjs';
 import { ledger, previousLedger } from '../lib/sitemap-freshness.mjs';
 import { storefrontPages } from '../lib/storefront-pages';
-import { tourPath } from '../lib/tours.mjs';
+import { tourPath } from '../lib/tours.ts';
 
 type Entry = { th?: string; en?: string; lastmod?: string };
 
