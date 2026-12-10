@@ -13,6 +13,11 @@ const money = new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB
 ---
 {first && quote && (
 <form class="deposit" id="deposit" data-tour={code} data-percent={percent} novalidate>
+  <ol class="steps-mini" aria-label="ขั้นตอนการจอง">
+    <li data-step-item="1">เลือกรอบ</li>
+    <li data-step-item="2">ยืนยันอีเมล</li>
+    <li data-step-item="3">ชำระมัดจำ</li>
+  </ol>
   <script type="application/json" id="deposit-periods" set:html={JSON.stringify(options).replaceAll('<', '\\u003c')} />
   <label for="deposit-travellers">จำนวนผู้เดินทาง <span lang="en">Travellers</span></label>
   <div class="stepper">
@@ -39,6 +44,7 @@ const money = new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB
     </div>
   </div>
   <button class="pay" type="submit" data-pay>ชำระมัดจำ <span data-deposit>{money.format(quote.deposit_satang / 100)}</span> ผ่าน Stripe</button>
+  <p class="pay-methods" aria-label="ช่องทางชำระเงิน"><span>บัตรเครดิต/เดบิต</span><span>PromptPay</span><span>ปลอดภัยด้วย Stripe</span></p>
   <p class="status" data-status role="status"></p>
 </form>
 )}
@@ -78,6 +84,7 @@ const money = new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB
       signin.hidden = signedIn;
       codeStep.hidden = signedIn || !pending;
       if (pending) email.value = pending;
+      form!.dataset.stage = signedIn ? '3' : pending || !signin.hidden ? '2' : '1';
       pay.firstChild!.textContent = signedIn ? 'ชำระมัดจำ ' : pending ? 'ยืนยันรหัสและชำระมัดจำ ' : 'ชำระมัดจำ ';
     }
     const client = () => import('../lib/customer.mjs').then(m => m.customerClient());
@@ -102,7 +109,7 @@ const money = new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB
       let stored = null;
       try { stored = localStorage.getItem('siam-customer'); } catch {}
       // No saved sign-in: ask for the email first, before loading the sign-in client.
-      if (!stored && signin.hidden) { signin.hidden = false; email.focus(); status.textContent = 'กรอกอีเมลเพื่อรับลิงก์เข้าสู่ระบบ แล้วกดปุ่มอีกครั้ง'; return; }
+      if (!stored && signin.hidden) { signin.hidden = false; form.dataset.stage = '2'; email.focus(); status.textContent = 'กรอกอีเมลเพื่อรับลิงก์เข้าสู่ระบบ แล้วกดปุ่มอีกครั้ง'; return; }
       form.inert = true; status.textContent = 'กำลังดำเนินการ…';
       try {
         const supabase = await client();
@@ -116,7 +123,7 @@ const money = new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB
             try { sessionStorage.removeItem(pendingKey); } catch {}
             ({ data } = await supabase.auth.getSession());
           } else {
-            if (signin.hidden) { signin.hidden = false; email.focus(); status.textContent = 'กรอกอีเมลเพื่อรับลิงก์เข้าสู่ระบบ'; return; }
+            if (signin.hidden) { signin.hidden = false; form.dataset.stage = '2'; email.focus(); status.textContent = 'กรอกอีเมลเพื่อรับลิงก์เข้าสู่ระบบ'; return; }
             if (!email.checkValidity() || !email.value.trim()) throw new Error('กรุณากรอกอีเมลให้ถูกต้อง');
             const back = new URL(location.href);
             back.hash = '';
@@ -131,6 +138,7 @@ const money = new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB
         }
         if (!data.session) throw new Error('กรุณาเข้าสู่ระบบอีกครั้ง');
         signedIn = true;
+        form.dataset.stage = '3';
         await checkout(data.session);
       } catch (error) {
         status.textContent = error instanceof Error && /[฀-๿]/.test(error.message) ? error.message : 'ระบบไม่พร้อม กรุณาลองอีกครั้ง';
@@ -166,5 +174,22 @@ const money = new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB
   .stepper{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px}.stepper button{min-height:50px;border:1px solid #e8cdb8;border-radius:12px;background:#fffbf7;font:inherit;font-size:22px;cursor:pointer}.stepper input,.deposit input{width:100%;min-height:50px;border:1px solid #e8cdb8;border-radius:12px;padding:8px 12px;font:inherit;background:#fff;box-sizing:border-box}.stepper input{text-align:center;font-weight:800}
   .sum{margin:4px 0 0;display:grid;gap:8px}.sum div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;overflow-wrap:anywhere}.sum dt{min-width:0}.sum dd{margin:0;font-weight:800;white-space:nowrap}.sum .due{padding:12px;border-radius:12px;background:#fff1e6}.sum .due dd{color:#c2410c;font-size:1.35rem}
   .assure{list-style:none;padding:12px;margin:0;display:grid;gap:8px;border-radius:12px;background:#eefbf3;color:#14532d;font-size:14px;line-height:1.5}.assure li{padding-left:22px;position:relative;overflow-wrap:anywhere}.assure li::before{content:"✓";position:absolute;left:0;font-weight:800}.assure [lang=en]{color:#3f6b4f}
+  .steps-mini{list-style:none;margin:0 0 4px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;counter-reset:s}
+  .steps-mini li{counter-increment:s;position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#9c8678;text-align:center}
+  .steps-mini li::before{content:counter(s);width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#fff;border:2px solid #f3e3d3;font-weight:800;transition:background-color .25s,border-color .25s,color .25s}
+  .steps-mini li:not(:last-child)::after{content:'';position:absolute;top:15px;left:calc(50% + 20px);right:calc(-50% + 20px);height:2px;background:#f3e3d3}
+  .deposit:not([data-stage]) [data-step-item="1"],.deposit[data-stage="1"] [data-step-item="1"],.deposit[data-stage="2"] [data-step-item="2"],.deposit[data-stage="3"] [data-step-item="3"]{color:#1f1a17}
+  .deposit:not([data-stage]) [data-step-item="1"]::before,.deposit[data-stage="1"] [data-step-item="1"]::before,.deposit[data-stage="2"] [data-step-item="2"]::before,.deposit[data-stage="3"] [data-step-item="3"]::before{background:#ff4d0d;border-color:#ff4d0d;color:#fff;box-shadow:0 0 0 5px #ff4d0d22}
+  .deposit[data-stage="2"] [data-step-item="1"]::before,.deposit[data-stage="3"] [data-step-item="1"]::before,.deposit[data-stage="3"] [data-step-item="2"]::before{content:'✓';background:#16a34a;border-color:#16a34a;color:#fff}
+  .deposit[data-stage="2"] [data-step-item="1"]::after,.deposit[data-stage="3"] [data-step-item="1"]::after,.deposit[data-stage="3"] [data-step-item="2"]::after{background:#16a34a}
+  [data-signin]:not([hidden]){animation:dep-in .35s ease-out}
+  @keyframes dep-in{from{opacity:0;translate:0 8px}}
+  .deposit[inert] .pay{position:relative;color:transparent}
+  .deposit[inert] .pay::after{content:'';position:absolute;inset:0;margin:auto;width:22px;height:22px;border-radius:50%;border:3px solid #fff6;border-top-color:#fff;animation:dep-spin .8s linear infinite}
+  @keyframes dep-spin{to{rotate:1turn}}
+  .pay-methods{margin:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+  .pay-methods span{font-size:12px;font-weight:600;color:#6e5f56;padding:4px 10px;border-radius:999px;background:#fff4ea}
+  .status:not(:empty){padding:10px 12px;border-radius:12px;background:#eef4ff;color:#1e3a8a}
+  .pay{transition:background-color .16s,scale .16s}.pay:not(:disabled):active{scale:.98}
   .pay{min-height:56px;border:0;border-radius:14px;background:#ff4d0d;color:#fff;font:inherit;font-weight:800;cursor:pointer;padding:12px}.pay:disabled{background:#d6c4b8;cursor:not-allowed}.warn{margin:0;padding:10px;border-radius:10px;background:#fff7d6;font-size:14px}.status{margin:0;font-size:14px;color:#6e5f56;overflow-wrap:anywhere}.status:empty{display:none}
 </style>

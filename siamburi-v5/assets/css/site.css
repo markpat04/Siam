@@ -134,3 +134,80 @@ nav a, .navlinks a { white-space: nowrap; }
   .v5-index section:first-of-type > header > div > div { max-width: none !important; }
   .v5-index section:first-of-type > header > .lang-switch { margin-left: 4px; }
 }
+
+/* ---------- Home: header stays reachable and turns solid as the hero scrolls away ---------- */
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+[id] { scroll-margin-top: 96px; }
+@media (min-width: 861px) {
+  @supports (animation-timeline: scroll()) {
+    .v5-index #hero > header {
+      position: fixed !important;
+      animation: siam-header linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 60vh;
+    }
+    .v5-index #hero > header > .lang-switch { position: static; margin-left: 8px; }
+  }
+}
+@keyframes siam-header {
+  from { background: rgba(31, 26, 23, 0); }
+  to { background: rgba(31, 26, 23, .82); padding-top: 10px; padding-bottom: 10px; box-shadow: 0 8px 30px rgba(0, 0, 0, .18); backdrop-filter: blur(14px) saturate(140%); }
+}
+
+/* ---------- Cards: the whole tour card opens the tour, photo eases in on hover ---------- */
+.tours > .card { position: relative; }
+.tours > .card a[aria-label]::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+.tours > .card [data-save] { z-index: 2; }
+.card img, .ocard img { transition: transform 600ms var(--ease-out); }
+@media (hover: hover) {
+  .card:hover img, .ocard:hover img { transform: scale(1.06); }
+  .tours > .card:hover a[aria-label] { background: var(--c-ink); color: #fff !important; }
+  .card:hover, .ocard:hover { box-shadow: 0 18px 40px rgba(120, 30, 0, .16); }
+}
+.tours > .card:focus-within { outline: 3px solid var(--c-brand); outline-offset: 3px; }
+[data-save] { transition: scale var(--dur-fast) var(--ease-out); }
+[data-save][aria-pressed="true"] { animation: siam-pop 360ms var(--ease-out); }
+[data-save][aria-pressed="true"] svg { fill: var(--c-brand); stroke: var(--c-brand); }
+@keyframes siam-pop { 40% { scale: 1.25; } }
+
+/* ---------- Phone quick-action bar ---------- */
+.quickbar { display: none; }
+@media (max-width: 860px) {
+  .quickbar {
+    position: fixed; z-index: 40; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom));
+    display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 6px; padding: 6px;
+    background: rgba(31, 26, 23, .9); backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
+    border-radius: 18px; box-shadow: 0 10px 30px rgba(0, 0, 0, .25);
+  }
+  .quickbar a { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; border-radius: 13px; color: #fff; text-decoration: none; font: 600 15px var(--font-th); }
+  .quickbar a:active { scale: .96; }
+  .quickbar .quickbar-main { background: var(--c-brand); }
+  body:has(.quickbar) { padding-bottom: 84px; }
+  .quickbar { animation: siam-rise 500ms var(--ease-out) 600ms both; }
+}
+@keyframes siam-rise { from { opacity: 0; translate: 0 120%; } to { opacity: 1; translate: 0 0; } }
+
+/* ---------- Tours catalogue: compact filters on phones so results show up sooner ---------- */
+@media (max-width: 860px) {
+  .v5-tours aside[aria-label="ตัวกรอง"] { position: static !important; padding: 14px !important; gap: 12px !important; border-radius: 18px !important; }
+  .v5-tours aside[aria-label="ตัวกรอง"] [role="radiogroup"] > div:first-child { margin-bottom: 6px !important; font-size: 13px !important; }
+  .v5-tours aside[aria-label="ตัวกรอง"] [role="radiogroup"] > div:last-child {
+    flex-wrap: nowrap !important; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+    margin-inline: -14px; padding: 2px 14px 6px;
+    mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 24px), transparent);
+  }
+  .v5-tours aside[aria-label="ตัวกรอง"] [role="radiogroup"] > div:last-child::-webkit-scrollbar { display: none; }
+  .v5-tours aside[aria-label="ตัวกรอง"] .chip { flex: none; scroll-snap-align: start; white-space: nowrap; }
+  .v5-tours aside[aria-label="ตัวกรอง"] > div:last-child:not([role]) { display: none; }
+  .v5-tours [role="radiogroup"][aria-label="เรียงลำดับ"] { overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+  .v5-tours [role="radiogroup"][aria-label="เรียงลำดับ"] button { flex: none; white-space: nowrap; }
+}
+.chip { transition: background-color var(--dur-fast), color var(--dur-fast), translate var(--dur-fast) var(--ease-out), scale var(--dur-fast) var(--ease-out); }
+
+/* Desktop: keep the injected language link on the header row instead of hanging below it. */
+@media (min-width: 861px) {
+  header:has(> .lang-switch) { position: relative; }
+  header:has(> .lang-switch) > .lang-switch { top: 50%; translate: 0 -50%; }
+  header:has(> .lang-switch) > .wrap > div:last-child { margin-right: 76px; }
+}

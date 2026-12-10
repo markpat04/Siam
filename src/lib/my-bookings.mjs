@@ -63,6 +63,31 @@ function depositLines(b, d, money) {
     lines.push(th ? 'เราจะส่งลิงก์ชำระยอดคงเหลือทางอีเมล' : 'We will email you a link to pay the balance.');
   return { status, lines };
 }
+// Visual tone for the status badge: ok (green), wait (amber), bad (red).
+function tone(b) {
+  if (b.state === 'expired' || b.supplier_status === 'supplier_unavailable' || b.cancelled_at) return 'bad';
+  if (b.state === 'confirmed' && (!b.supplier_status || b.supplier_status === 'supplier_confirmed')) return 'ok';
+  return 'wait';
+}
+// Deposit journey: pay deposit → seats confirmed → pay balance.
+function tracker(b) {
+  const done = b.state === 'held' ? 0 : b.supplier_status === 'supplier_confirmed' ? 2 : 1;
+  const list = document.createElement('ol');
+  list.className = 'tracker';
+  list.setAttribute('aria-label', th ? 'ความคืบหน้า' : 'Progress');
+  const names = th ? ['ชำระมัดจำ', 'ยืนยันที่นั่ง', 'ชำระยอดคงเหลือ'] : ['Deposit paid', 'Seats confirmed', 'Balance paid'];
+  names.forEach((name, i) => {
+    const li = document.createElement('li');
+    li.textContent = name;
+    if (i < done) li.dataset.state = 'done';
+    else if (i === done) {
+      li.dataset.state = 'current';
+      li.setAttribute('aria-current', 'step');
+    }
+    list.append(li);
+  });
+  return list;
+}
 async function refresh() {
   const current = ++version;
   el('bookings').replaceChildren();
@@ -124,7 +149,20 @@ async function refresh() {
           currency: b.currency,
         }).format(b.paid_satang / 100),
     ];
-    for (const value of fields) {
+    const [title, reference, statusLine, ...rest] = fields;
+    const heading = document.createElement('h3');
+    heading.className = 'booking-title';
+    heading.textContent = title;
+    const badge = document.createElement('span');
+    badge.className = 'badge';
+    badge.dataset.tone = tone(b);
+    badge.textContent = statusLine.replace(/^(?:สถานะ|Status): /, '');
+    const ref = document.createElement('p');
+    ref.className = 'booking-ref';
+    ref.textContent = reference;
+    item.append(heading, badge, ref);
+    if (deposit && b.supplier_status !== 'supplier_unavailable') item.append(tracker(b));
+    for (const value of rest) {
       const p = document.createElement('p');
       p.textContent = value;
       item.append(p);
