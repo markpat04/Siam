@@ -112,7 +112,7 @@ test('the agency lists its Bangkok address, licence and social profiles', () => 
   assert.equal(org.address.postalCode, '10140');
   assert.equal(org.address.addressCountry, 'TH');
   assert.equal(org.identifier.value, '11/08790');
-  assert.ok(org.sameAs.includes('https://m.me/SIAMBURITRAVELTOUR'));
+  assert.deepEqual(org.sameAs, ['https://www.facebook.com/SIAMBURITRAVELTOUR', 'https://m.me/SIAMBURITRAVELTOUR']);
 });
 
 test('tour FAQ answers come from the tour facts and the deposit policy', () => {
