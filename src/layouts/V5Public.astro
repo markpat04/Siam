@@ -1,9 +1,10 @@
 ---
 import AnalyticsConsent from '../components/AnalyticsConsent.astro';
 import Fonts from '../components/Fonts.astro';
-import LanguageSwitch from '../components/LanguageSwitch.astro';
+import LuxeNav from '../components/LuxeNav.astro';
 import QuickBar from '../components/QuickBar.astro';
 import SeoMeta from '../components/SeoMeta.astro';
+import { luxeHeaderHtml } from '../lib/luxe-header.mjs';
 
 interface Props {
   locale: 'th' | 'en';
@@ -22,9 +23,6 @@ const { locale, title, description, paths, image, imageAlt, type, structured = [
 const other = locale === 'th' ? 'en' : 'th';
 // Pages without a twin in the other language (e.g. Thai-only imported tours) switch to that language's catalogue.
 const otherPath = paths[other] ?? (other === 'en' ? '/en/tours/' : '/tours');
-const menu = locale === 'th'
-  ? [['/tours', 'ทัวร์'], ['/booking-status', 'การจองของฉัน'], ['/outing', 'Outing บริษัท'], ['/about', 'เกี่ยวกับเรา']]
-  : [['/en/tours/', 'Tours'], ['/en/booking-status', 'My bookings'], ['/en/outing', 'Company outings'], ['/en/about', 'About us']];
 ---
 <!doctype html>
 <html lang={locale}>
@@ -39,14 +37,11 @@ const menu = locale === 'th'
   </head>
   <body>
     <a class="skip" href="#main">{locale === 'th' ? 'ข้ามไปเนื้อหา' : 'Skip to content'}</a>
-    <header class="site-header"><div class="wrap nav">
-      <a class="logo" href={locale === 'th' ? '/' : '/en/'} aria-label="Siamburi home"><img src="/assets/img/logo-mark-white2.svg" alt="Siamburi" width="150" height="32" /></a>
-      <nav aria-label={locale === 'th' ? 'เมนูหลัก' : 'Main menu'}>{menu.map(([href, label]) => <a href={href}>{label}</a>)}</nav>
-      <LanguageSwitch locale={locale} paths={{ ...paths, [other]: otherPath }} class="language" />
-    </div></header>
+    <Fragment set:html={luxeHeaderHtml({ locale, paths: { ...paths, [other]: otherPath } })} />
     <main id="main"><slot /></main>
     <footer><div class="wrap"><strong>Siamburi Travel Tour</strong><p>{locale === 'th' ? 'พร้อมพาคุณออกเดินทาง' : 'Ready for your next journey.'}</p><a href="https://m.me/SIAMBURITRAVELTOUR">Messenger</a> <button type="button" id="analytics-preferences">{locale === 'th' ? 'ตั้งค่าข้อมูลการใช้งาน' : 'Analytics preferences'}</button></div></footer>
     <QuickBar locale={locale} />
+    <LuxeNav locale={locale} />
     <AnalyticsConsent locale={locale} />
   </body>
 </html>

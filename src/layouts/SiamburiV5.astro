@@ -3,12 +3,14 @@ import { getImage } from 'astro:assets';
 import AnalyticsConsent from '../components/AnalyticsConsent.astro';
 import Fonts from '../components/Fonts.astro';
 import ImportedTourCards from '../components/ImportedTourCards.astro';
+import LuxeNav from '../components/LuxeNav.astro';
 import PublishedTourCards from '../components/PublishedTourCards.astro';
 import QuickBar from '../components/QuickBar.astro';
 import SeoMeta from '../components/SeoMeta.astro';
-import { languageSwitchHtml } from '../lib/i18n.mjs';
+
 import '../styles/lang-switch.css';
 import { importedTourPath, importedTours } from '../lib/itravels.mjs';
+import { luxeHeaderHtml } from '../lib/luxe-header.mjs';
 import { publishedTours } from '../lib/publication.mjs';
 import { breadcrumbs, itemList } from '../lib/seo.mjs';
 import type { storefrontPages } from '../lib/storefront-pages';
@@ -79,11 +81,10 @@ head = head.replace(/(\b(?:src|href)=")assets\//g, '$1/assets/');
 body = body.replace(/(\b(?:src|href)=")assets\//g, '$1/assets/');
 const otherLocale = en ? 'th' : 'en';
 const otherPath = paths[otherLocale];
-// The page runtime re-renders #app from <template id="dc-template">, so the switch goes after every </header>, template copy included.
-if (otherPath) {
-  const link = languageSwitchHtml(locale, paths, 'lang-switch');
-  body = body.replace(/<\/header>/gi, `${link}</header>`);
-}
+// The page runtime re-renders #app from <template id="dc-template">, so every <header>, template copy included,
+// becomes the shared glass bar (which carries the language switch).
+const luxeHeader = luxeHeaderHtml({ locale, paths: otherPath ? paths : { [locale]: ownPath } });
+body = body.replace(/<header\b[\s\S]*?<\/header>/gi, () => luxeHeader);
 const bodyParts = body.split('<!-- LIVE_CATALOG -->');
 ---
 <!doctype html>
@@ -104,12 +105,7 @@ const bodyParts = body.split('<!-- LIVE_CATALOG -->');
       </>
     ))}
     <QuickBar locale={locale} />
+    <LuxeNav locale={locale} />
     <AnalyticsConsent locale={locale} preferencesButton />
   </body>
 </html>
-<style is:global>
-  @media(max-width:860px){
-    .v5-tours header>.wrap{grid-template-columns:minmax(0,1fr) auto!important;gap:4px 8px!important}
-    .v5-tours header .navlinks{grid-column:1/-1!important;grid-row:2!important;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:auto;justify-self:stretch!important}
-  }
-</style>
