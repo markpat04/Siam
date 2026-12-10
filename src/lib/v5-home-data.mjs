@@ -1,4 +1,6 @@
 import { availablePeriods, importedTourPath, importedTours, tourThemes, tripThemes } from './itravels.mjs';
+import { publishedTours } from './publication.mjs';
+import { tourPath } from './tours.mjs';
 
 const money = new Intl.NumberFormat('en-US');
 const candidates = importedTours
@@ -146,3 +148,24 @@ export const homeDeals = realDeals.length
         path: '/tours',
       },
     ];
+
+// English hero: the same four photos with English place names. Imported iTravels tours only have Thai names, so the
+// glass card shows published tours with English content instead, or points to the English catalogue when there are none.
+const heroPlacesEn = ['Mt Fuji, Japan', 'Nami Island, Korea', 'Jiufen, Taiwan', 'Jungfrau, Switzerland'];
+export const homeHeroEn = homeHero.map((slide, i) => {
+  const tour = publishedTours.length ? publishedTours[i % publishedTours.length] : null;
+  return {
+    ...slide,
+    place: heroPlacesEn[i],
+    code: tour ? 'Featured tour' : 'Siamburi Travel Tour',
+    title: tour ? tour.published.en.title : 'Browse all our tours',
+    country: tour ? tour.published.en.destination : 'Asia · Europe · Africa',
+    tplace: tour ? 'TAT 11/08790' : 'Thailand',
+    days: 'Book via Messenger',
+    price: '',
+    priceLabel: tour ? 'View tour' : 'See prices',
+    air: 'Ask about flights',
+    seats: 'Ask about seats',
+    path: tour ? tourPath('en', tour.slug) : '/en/tours/',
+  };
+});

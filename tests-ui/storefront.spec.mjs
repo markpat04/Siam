@@ -12,6 +12,9 @@ const pages = [
   ['tours-en', '/en/tours/'],
   ['booking-status-th', '/booking-status'],
   ['about-th', '/about'],
+  ['about-en', '/en/about'],
+  ['outing-en', '/en/outing'],
+  ['outing-detail-en', '/en/outing-detail'],
 ];
 
 for (const [name, path] of pages) {

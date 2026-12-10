@@ -1,6 +1,7 @@
 ---
 import { getImage } from 'astro:assets';
 import fuji from '../../siamburi-v5/assets/img/tour-fuji.jpg';
+import { xDefault as defaultOf } from '../lib/i18n.mjs';
 import { absoluteUrl, brand, graph, jsonLd, organization } from '../lib/seo.mjs';
 
 interface Props {
@@ -9,7 +10,7 @@ interface Props {
   description: string;
   /** Path of this page; also the canonical URL unless noindex. */
   path: string;
-  /** Paths of every language version of this page. Thai is x-default. */
+  /** Paths of every language version of this page. English is x-default when it exists. */
   alternates: { th?: string; en?: string };
   image?: string | null;
   imageAlt?: string;
@@ -22,7 +23,7 @@ const { locale, title, description, path, alternates, image, imageAlt, type = 'w
 const fallback = await getImage({ src: fuji, width: 1200, height: 630, fit: 'cover', format: 'jpg', quality: 80 });
 const ogImage = absoluteUrl(image || fallback.src);
 const languages = (['th', 'en'] as const).filter(code => alternates[code]);
-const xDefault = alternates.th ?? alternates.en;
+const xDefault = defaultOf(alternates);
 ---
 <meta name="description" content={description} />
 {noindex ? <meta name="robots" content="noindex,follow" /> : <>

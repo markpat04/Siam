@@ -1,6 +1,7 @@
 ---
 import AnalyticsConsent from '../components/AnalyticsConsent.astro';
 import Fonts from '../components/Fonts.astro';
+import LanguageSwitch from '../components/LanguageSwitch.astro';
 import QuickBar from '../components/QuickBar.astro';
 import SeoMeta from '../components/SeoMeta.astro';
 
@@ -19,7 +20,11 @@ interface Props {
 }
 const { locale, title, description, paths, image, imageAlt, type, structured = [], noindex, preload } = Astro.props;
 const other = locale === 'th' ? 'en' : 'th';
-const otherPath = paths[other];
+// Pages without a twin in the other language (e.g. Thai-only imported tours) switch to that language's catalogue.
+const otherPath = paths[other] ?? (other === 'en' ? '/en/tours/' : '/tours');
+const menu = locale === 'th'
+  ? [['/tours', 'ทัวร์'], ['/booking-status', 'การจองของฉัน'], ['/outing', 'Outing บริษัท'], ['/about', 'เกี่ยวกับเรา']]
+  : [['/en/tours/', 'Tours'], ['/en/booking-status', 'My bookings'], ['/en/outing', 'Company outings'], ['/en/about', 'About us']];
 ---
 <!doctype html>
 <html lang={locale}>
@@ -36,8 +41,8 @@ const otherPath = paths[other];
     <a class="skip" href="#main">{locale === 'th' ? 'ข้ามไปเนื้อหา' : 'Skip to content'}</a>
     <header class="site-header"><div class="wrap nav">
       <a class="logo" href={locale === 'th' ? '/' : '/en/'} aria-label="Siamburi home"><img src="/assets/img/logo-mark-white2.svg" alt="Siamburi" width="150" height="32" /></a>
-      <nav aria-label={locale === 'th' ? 'เมนูหลัก' : 'Main menu'}><a href={locale === 'th' ? '/tours' : '/en/tours/'}>{locale === 'th' ? 'ทัวร์' : 'Tours'}</a><a href={locale === 'th' ? '/booking-status' : '/en/booking-status/'}>{locale === 'th' ? 'การจองของฉัน' : 'My bookings'}</a><a href="/outing">{locale === 'th' ? 'Outing บริษัท' : 'Company outings'}</a><a href="/about">{locale === 'th' ? 'เกี่ยวกับเรา' : 'About us'}</a></nav>
-      {otherPath && <a class="language" href={otherPath} hreflang={other} lang={other}>{other === 'th' ? 'ไทย' : 'English'}</a>}
+      <nav aria-label={locale === 'th' ? 'เมนูหลัก' : 'Main menu'}>{menu.map(([href, label]) => <a href={href}>{label}</a>)}</nav>
+      {otherPath && <LanguageSwitch to={other} href={otherPath} class="language" />}
     </div></header>
     <main id="main"><slot /></main>
     <footer><div class="wrap"><strong>Siamburi Travel Tour</strong><p>{locale === 'th' ? 'พร้อมพาคุณออกเดินทาง' : 'Ready for your next journey.'}</p><a href="https://m.me/SIAMBURITRAVELTOUR">Messenger</a> <button type="button" id="analytics-preferences">{locale === 'th' ? 'ตั้งค่าข้อมูลการใช้งาน' : 'Analytics preferences'}</button></div></footer>

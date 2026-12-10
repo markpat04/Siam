@@ -59,7 +59,7 @@ async function handle(request, env, ctx) {
             : /^\/th\/my-bookings\/?$/.test(legacyPath)
               ? '/booking-status'
               : /^\/en\/my-bookings\/?$/.test(legacyPath)
-                ? '/en/booking-status/'
+                ? '/en/booking-status'
                 : null;
       if (target) return Response.redirect(new URL(target, request.url), 301);
     }
