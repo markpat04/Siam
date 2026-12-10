@@ -1,4 +1,5 @@
 ---
+import LanguageSwitch from '../LanguageSwitch.astro';
 import { getImage } from 'astro:assets';
 import { homeHero } from '../../lib/v5-home-data.mjs';
 import { heroButton, heroDash, heroImage, heroLayer, heroProgress, heroWord } from '../../lib/v5-home-styles.mjs';
@@ -44,7 +45,7 @@ const pill = 'font-size: 13px; padding: 5px 11px; border-radius: 999px; backgrou
 </div>
 <a class="btn" href="tours.html" style="background: #FF4D0D; color: #FFFFFF; min-height: 44px; padding: 0 18px; border-radius: 12px; font-size: 15px">วางแผนทริป <Fragment set:html={arrow} /></a>
 </div>
-{englishPath && <a class="lang-switch" href={englishPath} hreflang="en" lang="en">English</a>}
+{englishPath && <LanguageSwitch to="en" href={englishPath} />}
 </header>
 
 <div class="destlist" style="position: absolute; right: 32px; top: 46%; transform: translateY(-50%); z-index: 4; display: flex; flex-direction: column; align-items: flex-end; gap: 4px">

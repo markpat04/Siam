@@ -169,7 +169,7 @@ async function refresh() {
     }
     if (/^(?:\/en)?\/booking-status\/?$/.test(location.pathname)) {
       const link = document.createElement('a');
-      link.href = `${th ? '/booking-status' : '/en/booking-status/'}?booking=${encodeURIComponent(b.id)}`;
+      link.href = `${th ? '/booking-status' : '/en/booking-status'}?booking=${encodeURIComponent(b.id)}`;
       link.textContent = th ? 'ดูรายละเอียดการจอง' : 'View booking details';
       item.append(link);
     }

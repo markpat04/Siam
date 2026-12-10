@@ -2,6 +2,7 @@ import { destinationPath, destinations } from '../lib/destinations.mjs';
 import { importedTourPath, importedTours } from '../lib/itravels.mjs';
 import { publishedTours, siteUrl } from '../lib/publication.mjs';
 import { ledger, previousLedger } from '../lib/sitemap-freshness.mjs';
+import { xDefault } from '../lib/i18n.mjs';
 import { storefrontPages } from '../lib/storefront-pages';
 import { tourPath } from '../lib/tours.mjs';
 
@@ -12,9 +13,8 @@ const absolute = (path: string) => escapeXml(new URL(path, siteUrl).href);
 
 /** Every indexable page, grouped with its other-language version so each URL can list its hreflang alternates. */
 export function sitemapEntries(): Entry[] {
-  const english: Record<string, string> = { '/': '/en/', '/tours': '/en/tours/' };
   return [
-    ...storefrontPages.filter(page => page.indexable).map(page => ({ th: page.path, en: english[page.path] })),
+    ...storefrontPages.filter(page => page.indexable).map(page => ({ th: page.path, en: page.en })),
     ...importedTours.map(tour => {
       const path = importedTourPath(tour.code);
       // Only published once a previous ledger exists to compare against (see src/lib/freshness.mjs).
@@ -41,7 +41,7 @@ export function GET() {
             ...languages.map(
               code => `<xhtml:link rel="alternate" hreflang="${code}" href="${absolute(entry[code]!)}"/>`,
             ),
-            `<xhtml:link rel="alternate" hreflang="x-default" href="${absolute(entry.th ?? entry.en!)}"/>`,
+            `<xhtml:link rel="alternate" hreflang="x-default" href="${absolute(xDefault(entry)!)}"/>`,
           ].join('')
         : '';
     return languages.map(

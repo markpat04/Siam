@@ -1,0 +1,15 @@
+---
+// The one language switch every page uses: it links to the same page in the other language.
+// Rendered as a plain link (not a script) so search engines and no-JS visitors can follow it.
+import { switchLabel } from '../lib/i18n.mjs';
+
+interface Props {
+  /** Language of the page the link leads to. */
+  to: 'th' | 'en';
+  href: string;
+  class?: string;
+}
+const { to, href, class: className = 'lang-switch' } = Astro.props;
+const ariaLabel = to === 'en' ? 'Switch to English' : 'เปลี่ยนเป็นภาษาไทย';
+---
+<a class={className} href={href} hreflang={to} lang={to} aria-label={ariaLabel} data-lang-switch={to}>{switchLabel[to]}</a>

@@ -3,6 +3,7 @@ import { getImage } from 'astro:assets';
 import AnalyticsConsent from '../components/AnalyticsConsent.astro';
 import Fonts from '../components/Fonts.astro';
 import ImportedTourCards from '../components/ImportedTourCards.astro';
+import LanguageSwitch from '../components/LanguageSwitch.astro';
 import PublishedTourCards from '../components/PublishedTourCards.astro';
 import QuickBar from '../components/QuickBar.astro';
 import SeoMeta from '../components/SeoMeta.astro';
@@ -14,25 +15,31 @@ import { tourPath } from '../lib/tours.mjs';
 
 interface Props {
   page: typeof storefrontPages[number];
+  /** English pages render the translated template in siamburi-v5/en/. */
+  locale?: 'th' | 'en';
 }
-const { page } = Astro.props;
-const sources = import.meta.glob('../../siamburi-v5/*.html', { query: '?raw', import: 'default', eager: true });
-const source = sources[`../../siamburi-v5/${page.id}.html`];
-if (typeof source !== 'string') throw new Error(`Missing Siamburi V5 template for ${page.id}`);
+const { page, locale = 'th' } = Astro.props;
+const en = locale === 'en';
+const sources = import.meta.glob(['../../siamburi-v5/*.html', '../../siamburi-v5/en/*.html'], { query: '?raw', import: 'default', eager: true });
+const source = sources[`../../siamburi-v5/${en ? 'en/' : ''}${page.id}.html`];
+if (typeof source !== 'string') throw new Error(`Missing Siamburi V5 ${locale} template for ${page.id}`);
 let head = source.match(/<head>([\s\S]*?)<\/head>/i)?.[1];
 const originalBody = source.match(/<body>([\s\S]*?)<\/body>/i)?.[1];
 if (!head || !originalBody) throw new Error(`Incomplete Siamburi V5 template for ${page.id}`);
 
 const decode = (value: string) => value.replaceAll('&amp;', '&').replaceAll('&quot;', '"').replaceAll('&lt;', '<').replaceAll('&gt;', '>');
-const pageTitle = decode(head.match(/<title>([^<]*)<\/title>/i)?.[1] ?? 'สยามบุรี ทราเวล ทัวร์');
-const englishPath = page.id === 'tours' ? '/en/tours/' : undefined;
-const crumbNames: Record<string, string> = { tours: 'ทัวร์ทั้งหมด', outing: 'Outing บริษัท', 'outing-detail': 'Outing เขาใหญ่', about: 'เกี่ยวกับเรา', 'booking-status': 'สถานะการจอง' };
-const crumbs = [{ name: 'หน้าแรก', path: '/' },
-  ...(page.id === 'outing-detail' ? [{ name: crumbNames.outing, path: '/outing' }] : []),
-  { name: crumbNames[page.id] ?? pageTitle, path: page.path }];
+const pageTitle = decode(head.match(/<title>([^<]*)<\/title>/i)?.[1] ?? (en ? 'Siamburi Travel Tour' : 'สยามบุรี ทราเวล ทัวร์'));
+const paths = { th: page.path, en: page.en };
+const ownPath = en ? page.en : page.path;
+const crumbNames: Record<string, string> = en
+  ? { tours: 'All tours', outing: 'Company outings', 'outing-detail': 'Khao Yai company outing', about: 'About us', 'booking-status': 'Booking status' }
+  : { tours: 'ทัวร์ทั้งหมด', outing: 'Outing บริษัท', 'outing-detail': 'Outing เขาใหญ่', about: 'เกี่ยวกับเรา', 'booking-status': 'สถานะการจอง' };
+const crumbs = [{ name: en ? 'Home' : 'หน้าแรก', path: en ? '/en/' : '/' },
+  ...(page.id === 'outing-detail' ? [{ name: crumbNames.outing, path: en ? '/en/outing' : '/outing' }] : []),
+  { name: crumbNames[page.id] ?? pageTitle, path: ownPath }];
 const structured: object[] = [
   ...(crumbs.length ? [breadcrumbs(crumbs)] : []),
-  ...(page.id === 'tours' && publishedTours.length + importedTours.length ? [itemList([
+  ...(!en && page.id === 'tours' && publishedTours.length + importedTours.length ? [itemList([
     ...publishedTours.map(tour => ({ name: tour.published.th.title, path: tourPath('th', tour.slug) })),
     ...importedTours.map(tour => ({ name: tour.name, path: importedTourPath(tour.code) })),
   ])] : []),
@@ -44,14 +51,12 @@ let body = originalBody.replace(/<img\b[^>]*\bsrc="assets\/img\/[^"]+\.(?:jpg|pn
   if (first && aboveFold) return element.replace('<img', '<img fetchpriority="high"');
   return element.replace('<img', '<img loading="lazy" decoding="async"');
 });
-body = body.replaceAll('href="booking.html"', 'href="/tours"');
+body = body.replaceAll('href="booking.html"', `href="${en ? '/en/tours/' : '/tours'}"`);
 if (page.id === 'tours') {
   body = body.replace(/<template id="dc-template">[\s\S]*$/, '');
   body = body.replace(/<div class="grid">[\s\S]*?<\/div>(?=\s*<\/div>\s*<\/div>\s*<\/div>\s*<footer)/, '<!-- LIVE_CATALOG -->');
 }
-if (englishPath) {
-  body = body.replace(/(<\/header>)/gi, `<a class="lang-switch" href="${englishPath}" hreflang="en" lang="en">English</a>$1`);
-}
+// The language switch is added after the first </header> (see LanguageSwitch below the body split).
 if (page.id === 'tours') body = body.replace('<b class="h" style="font-size: 22px">14</b>', `<b class="h" style="font-size: 22px">${publishedTours.length + importedTours.length}</b>`);
 // The runtime only hydrates already-rendered HTML, so it must not hold back first paint.
 body = body.replace(/<script src="(assets\/js\/(?:morphdom-umd\.min|dc-core|dc-boot)\.js)"><\/script>/g, '<script defer src="$1"></script>');
@@ -68,16 +73,24 @@ head = head.replace(/<meta\s+name="description"\s+content="([^"]*)"\s*\/?>\s*/i,
   .replace(/<meta\s+property="og:[^"]+"\s+content="[^"]*"\s*\/?>\s*/gi, '');
 // Fonts are self-hosted (<Fonts />), so drop the template's Google Fonts links.
 head = head.replace(/<link[^>]+fonts\.(?:googleapis|gstatic)\.com[^>]*>\s*/gi, '');
-const bodyParts = body.split('<!-- LIVE_CATALOG -->');
+// Translated templates live one folder deeper (/en/about), so template-relative asset paths must be root-relative.
+head = head.replace(/(\b(?:src|href)=")assets\//g, '$1/assets/');
+body = body.replace(/(\b(?:src|href)=")assets\//g, '$1/assets/');
+const otherLocale = en ? 'th' : 'en';
+const otherPath = paths[otherLocale];
+const headerEnd = body.search(/<\/header>/i);
+const [beforeSwitch, afterSwitch] = otherPath && headerEnd >= 0 ? [body.slice(0, headerEnd), body.slice(headerEnd)] : ['', body];
+const bodyParts = afterSwitch.split('<!-- LIVE_CATALOG -->');
 ---
 <!doctype html>
-<html lang="th">
+<html lang={locale}>
   <head>
     <Fragment set:html={head} />
     <Fonts />
-    <SeoMeta locale="th" title={pageTitle} description={decode(pageDescription)} path={page.path} alternates={{ th: page.path, en: englishPath }} noindex={!page.indexable} structured={structured} />
+    <SeoMeta locale={locale} title={pageTitle} description={decode(pageDescription)} path={ownPath} alternates={paths} noindex={!page.indexable} structured={structured} />
   </head>
   <body class={`v5-${page.id}`}>
+    {beforeSwitch && <><Fragment set:html={beforeSwitch} /><LanguageSwitch to={otherLocale} href={otherPath!} /></>}
     {bodyParts.map((part, i) => (
       <>
         {i > 0 && page.id === 'tours' && <>
@@ -87,8 +100,8 @@ const bodyParts = body.split('<!-- LIVE_CATALOG -->');
         <Fragment set:html={part} />
       </>
     ))}
-    <QuickBar locale="th" />
-    <AnalyticsConsent locale="th" preferencesButton />
+    <QuickBar locale={locale} />
+    <AnalyticsConsent locale={locale} preferencesButton />
   </body>
 </html>
 <style is:global>
