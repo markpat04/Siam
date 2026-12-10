@@ -1,0 +1,152 @@
+name: Tour production data refresh
+
+# Daily, unattended refresh of iTravels prices/seats on production.
+# Safeguards:
+# - Deploys ONLY the commit tagged `production-approved`: the last release a human approved in tour-production.yml.
+#   The branch tip is never deployed, and this job never runs migrations or changes worker secrets.
+# - A fresh export that fails validation (schema, positive prices, valid dates, >30% tour drop vs live) aborts before build.
+# - build + audit:seo + smoke-storefront must pass before deploy; a failed live smoke test rolls back to the previous version.
+# - Any failure opens (or comments on) a GitHub issue.
+# Runs in the `production-data` environment (no required reviewers). Required there:
+#   secrets: CLOUDFLARE_API_TOKEN, ITRAVELS_API_TOKEN, SIAM_SUPABASE_SECRET_KEY, (optional) INDEXNOW_KEY
+#   variables: CLOUDFLARE_ACCOUNT_ID, SIAM_PRODUCTION_URL, SIAM_SUPABASE_URL
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production-data
+    permissions:
+      contents: read
+      issues: write
+    concurrency:
+      # Shares the production lock so a data refresh never overlaps an approved code release.
+      group: siam-tour-production
+      cancel-in-progress: false
+    env:
+      SIAM_SITE_URL: ${{ vars.SIAM_PRODUCTION_URL }}
+      SIAM_RELEASE_ID: data-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Check required settings
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ITRAVELS_API_TOKEN: ${{ secrets.ITRAVELS_API_TOKEN }}
+          SIAM_SUPABASE_SECRET_KEY: ${{ secrets.SIAM_SUPABASE_SECRET_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          SIAM_SUPABASE_URL: ${{ vars.SIAM_SUPABASE_URL }}
+        run: |
+          missing=()
+          for name in CLOUDFLARE_API_TOKEN ITRAVELS_API_TOKEN SIAM_SUPABASE_SECRET_KEY CLOUDFLARE_ACCOUNT_ID SIAM_SUPABASE_URL SIAM_SITE_URL; do
+            [ -n "${!name}" ] || missing+=("$name")
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::Add to the production-data environment: ${missing[*]} (SIAM_SITE_URL comes from variable SIAM_PRODUCTION_URL)."
+            exit 1
+          fi
+          [[ "$SIAM_SITE_URL" == https://* && "$SIAM_SITE_URL" != *siam-staging* ]]
+          [[ "$SIAM_SUPABASE_URL" != *ovqejzknhfffnytkxkcx.supabase.co* ]]
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: refs/tags/production-approved
+          persist-credentials: false
+      - name: Confirm the approved release
+        run: |
+          git rev-parse HEAD
+          test -f scripts/validate-itravels.mjs || { echo "::error::production-approved predates the data refresh; run tour-production.yml once."; exit 1; }
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Fetch the live freshness ledger and sitemap
+        run: |
+          echo "SIAM_FRESHNESS_FILE=$RUNNER_TEMP/previous-freshness.json" >> "$GITHUB_ENV"
+          echo "SIAM_ITRAVELS_FILE=$RUNNER_TEMP/siam-itravels.json" >> "$GITHUB_ENV"
+          echo "SIAM_TOURS_FILE=$RUNNER_TEMP/siam-tours.json" >> "$GITHUB_ENV"
+          curl --silent --fail --max-time 20 --retry 2 --output "$RUNNER_TEMP/previous-freshness.json" "${SIAM_SITE_URL%/}/freshness.json" || echo "::notice::No live freshness ledger; the tour-count check is skipped."
+          curl --silent --fail --max-time 20 --retry 2 --output "$RUNNER_TEMP/previous-sitemap.xml" "${SIAM_SITE_URL%/}/sitemap.xml" || true
+      - name: Export published tour snapshot
+        env:
+          SIAM_SUPABASE_URL: ${{ vars.SIAM_SUPABASE_URL }}
+          SIAM_SUPABASE_SECRET_KEY: ${{ secrets.SIAM_SUPABASE_SECRET_KEY }}
+        run: node scripts/export-tours.mjs
+      - name: Export iTravels public catalog
+        env:
+          ITRAVELS_API_TOKEN: ${{ secrets.ITRAVELS_API_TOKEN }}
+        run: node scripts/export-itravels.mjs
+      - name: Validate the export (abort, no deploy, on failure)
+        run: node scripts/validate-itravels.mjs "$SIAM_ITRAVELS_FILE" "$RUNNER_TEMP/previous-freshness.json"
+      - name: Write the IndexNow key file
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        run: node scripts/indexnow.mjs write-key
+      - run: npm run build
+      - run: npm run audit:seo
+      - run: node scripts/smoke-storefront.mjs
+      - name: Deploy data refresh
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          deployments="$RUNNER_TEMP/siam-deployments.json"
+          status="$(curl --silent --show-error --max-time 20 --retry 2 \
+            --output "$deployments" --write-out '%{http_code}' \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/siam-production/deployments")"
+          [ "$status" = 200 ] || { echo "Could not inspect the production deployment (HTTP $status)."; exit 1; }
+          previous="$(jq -r '
+            .result.deployments | sort_by(.created_on) | last
+            | if . == null then error("No production deployment to refresh")
+              elif (.versions | length) == 1 and .versions[0].percentage == 100 then .versions[0].version_id
+              else error("Expected one active production version")
+              end
+          ' "$deployments")"
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+          # No --secrets-file: the worker keeps the secrets set by the last approved release.
+          npx wrangler deploy -c wrangler.production.jsonc --message "Daily data refresh of $(git rev-parse --short HEAD)"
+      - name: Smoke test production
+        id: live-smoke
+        run: |
+          for _ in 1 2 3 4 5 6; do
+            if node scripts/smoke-storefront.mjs --live; then exit 0; fi
+            sleep 10
+          done
+          exit 1
+      - name: Restore the previous production version
+        if: failure() && steps.live-smoke.outcome == 'failure' && steps.deploy.outputs.previous != ''
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          PREVIOUS_VERSION: ${{ steps.deploy.outputs.previous }}
+        run: npx wrangler rollback "$PREVIOUS_VERSION" -c wrangler.production.jsonc --yes --message "Restore production after failed data refresh."
+      - name: Notify IndexNow of new or changed URLs
+        if: success()
+        continue-on-error: true
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        run: node scripts/indexnow.mjs submit "$RUNNER_TEMP/previous-sitemap.xml"
+      - name: Open or update a failure issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ROLLED_BACK: ${{ steps.live-smoke.outcome == 'failure' && steps.deploy.outputs.previous != '' }}
+        run: |
+          title="Daily production data refresh failed"
+          body="Run: $RUN_URL
+          Rolled back to the previous version: $ROLLED_BACK. If the run failed before deploy, production was not changed."
+          number="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')"
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          fi
