@@ -1,0 +1,61 @@
+name: Search Console weekly report
+
+on:
+  schedule:
+    - cron: '0 2 * * 1' # Mondays 02:00 UTC (09:00 Bangkok)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gsc-weekly
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    env:
+      HAS_SECRETS: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON != '' && secrets.GSC_SITE_URL != '' }}
+    steps:
+      - name: Skip when Search Console secrets are missing
+        if: env.HAS_SECRETS != 'true'
+        run: |
+          echo "::notice title=Search Console report skipped::GSC_SERVICE_ACCOUNT_JSON and/or GSC_SITE_URL repository secrets are not set. Run scripts/gsc-setup-wizard.sh to configure them."
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        if: env.HAS_SECRETS == 'true'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        if: env.HAS_SECRETS == 'true'
+        with: { node-version: '24' }
+      - name: Build report
+        if: env.HAS_SECRETS == 'true'
+        env:
+          GSC_SERVICE_ACCOUNT_JSON: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON }}
+          GSC_SITE_URL: ${{ secrets.GSC_SITE_URL }}
+          GSC_REPORT_OUT: ${{ runner.temp }}/gsc-report.md
+        run: |
+          node scripts/gsc-report.mjs
+          cat "$GSC_REPORT_OUT" >> "$GITHUB_STEP_SUMMARY"
+      - name: Create or update the report issue
+        if: env.HAS_SECRETS == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REPORT: ${{ runner.temp }}/gsc-report.md
+        run: |
+          set -euo pipefail
+          title="SEO: Search Console weekly report"
+          number=$(gh issue list --state open --label needs-triage --search "\"$title\" in:title" --json number,title \
+            --jq "map(select(.title == \"$title\")) | first | .number // empty")
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body-file "$REPORT"
+            gh issue comment "$number" --body "Report refreshed for the week ending $(date -u -d '-3 days' +%F). See the issue body."
+          else
+            gh issue create --title "$title" --label needs-triage --body-file "$REPORT"
+          fi
