@@ -126,11 +126,15 @@ let saved: Record<string, boolean> = {};
 try {
   saved = JSON.parse(localStorage.getItem(savedKey) || '{}');
 } catch {}
+const english = document.documentElement.lang === 'en';
 const drawSaved = () => {
   for (const button of all('[data-save]')) {
     const on = !!saved[button.dataset.save!];
     button.setAttribute('aria-pressed', String(on));
-    button.setAttribute('aria-label', on ? 'นำออกจากที่บันทึกไว้' : 'บันทึกทัวร์นี้');
+    button.setAttribute(
+      'aria-label',
+      english ? (on ? 'Remove from saved tours' : 'Save this tour') : on ? 'นำออกจากที่บันทึกไว้' : 'บันทึกทัวร์นี้',
+    );
     button.querySelector('svg')!.setAttribute('fill', on ? '#D9480F' : 'none');
   }
   const count = document.querySelector('[data-saved-count]');

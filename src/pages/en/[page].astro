@@ -1,0 +1,15 @@
+---
+// English twins of the template-driven storefront pages. A page is published once siamburi-v5/en/<id>.html exists.
+import SiamburiV5 from '../../layouts/SiamburiV5.astro';
+import { storefrontPages } from '../../lib/storefront-pages';
+
+export function getStaticPaths() {
+  const templates = import.meta.glob('../../../siamburi-v5/en/*.html');
+  return storefrontPages
+    .filter(page => page.en === `/en/${page.id}` && `../../../siamburi-v5/en/${page.id}.html` in templates)
+    .map(page => ({ params: { page: page.id }, props: { page } }));
+}
+
+const { page } = Astro.props;
+---
+<SiamburiV5 page={page} locale="en" />

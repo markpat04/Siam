@@ -127,6 +127,7 @@ nav a, .navlinks a { white-space: nowrap; }
   /* Compact square "EN" next to the icon cluster; accessible name stays "English". */
   .lang-switch { top: 10px; width: var(--tap); padding: 0; justify-content: center; font-size: 0; font-weight: 700; }
   .lang-switch::after { content: 'EN'; font-size: 14px; }
+  .lang-switch[lang="th"]::after { content: 'TH'; }
   header:has(> .lang-switch) > .wrap > div:last-child { margin-right: 52px; }
   .v5-index section:first-of-type > header > .lang-switch { position: static; order: 2; margin-left: 6px; }
 }
