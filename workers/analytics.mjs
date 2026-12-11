@@ -1,6 +1,9 @@
+import { checkoutInput } from './checkout.mjs';
+
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const types = new Set(['impression', 'tour_click', 'search', 'availability', 'messenger_click']);
 const noStore = { 'Cache-Control': 'no-store' };
+const MAX_BODY = 1024;
 
 const int = (value, max) => value == null || (Number.isInteger(value) && value >= 0 && value <= max);
 const pagePattern = /^\/[A-Za-z0-9/_.%-]{0,127}$/;
@@ -26,15 +29,13 @@ export async function analyticsRoute(request, env) {
     return new Response(null, { status: 503, headers: noStore });
   if (request.method !== 'POST' && request.method !== 'DELETE')
     return new Response(null, { status: 405, headers: { ...noStore, Allow: 'POST, DELETE' } });
-  if (Number(request.headers.get('content-length')) > 1024)
+  if (Number(request.headers.get('content-length')) > MAX_BODY)
     return new Response(null, { status: 413, headers: noStore });
-  let input;
-  try {
-    input = await request.json();
-  } catch {
-    return new Response(null, { status: 400, headers: noStore });
-  }
-  if (!input || !uuid.test(input.visitor_id)) return new Response(null, { status: 400, headers: noStore });
+  // Content-Length is optional (chunked bodies), so the limit is also enforced while the body streams in.
+  const parsed = await checkoutInput(request, MAX_BODY);
+  if (parsed.status) return new Response(null, { status: parsed.status, headers: noStore });
+  const { input } = parsed;
+  if (!uuid.test(input.visitor_id)) return new Response(null, { status: 400, headers: noStore });
   if (request.method === 'DELETE') {
     const result = await db(env, 'rpc/delete_analytics_visitor', 'POST', { p_visitor: input.visitor_id });
     return new Response(null, { status: result.ok ? 204 : 502, headers: noStore });
