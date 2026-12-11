@@ -190,6 +190,12 @@ jobs:
         env:
           ITRAVELS_API_TOKEN: ${{ secrets.ITRAVELS_API_TOKEN }}
         run: node scripts/export-itravels.mjs
+      - name: Fetch the previously deployed freshness ledger and sitemap
+        # Keeps sitemap lastmod stable for pages whose data did not change (src/lib/freshness.mjs).
+        run: |
+          echo "SIAM_FRESHNESS_FILE=$RUNNER_TEMP/previous-freshness.json" >> "$GITHUB_ENV"
+          curl --silent --fail --max-time 20 --retry 2 --output "$RUNNER_TEMP/previous-freshness.json" "${SIAM_SITE_URL%/}/freshness.json" || echo "::notice::No previous freshness ledger; lastmod is omitted for imported tours this build."
+          curl --silent --fail --max-time 20 --retry 2 --output "$RUNNER_TEMP/previous-sitemap.xml" "${SIAM_SITE_URL%/}/sitemap.xml" || true
       - run: npm run build
       - run: node scripts/smoke-storefront.mjs
       - name: Deploy staging

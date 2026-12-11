@@ -15,7 +15,8 @@ const th = locale === 'th';
   <ul></ul><BookingAuth locale={locale} />
 </section>
 <script>
-  import { customerClient } from '../lib/customer.mjs';
+  import { customerClient, customerConfig } from '../lib/customer.mjs';
+  import { turnstileToken } from '../lib/turnstile.mjs';
   import { recordEvent } from '../lib/analytics-client.mjs';
   for (const section of document.querySelectorAll<HTMLElement>('.quotes')) {
     const th = section.dataset.locale === 'th';
@@ -33,7 +34,8 @@ const th = locale === 'th';
     checkout.textContent = th ? 'ชำระเงินผ่าน Stripe' : 'Pay with Stripe';
     const terms = document.createElement('p');
     terms.textContent = th ? 'ชำระเต็มจำนวน กรุณาอ่านเงื่อนไขการยกเลิกด้านบน ที่นั่งจะถูกพักไว้ 30 นาที' : 'Full payment. Please read the cancellation terms above. Seats are held for 30 minutes.';
-    panel.append(terms, checkout);
+    const challenge = document.createElement('div');
+    panel.append(terms, challenge, checkout);
     checkout.addEventListener('click', async () => {
       checkout.disabled = true;
       try {
@@ -44,7 +46,7 @@ const th = locale === 'th';
         const storageKey = 'siam-checkout:' + JSON.stringify(selection);
         const request_key = localStorage.getItem(storageKey) || crypto.randomUUID();
         localStorage.setItem(storageKey,request_key);
-        const response = await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({...selection,request_key})});
+        const response = await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({...selection,request_key,turnstile_token:await turnstileToken((await customerConfig()).turnstile,challenge)})});
         if (!response.ok) throw new Error('Checkout unavailable. Retry to resume your booking.');
         const result = await response.json();
         location.assign(result.url || '/booking-result?booking='+result.booking_id);

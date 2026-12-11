@@ -12,6 +12,8 @@ import Outing from '../components/home/Outing.astro';
 import Search from '../components/home/Search.astro';
 import Themes from '../components/home/Themes.astro';
 import Tours from '../components/home/Tours.astro';
+import LuxeNav from '../components/LuxeNav.astro';
+import QuickBar from '../components/QuickBar.astro';
 import SeoMeta from '../components/SeoMeta.astro';
 import { importedTours } from '../lib/itravels.mjs';
 import { publishedTours } from '../lib/publication.mjs';
@@ -41,7 +43,7 @@ const description = `ทัวร์เอเชีย ยุโรป แอฟ
   <body class="v5-index">
     <div id="app">
       <div style="font-family: 'Anuphan', sans-serif; color: #1F1A17; background: #FFF8F1; min-height: 100vh">
-        <Hero englishPath="/en/" publishedLink={publishedTours.length > 0} />
+        <Hero publishedLink={publishedTours.length > 0} />
         <Search />
         <Categories />
         <Themes tours={themeTours} />
@@ -52,6 +54,8 @@ const description = `ทัวร์เอเชีย ยุโรป แอฟ
         <Closing />
       </div>
     </div>
+    <QuickBar locale="th" />
+    <LuxeNav locale="th" />
     <AnalyticsConsent locale="th" preferencesButton />
     <script src="../scripts/v5-home.ts"></script>
   </body>
@@ -59,20 +63,9 @@ const description = `ทัวร์เอเชีย ยุโรป แอฟ
 <style is:global>
   html:has(> .v5-index),.v5-index{overflow-x:clip}
   @media(max-width:860px){
-    .v5-index section:first-of-type>header{padding:10px 18px!important;gap:4px 8px;flex-wrap:wrap;align-content:start}
-    .v5-index section:first-of-type>header>a:first-child{padding:0!important;min-height:44px!important}
-    .v5-index section:first-of-type>header>div{display:contents!important}
-    .v5-index section:first-of-type>header>div>div{margin-left:auto!important;gap:4px!important;max-width:calc(100% - 105px)}
-    .v5-index section:first-of-type>header>div>div>a{flex:none;width:44px!important;height:44px!important}
-    .v5-index section:first-of-type>header .navlinks{display:flex!important;order:3;flex:0 0 100%;max-width:100%;min-width:0;overflow-x:auto;gap:16px!important;white-space:nowrap;flex-wrap:nowrap!important;margin:0!important;padding:0 0 2px}
-    .v5-index section:first-of-type>header .navlinks a{flex:none;min-height:44px;display:inline-flex;align-items:center}
-    .v5-index section:first-of-type>header .btn{display:none!important}
     .v5-index a.card[href="/tours#published-tours"]{max-width:100%;min-width:0;flex-wrap:wrap}
     .v5-index a.card[href="/tours#published-tours"]>span:first-child{width:88px!important;height:88px!important}
     .v5-index a.card[href="/tours#published-tours"]>span:last-child{max-width:100%;margin-left:auto}
-  }
-  @media(max-width:400px){
-    .v5-index section:first-of-type>header>div>div>a:nth-child(n+3){display:none!important}
   }
   @media(max-width:640px){
     .v5-index .themepanel{padding:18px!important;gap:20px!important}

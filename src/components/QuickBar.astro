@@ -1,0 +1,15 @@
+---
+// Phone-only bottom tab bar (luxe-header.mjs): the main menu plus chat and call.
+// Also adds speculation rules so same-site links are fetched on hover/touch and open instantly.
+import { luxeTabbarHtml } from '../lib/luxe-header.mjs';
+
+interface Props {
+  locale?: 'th' | 'en';
+}
+const { locale = 'th' } = Astro.props;
+const rules = JSON.stringify({
+  prefetch: [{ where: { and: [{ href_matches: '/*' }, { not: { href_matches: ['/admin*', '/booking*', '/*.json'] } }] }, eagerness: 'moderate' }],
+});
+---
+<script type="speculationrules" set:html={rules} />
+<Fragment set:html={luxeTabbarHtml(locale)} />

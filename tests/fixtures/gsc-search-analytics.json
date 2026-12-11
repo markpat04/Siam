@@ -1,0 +1,31 @@
+{
+  "current": {
+    "query": { "rows": [
+      { "keys": ["ทัวร์เชียงใหม่"], "clicks": 120, "impressions": 3000, "ctr": 0.04, "position": 4.2 },
+      { "keys": ["bangkok day tour"], "clicks": 40, "impressions": 2000, "ctr": 0.02, "position": 8.1 },
+      { "keys": ["phuket island | hopping"], "clicks": 5, "impressions": 900, "ctr": 0.0056, "position": 12.5 }
+    ] },
+    "page": { "rows": [
+      { "keys": ["https://siam.example/tours/chiang-mai"], "clicks": 130, "impressions": 3200, "ctr": 0.0406, "position": 4.0 },
+      { "keys": ["https://siam.example/tours/bangkok"], "clicks": 30, "impressions": 1800, "ctr": 0.0167, "position": 7.9 },
+      { "keys": ["https://siam.example/tours/phuket"], "clicks": 2, "impressions": 1500, "ctr": 0.0013, "position": 11.0 }
+    ] },
+    "ai": { "rows": [
+      { "keys": ["https://siam.example/tours/chiang-mai"], "clicks": 12, "impressions": 600, "ctr": 0.02 }
+    ] }
+  },
+  "previous": {
+    "query": { "rows": [
+      { "keys": ["ทัวร์เชียงใหม่"], "clicks": 80, "impressions": 2500, "ctr": 0.032, "position": 5.0 },
+      { "keys": ["bangkok day tour"], "clicks": 60, "impressions": 2100, "ctr": 0.0286, "position": 6.5 },
+      { "keys": ["krabi tour"], "clicks": 15, "impressions": 400, "ctr": 0.0375, "position": 6.0 }
+    ] },
+    "page": { "rows": [
+      { "keys": ["https://siam.example/tours/chiang-mai"], "clicks": 90, "impressions": 2700, "ctr": 0.0333, "position": 4.8 },
+      { "keys": ["https://siam.example/tours/bangkok"], "clicks": 55, "impressions": 2000, "ctr": 0.0275, "position": 6.8 }
+    ] },
+    "ai": { "rows": [
+      { "keys": ["https://siam.example/tours/chiang-mai"], "clicks": 6, "impressions": 300, "ctr": 0.02 }
+    ] }
+  }
+}

@@ -23,7 +23,14 @@ export function organization() {
     logo: absoluteUrl('/assets/img/favicon.svg'),
     telephone: '+66-86-318-7103',
     email: 'siamburitour@hotmail.com',
-    sameAs: ['https://www.facebook.com/SIAMBURITRAVELTOUR'],
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: '825/131 ถ.ประชาอุทิศ แขวงทุ่งครุ เขตทุ่งครุ',
+      addressLocality: 'กรุงเทพฯ',
+      postalCode: '10140',
+      addressCountry: 'TH',
+    },
+    sameAs: ['https://www.facebook.com/SIAMBURITRAVELTOUR', 'https://m.me/SIAMBURITRAVELTOUR'],
     identifier: { '@type': 'PropertyValue', propertyID: 'TAT licence', value: '11/08790' },
   };
 }
@@ -65,7 +72,8 @@ export const lowSeats = 10;
  * Tour structured data. A tour with known prices is also a Product with an AggregateOffer,
  * which makes it eligible for price rich results; without prices it stays a TouristTrip.
  * @param {{ path: string, name: string, description: string, images: string[], sku: string, locale: 'th' | 'en',
- *   prices?: number[], validUntil?: string, seats?: number | null, itinerary?: string[], destinations?: string[] }} tour
+ *   prices?: number[], validUntil?: string, seats?: number | null, itinerary?: string[], destinations?: string[],
+ *   departures?: { code: string, start: string, price: number | null, seats: number | null }[] }} tour
  */
 export function tourTrip(tour) {
   const url = absoluteUrl(tour.path);
@@ -94,6 +102,9 @@ export function tourTrip(tour) {
         ...(tour.validUntil ? { priceValidUntil: tour.validUntil } : {}),
         url,
         seller: { '@id': absoluteUrl('/#organization') },
+        ...(tour.departures?.length
+          ? { offers: tour.departures.filter(d => d.price).map(d => departureOffer(url, d)) }
+          : {}),
       },
     });
   } else {
@@ -107,6 +118,22 @@ export function tourTrip(tour) {
     };
   }
   return trip;
+}
+
+/** One bookable departure. Seats at build time decide the stock state. */
+function departureOffer(url, departure) {
+  const seats = departure.seats;
+  const state = seats === 0 ? 'SoldOut' : seats != null && seats <= lowSeats ? 'LimitedAvailability' : 'InStock';
+  return {
+    '@type': 'Offer',
+    price: departure.price,
+    priceCurrency: 'THB',
+    availability: `https://schema.org/${state}`,
+    availabilityStarts: departure.start,
+    priceValidUntil: departure.start,
+    url: `${url}?period=${encodeURIComponent(departure.code)}`,
+    seller: { '@id': absoluteUrl('/#organization') },
+  };
 }
 
 /** @param {{ name: string, path: string }[]} items */
@@ -173,8 +200,9 @@ export function clip(text, max = 155) {
  * @param {number[]} prices adult prices of the departures still on sale
  * @param {string} [validUntil] start date of the last departure on sale; the offer expires after it
  * @param {number | null} [seats] seats left across the departures on sale
+ * @param {{ code: string, start: string, price: number | null, seats: number | null }[]} [departures]
  */
-export function importedTourSeo(tour, prices, validUntil, seats = null) {
+export function importedTourSeo(tour, prices, validUntil, seats = null, departures = []) {
   const path = importedTourPath(tour.code);
   const length = tour.days ? ` ${tour.days} วัน${tour.nights !== null ? ` ${tour.nights} คืน` : ''}` : '';
   const from = prices.length ? ` ราคาเริ่มต้น ${Math.min(...prices).toLocaleString('en-US')} บาท` : '';
@@ -193,6 +221,7 @@ export function importedTourSeo(tour, prices, validUntil, seats = null) {
         prices,
         validUntil,
         seats,
+        departures,
         destinations: tour.countries,
         itinerary: tour.itinerary.map(day => `วันที่ ${day.day}: ${day.highlight}`),
       }),
@@ -249,4 +278,54 @@ export function publishedTourSeo(tour, locale) {
 /** @param {object[]} nodes */
 export function graph(nodes) {
   return { '@context': 'https://schema.org', '@graph': nodes };
+}
+
+/**
+ * Questions buyers ask before paying a deposit, answered only from facts this site knows.
+ * Rendered visibly on the tour page; the same items feed FAQPage markup.
+ * @param {import('./itravels.mjs').ImportedTour} tour
+ * @param {{ lowest: number | null, departures: string[], percent: number, hours: number }} facts
+ */
+export function tourFaq(tour, facts) {
+  const thaiDate = iso =>
+    new Date(`${iso}T00:00:00`).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+  const items = [];
+  if (facts.lowest !== null)
+    items.push({
+      question: `ทัวร์${tour.countries.join(' ')}โปรแกรมนี้ราคาเริ่มต้นเท่าไร`,
+      answer: `ราคาเริ่มต้น ${facts.lowest.toLocaleString('en-US')} บาทต่อท่าน ราคาแต่ละรอบต่างกันตามวันเดินทาง`,
+    });
+  if (tour.days)
+    items.push({
+      question: 'ทริปนี้ใช้เวลากี่วัน',
+      answer: `${tour.days} วัน${tour.nights !== null ? ` ${tour.nights} คืน` : ''} ดูโปรแกรมรายวันได้ในหัวข้อโปรแกรมเดินทาง`,
+    });
+  if (facts.departures.length)
+    items.push({
+      question: 'มีรอบเดินทางวันไหนบ้าง',
+      answer: `มี ${facts.departures.length} รอบที่ยังเปิดขาย: ${facts.departures.map(thaiDate).join(', ')}`,
+    });
+  items.push(
+    {
+      question: 'ต้องจ่ายเงินเท่าไรตอนจอง',
+      answer: `ชำระมัดจำ ${facts.percent}% ของยอดรวมผ่านบัตรหรือ PromptPay (Stripe) ส่วนที่เหลือชำระหลังยืนยันที่นั่ง`,
+    },
+    {
+      question: 'ถ้าที่นั่งเต็มหลังจ่ายมัดจำแล้วทำอย่างไร',
+      answer: `ทีมงานโทรยืนยันที่นั่งกับผู้จัดภายใน ${facts.hours} ชั่วโมง หากที่นั่งเต็มจะคืนเงินมัดจำเต็มจำนวน`,
+    },
+  );
+  return items;
+}
+
+/** @param {{ question: string, answer: string }[]} items */
+export function faqPage(items) {
+  return {
+    '@type': 'FAQPage',
+    mainEntity: items.map(item => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: { '@type': 'Answer', text: item.answer },
+    })),
+  };
 }

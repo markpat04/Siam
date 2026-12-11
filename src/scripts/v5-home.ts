@@ -24,7 +24,7 @@ const press = (buttons: HTMLElement[], active: HTMLElement, style: (on: boolean)
     button.style.cssText = style(on);
   });
 
-// Hero carousel: advances every 6 s unless the visitor prefers reduced motion; picking a destination restarts the timer.
+// Hero carousel: advances every 6 s (9 s with reduced motion); picking a destination restarts the timer.
 const picks = all('[data-hero-pick]');
 if (picks.length) {
   const layers = all('[data-hero-layer]');
@@ -53,12 +53,23 @@ if (picks.length) {
     const data = picks[index].dataset;
     tour.href = data.path!;
     for (const field of all('[data-f]', tour)) field.textContent = data[field.dataset.f!] ?? '';
+    // Replay the card's soft entrance so the new tour reads as a change, not a jump.
+    tour.classList.remove('is-swapping');
+    void tour.offsetWidth;
+    tour.classList.add('is-swapping');
     progress.style.cssText = heroProgress(index);
   };
+  // Reduced motion keeps autoplay but slower; the CSS then crossfades without zoom or slide-up.
+  const delay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 9000 : 6000;
+  const hero = document.querySelector<HTMLElement>('#hero')!;
+  let paused = false;
   const start = () => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     clearInterval(timer);
-    timer = setInterval(() => show((current + 1) % picks.length), 6000);
+    if (!paused && !document.hidden) timer = setInterval(() => show((current + 1) % picks.length), delay);
+  };
+  const pause = (on: boolean) => {
+    paused = on;
+    start();
   };
   picks.forEach((button, i) =>
     button.addEventListener('click', () => {
@@ -66,6 +77,12 @@ if (picks.length) {
       start();
     }),
   );
+  // Pause while the visitor points at or tabs into the hero, and while the tab is hidden.
+  hero.addEventListener('pointerenter', event => event.pointerType === 'mouse' && pause(true));
+  hero.addEventListener('pointerleave', () => pause(false));
+  hero.addEventListener('focusin', () => pause(true));
+  hero.addEventListener('focusout', event => !hero.contains(event.relatedTarget as Node) && pause(false));
+  document.addEventListener('visibilitychange', start);
   start();
 }
 
@@ -109,11 +126,15 @@ let saved: Record<string, boolean> = {};
 try {
   saved = JSON.parse(localStorage.getItem(savedKey) || '{}');
 } catch {}
+const english = document.documentElement.lang === 'en';
 const drawSaved = () => {
   for (const button of all('[data-save]')) {
     const on = !!saved[button.dataset.save!];
     button.setAttribute('aria-pressed', String(on));
-    button.setAttribute('aria-label', on ? 'นำออกจากที่บันทึกไว้' : 'บันทึกทัวร์นี้');
+    button.setAttribute(
+      'aria-label',
+      english ? (on ? 'Remove from saved tours' : 'Save this tour') : on ? 'นำออกจากที่บันทึกไว้' : 'บันทึกทัวร์นี้',
+    );
     button.querySelector('svg')!.setAttribute('fill', on ? '#D9480F' : 'none');
   }
   const count = document.querySelector('[data-saved-count]');
