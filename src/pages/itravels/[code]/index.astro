@@ -5,6 +5,7 @@ import { confirmHours, depositPercent } from '../../../lib/deposit.mjs';
 import { availablePeriods, importedInquiryLink, importedTourPath, importedTours } from '../../../lib/itravels.mjs';
 import { remoteImage } from '../../../lib/remote-image';
 import { faqPage, importedTourSeo, tourFaq } from '../../../lib/seo.mjs';
+import { importedLastmod } from '../../../lib/sitemap-freshness.mjs';
 
 export function getStaticPaths() {
   return importedTours.map(tour => ({ params: { code: tour.code }, props: { tour } }));
@@ -21,6 +22,8 @@ const [heroSmall, heroLarge] = await Promise.all([remoteImage(tour.image, 640), 
 const heroSrcset = heroSmall && heroLarge && heroSmall !== heroLarge ? `${heroSmall} 640w, ${heroLarge} 1200w` : undefined;
 const thaiDate = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
 const faq = tourFaq(tour, { lowest, departures: periods.map(period => period.start), percent: depositPercent(process.env.SIAM_DEPOSIT_PERCENT), hours: confirmHours(process.env.SIAM_SUPPLIER_CONFIRM_HOURS) });
+// Same date as the sitemap lastmod and the JSON-LD dateModified.
+const updated = importedLastmod(importedTourPath(tour.code));
 const seo = importedTourSeo(tour, prices, periods.at(-1)?.start, periods.reduce((sum, period) => sum + (period.available ?? 0), 0), periods.map(period => ({ code: period.code, start: period.start, price: period.adultPrice, seats: period.available })));
 ---
 <V5Public locale="th" title={seo.title} description={seo.description} paths={{th:importedTourPath(tour.code)}} type="product" image={tour.image} imageAlt={tour.name} structured={[...seo.structured, faqPage(faq)]} preload={heroLarge ? { src: heroLarge, srcset: heroSrcset, sizes: '(max-width: 1240px) 100vw, 1176px' } : null}>
@@ -44,7 +47,7 @@ const seo = importedTourSeo(tour, prices, periods.at(-1)?.start, periods.reduce(
       <section class="info-card faq"><span class="section-label">FAQ</span><h2>คำถามที่พบบ่อย</h2>
         {faq.map(item => <details><summary>{item.question}</summary><p>{item.answer}</p></details>)}
       </section>
-      <p class="disclaimer">ราคาและที่นั่งจาก iTravels ทีมงานจะโทรยืนยันกับผู้จัดหลังรับมัดจำ หากที่นั่งเต็มคืนเงินมัดจำเต็มจำนวน</p>
+      <p class="disclaimer">ราคาและที่นั่งจาก iTravels{updated && <> อัปเดตล่าสุด <time datetime={updated}>{thaiDate(updated)}</time></>} ทีมงานจะโทรยืนยันกับผู้จัดหลังรับมัดจำ หากที่นั่งเต็มคืนเงินมัดจำเต็มจำนวน</p>
     </div>
     <aside class="booking-card" aria-labelledby="booking-heading">
       <span class="section-label">เลือกทริปที่สนใจ</span><h2 id="booking-heading">รอบเดินทางและราคา</h2>
