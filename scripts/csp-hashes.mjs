@@ -9,17 +9,30 @@ import { createHash } from 'node:crypto';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parse } from 'parse5';
 import { staticContentSecurityPolicy } from '../workers/csp.mjs';
 
 const dataScript = /^application\/(?:[\w.-]+\+)?json$/i;
 
-/** Lists `{ type, text }` for every inline script in one page. */
+/** Walks every element of a parsed page; `inTemplate` is true inside inert <template> content. */
+function* elements(node, inTemplate = false) {
+  for (const child of node.childNodes ?? []) {
+    if (!child.tagName) continue;
+    yield { element: child, inTemplate };
+    yield* elements(child, inTemplate);
+    if (child.content) yield* elements(child.content, true);
+  }
+}
+
+const attribute = (element, name) => element.attrs.find(attr => attr.name === name)?.value;
+
+/** Lists `{ type, text }` for every inline script in one page, using the HTML parser's own tokenizer. */
 export function inlineScripts(html) {
   const scripts = [];
-  for (const [, attributes, text] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
-    if (/\ssrc\s*=/i.test(attributes)) continue;
-    const type = /\stype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attributes);
-    scripts.push({ type: (type?.[1] ?? type?.[2] ?? type?.[3] ?? '').trim().toLowerCase(), text });
+  for (const { element } of elements(parse(html))) {
+    if (element.tagName !== 'script' || attribute(element, 'src') !== undefined) continue;
+    const text = element.childNodes.map(node => node.value ?? '').join('');
+    scripts.push({ type: (attribute(element, 'type') ?? '').trim().toLowerCase(), text });
   }
   return scripts;
 }
@@ -34,17 +47,13 @@ export function scriptHash(text) {
 
 /** Inline event handlers and javascript: URLs in live markup (<template> content is inert and skipped). */
 export function blockedInlineCode(html) {
-  const markup = html.replace(/<!--[\s\S]*?-->/g, '').replace(/(<script\b[^>]*>)[\s\S]*?(<\/script\s*>)/gi, '$1$2');
   const problems = [];
-  let depth = 0;
-  for (const [tag] of markup.matchAll(/<\/?[a-zA-Z][^>]*>/g)) {
-    if (/^<template\b/i.test(tag)) depth += 1;
-    else if (/^<\/template\b/i.test(tag)) depth = Math.max(0, depth - 1);
-    else if (depth === 0) {
-      const handler = /\son[a-z]+\s*=/i.exec(tag);
-      if (handler) problems.push(`inline event handler ${handler[0].trim()} in ${tag.slice(0, 80)}`);
-      if (/\s(?:href|src|action|formaction)\s*=\s*["']?\s*javascript:/i.test(tag))
-        problems.push(`javascript: URL in ${tag.slice(0, 80)}`);
+  for (const { element, inTemplate } of elements(parse(html))) {
+    if (inTemplate) continue;
+    for (const { name, value } of element.attrs) {
+      if (/^on[a-z]+$/i.test(name)) problems.push(`inline event handler ${name} on <${element.tagName}>`);
+      if (['href', 'src', 'action', 'formaction'].includes(name) && /^\s*javascript:/i.test(value))
+        problems.push(`javascript: URL in <${element.tagName} ${name}>`);
     }
   }
   return problems;

@@ -107,6 +107,11 @@ test('csp-hashes hashes executable inline scripts only, with CRLF normalised lik
   assert.equal(scriptHash(''), 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=');
   assert.deepEqual(blockedInlineCode('<template><a onClick="{{x}}"></a></template><!-- <b onclick=x> -->'), []);
   assert.equal(blockedInlineCode('<button onclick="go()">').length, 1);
+  // The tokenizer ends a script at any whitespace-separated end tag, which a naive regex would miss.
+  assert.deepEqual(
+    inlineScripts('<script>x()</script\t\n bar><script>y()</script>').map(s => s.text),
+    ['x()', 'y()'],
+  );
   assert.equal(blockedInlineCode('<a href="javascript:void(0)">').length, 1);
   const dir = await mkdtemp(join(tmpdir(), 'csp-'));
   try {
