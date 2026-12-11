@@ -38,7 +38,23 @@ Before, home TBT ranged 889–2941 ms; almost all of it was style/layout of the 
   `dc-template` copy. Before, the copy was lazy and morphdom copied `loading=lazy` back onto the LCP image.
 - `lighthouserc.json`: `/outing-detail` is now gated.
 
-## Not at target
+## Font follow-up
+
+`src/styles/fonts.css` now loads Anuphan in 400 and 700 only. Text set at 500 or 600 uses the nearest of those
+(500 → 400, 600 → 700). That removes four font files (about 48 KB on a Thai page). Re-measured with the same procedure:
+
+| Page | Perf | LCP ms | TBT ms | CLS |
+| --- | --- | --- | --- | --- |
+| `/` | 100 | 1509 | 0 | 0.011 |
+| `/en/` | 100 | 1507 | 0 | 0.012 |
+| `/tours` | 100 | 1206 | 70 | 0.005 |
+| `/about` | 98 | 2336 | 0 | 0 |
+| `/outing-detail` | 95 | **2855** | 0 | 0 |
+
+`/outing-detail` is now inside the 3000 ms CI budget but still above the 2.5 s target. The analysis below was
+written before the font change.
+
+## Not at target (before the font change)
 
 `/outing-detail` LCP is still ~3.2 s (target 2.5 s). The LCP element is the 960w AVIF (79 KB) in a 376 px slot. It
 already has `fetchpriority=high`, is discoverable and is no longer lazy. It loses bandwidth to 10 font preloads of about 170 KB
