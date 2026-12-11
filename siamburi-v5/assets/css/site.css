@@ -4,9 +4,16 @@
 
 /* ---------- Design tokens ---------- */
 :root {
+  /* Bright orange is for large decorative areas only (hero washes, progress lines, dots): white on it is 3.3:1.
+     Anything that carries text — filled buttons with white labels, accent text on cream — uses brand-strong
+     (white on it 5.65:1; on the lightest cream #FFE7D4 4.75:1). */
   --c-brand: #ff4e0d;
-  --c-brand-strong: #d9480f;
+  --c-brand-strong: #b93c0b;
+  --c-brand-deep: linear-gradient(135deg, #9e330a 0%, #b93c0b 60%, #c2410c 100%);
   --c-brand-ink: #b23a0a;
+  --c-muted: #7a675b;
+  --c-field-line: #a58872;
+  --c-focus-on-dark: #ffc24b;
   --c-ink: #1f1a17;
   --c-ink-soft: #3d332d;
   --c-cream: #fff8f1;
@@ -58,6 +65,11 @@ nav a, .navlinks a { white-space: nowrap; }
   .chip { min-height: var(--tap); }
 }
 :focus-visible, input[type="search"]:focus-visible { outline: 3px solid var(--c-ink) !important; outline-offset: 3px; border-radius: 4px; }
+/* An ink ring disappears on dark surfaces: footers, the phone book bar and the clear glass header. */
+footer :focus-visible, .book-bar :focus-visible, .quickbar:not(.lx-tabbar) :focus-visible, #hero :focus-visible,
+header.lx:not(.lx-light) :focus-visible, .luxe-flyout :focus-visible, .ask-float:focus-visible { outline-color: var(--c-focus-on-dark) !important; }
+/* Form fields need a boundary of at least 3:1 against the page. */
+input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea { border-color: var(--c-field-line) !important; }
 
 /* ---------- Phone & tablet ---------- */
 @media (max-width: 860px) {
@@ -321,3 +333,37 @@ html { scroll-behavior: smooth; }
     }
   }
 }
+
+/* ================= Accessibility layer (issue #93) =================
+   The V5 templates carry inline styles. Instead of rewriting their markup, these selectors swap the
+   colours that fail WCAG AA (4.5:1 for text) for the brand-strong tokens above. */
+[style*="color: #D9480F" i] { color: var(--c-brand-strong) !important; }
+[style*="color: #9C8678" i] { color: var(--c-muted) !important; }
+[style*="color: #2E8B57" i] { color: #1f7a4d !important; }
+/* Orange fills that carry white text take the deep brand shade; decorative washes keep the bright orange. */
+[style*="linear-gradient(135deg, #FF4D0D" i][style*="color: #FFFFFF" i],
+[style*="linear-gradient(135deg, #FF3B30" i][style*="color: #FFFFFF" i],
+[style*="linear-gradient(160deg, #FF4D0D" i][style*="color: #FFFFFF" i] { background: var(--c-brand-deep) !important; }
+[style*="background: #FF4D0D" i][style*="color: #FFFFFF" i],
+[style*="background: #FF4E0D" i][style*="color: #FFFFFF" i],
+[style*="background: #FF6B1A" i][style*="color: #FFFFFF" i] { background: var(--c-brand-strong) !important; }
+
+/* Touch targets: every control is at least 44 × 44 px on phones. */
+@media (pointer: coarse), (max-width: 860px) {
+  button[style*="min-height: 40px"], [role="radiogroup"] button { min-height: var(--tap) !important; }
+  nav[aria-label] > a:not([class]) { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); min-width: var(--tap); }
+}
+
+/* /outing-detail schedule: the timeline indents 104 px to line up with the day title, which leaves the
+   text column ~10 px wide on a phone. Below 640 px the time keeps a narrow first column and the tag
+   drops under the text. */
+@media (max-width: 640px) {
+  .v5-outing-detail div[style*="border-radius: 26px; padding: 28px"] { padding: 20px 16px !important; }
+  .v5-outing-detail ol[style*="104px"] { padding: 0 14px 14px !important; }
+  .v5-outing-detail ol[style*="104px"] > li { grid-template-columns: 48px minmax(0, 1fr) !important; gap: 6px 12px !important; }
+  .v5-outing-detail ol[style*="104px"] > li > :nth-child(3) { grid-column: 2; justify-self: start; }
+  .v5-outing-detail button[aria-expanded] { gap: 10px !important; padding: 10px 14px !important; }
+}
+
+/* The templates and home had no section reveal before they gained <main>; keep it that way. */
+.v5-main > section { animation: none !important; }

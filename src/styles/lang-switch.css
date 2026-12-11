@@ -33,7 +33,7 @@
 .langswitch a:hover { background: rgba(255, 255, 255, 0.24); }
 .langswitch a[aria-current='page'] {
   background: #fff;
-  color: #b23a0a;
+  color: #b93c0b;
   box-shadow: 0 2px 8px rgba(31, 26, 23, 0.2);
   cursor: default;
 }
@@ -51,6 +51,6 @@
 @media (max-width: 860px) {
   .langswitch { padding: 3px; gap: 0; }
   .langswitch svg { display: none; }
-  .langswitch a { min-width: 34px; min-height: 32px; padding: 0 7px; font-size: 12px; letter-spacing: 0.04em; }
+  .langswitch a { min-width: 44px; min-height: 44px; padding: 0 7px; font-size: 12px; letter-spacing: 0.04em; }
 }
 @media (prefers-reduced-motion: reduce) { .langswitch a { transition: none; } }

@@ -21,9 +21,9 @@ const icon = 'display: inline-flex; gap: 6px; align-items: center';
 <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap">
 <div>
 <div style="font-size: 14px; font-weight: 700; color: #6b3a1f; letter-spacing: .06em">Tours in English</div>
-<h2 class="h" style="margin: 6px 0 0; font-size: 36px; font-weight: 600; color: #d9480f">Featured tours</h2>
+<h2 class="h" style="margin: 6px 0 0; font-size: 36px; font-weight: 600; color: #b93c0b">Featured tours</h2>
 </div>
-<a href="/en/tours/" style="font-weight: 700; font-size: 16px; text-decoration: none; display: inline-flex; align-items: center; gap: 10px">Browse all tours <svg width="34" height="16" viewBox="0 0 34 16" aria-hidden="true" style="vertical-align: middle"><path d="M1 1l7 7-7 7" fill="none" stroke="#FFB547" stroke-width="3.4" stroke-linejoin="round"></path><path d="M12 1l7 7-7 7" fill="none" stroke="#F26A21" stroke-width="3.4" stroke-linejoin="round"></path><path d="M23 1l7 7-7 7" fill="none" stroke="#B23A0A" stroke-width="3.4" stroke-linejoin="round"></path></svg></a>
+<a href="/en/tours/" style="font-weight: 700; font-size: 16px; text-decoration: none; display: inline-flex; align-items: center; gap: 10px; min-height: 44px">Browse all tours <svg width="34" height="16" viewBox="0 0 34 16" aria-hidden="true" style="vertical-align: middle"><path d="M1 1l7 7-7 7" fill="none" stroke="#FFB547" stroke-width="3.4" stroke-linejoin="round"></path><path d="M12 1l7 7-7 7" fill="none" stroke="#F26A21" stroke-width="3.4" stroke-linejoin="round"></path><path d="M23 1l7 7-7 7" fill="none" stroke="#B23A0A" stroke-width="3.4" stroke-linejoin="round"></path></svg></a>
 </div>
 <div class="tours" style="margin-top: 28px">
 {publishedTours.slice(0, 6).map(({ id, slug, published }) => (
@@ -50,9 +50,9 @@ const icon = 'display: inline-flex; gap: 6px; align-items: center';
 <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap">
 <div>
 <div style="font-size: 14px; font-weight: 700; color: #6b3a1f; letter-spacing: .06em">ออกเดินทางเร็ว ๆ นี้</div>
-<h2 class="h" style="margin: 6px 0 0; font-size: 36px; font-weight: 600; color: #d9480f">ทัวร์แนะนำ&nbsp;</h2>
+<h2 class="h" style="margin: 6px 0 0; font-size: 36px; font-weight: 600; color: #b93c0b">ทัวร์แนะนำ&nbsp;</h2>
 </div>
-<a href="/tours#itravels-tours" style="font-weight: 700; font-size: 16px; text-decoration: none; display: inline-flex; align-items: center; gap: 10px">ดูทั้งหมด {importedTours.length} โปรแกรม <svg width="34" height="16" viewBox="0 0 34 16" aria-hidden="true" style="vertical-align: middle"><path d="M1 1l7 7-7 7" fill="none" stroke="#FFB547" stroke-width="3.4" stroke-linejoin="round"></path><path d="M12 1l7 7-7 7" fill="none" stroke="#F26A21" stroke-width="3.4" stroke-linejoin="round"></path><path d="M23 1l7 7-7 7" fill="none" stroke="#B23A0A" stroke-width="3.4" stroke-linejoin="round"></path></svg></a>
+<a href="/tours#itravels-tours" style="font-weight: 700; font-size: 16px; text-decoration: none; display: inline-flex; align-items: center; gap: 10px; min-height: 44px">ดูทั้งหมด {importedTours.length} โปรแกรม <svg width="34" height="16" viewBox="0 0 34 16" aria-hidden="true" style="vertical-align: middle"><path d="M1 1l7 7-7 7" fill="none" stroke="#FFB547" stroke-width="3.4" stroke-linejoin="round"></path><path d="M12 1l7 7-7 7" fill="none" stroke="#F26A21" stroke-width="3.4" stroke-linejoin="round"></path><path d="M23 1l7 7-7 7" fill="none" stroke="#B23A0A" stroke-width="3.4" stroke-linejoin="round"></path></svg></a>
 </div>
 <div role="group" aria-label="กรองตามประเทศ" style="display: flex; gap: 10px; flex-wrap: wrap; margin: 24px 0 28px">
 {destinationChips.map(([key, label], i) => <button class="chip" type="button" data-dest={key} aria-pressed={i === 0 ? 'true' : 'false'} style={chip(i === 0)}>{label}</button>)}

@@ -25,6 +25,6 @@ const { compact = false } = Astro.props;
     ))}
   </div>
   {publishedTours.length > 0 && <nav aria-label="เลือกทัวร์ตามปลายทาง" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px">
-    {destinations(publishedTours).map(group => <a href={destinationPath('th', group.key)} style="color:#d9480f;font-weight:700">{group.names.th}</a>)}
+    {destinations(publishedTours).map(group => <a href={destinationPath('th', group.key)} style="color:#b93c0b;font-weight:700">{group.names.th}</a>)}
   </nav>}
 </section>

@@ -15,8 +15,8 @@ const stepper = 'width: 44px; height: 44px; border-radius: 12px; border: 1px sol
 <section id="cruise" class="wrap" style="padding-top: 96px">
 <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 20px">
 <div>
-<div style="font-size: 14px; font-weight: 700; color: #D9480F; letter-spacing: .06em"><svg width="28" height="28" viewBox="0 0 48 48" aria-hidden="true" style="vertical-align: middle; margin-right: 6px"><path d="M3 30 H40 C38 38 31 42 21 42 H12 C8 42 5 37 3 30 Z M38 31 L45 16 L42 31 Z M12 20 H30 V24 H12 Z M13 24 H16 V30 H13 Z M26 24 H29 V30 H26 Z" fill="#FF6B1A"></path></svg>{en ? 'Our signature service' : 'บริการเด่นของเรา'}</div>
-<h2 class="h" style="margin: 6px 0 0; font-size: 46px; letter-spacing: -.02em; color: #d9480f">{en ? 'Compare Chao Phraya dinner cruises and pick your boat' : 'เทียบดินเนอร์ล่องเรือเจ้าพระยา เลือกลำที่ใช่ !'}</h2>
+<div style="font-size: 14px; font-weight: 700; color: #B93C0B; letter-spacing: .06em"><svg width="28" height="28" viewBox="0 0 48 48" aria-hidden="true" style="vertical-align: middle; margin-right: 6px"><path d="M3 30 H40 C38 38 31 42 21 42 H12 C8 42 5 37 3 30 Z M38 31 L45 16 L42 31 Z M12 20 H30 V24 H12 Z M13 24 H16 V30 H13 Z M26 24 H29 V30 H26 Z" fill="#FF6B1A"></path></svg>{en ? 'Our signature service' : 'บริการเด่นของเรา'}</div>
+<h2 class="h" style="margin: 6px 0 0; font-size: 46px; letter-spacing: -.02em; color: #b93c0b">{en ? 'Compare Chao Phraya dinner cruises and pick your boat' : 'เทียบดินเนอร์ล่องเรือเจ้าพระยา เลือกลำที่ใช่ !'}</h2>
 <p style="margin: 8px 0 0; font-size: 16px; color: #6E5F56">{en ? 'Pier, food, atmosphere and price in one table. Enter your group size and the group total updates instantly.' : 'ท่าเรือ อาหาร บรรยากาศ และราคา ในตารางเดียว — ใส่จำนวนคน ระบบคิดราคากรุ๊ปให้ทันที'}</p>
 </div>
 <div style="display: flex; align-items: center; gap: 10px; background: #FFFFFF; border: 1px solid #F3E3D3; border-radius: 14px; padding: 8px 12px">
@@ -49,14 +49,14 @@ const stepper = 'width: 44px; height: 44px; border-radius: 12px; border: 1px sol
   <td style="padding: 16px 18px">
   <div class="h" style="font-size: 17px; font-weight: 600">{cruise.name}</div>
   <div style="font-size: 13px; color: #6E5F56; margin-top: 2px">{cruise.rounds}</div>
-  {cruise.badge && <span style="display: inline-block; margin-top: 6px; background: #FFEBDB; color: #D9480F; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 6px">{cruise.badge}</span>}
+  {cruise.badge && <span style="display: inline-block; margin-top: 6px; background: #FFEBDB; color: #B93C0B; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 6px">{cruise.badge}</span>}
   </td>
   <td style={td}>{cruise.pier}</td>
   <td style={td}>{cruise.food}</td>
   <td style={td}>{cruise.vibe}</td>
   <td style={td}>{cruise.suits}</td>
   <td style="padding: 16px 12px; text-align: right"><span class="h" style="font-size: 19px; font-weight: 700">฿{formatNumber(cruise.price)}</span><div style="font-size: 12px; color: #6E5F56">{cruise.sunset}</div></td>
-  <td style="padding: 16px 12px; text-align: right"><span class="h" data-cruise-price={cruise.price} style="font-size: 17px; font-weight: 600; color: #D9480F">฿{formatNumber(cruise.price * cruisePax)}</span></td>
+  <td style="padding: 16px 12px; text-align: right"><span class="h" data-cruise-price={cruise.price} style="font-size: 17px; font-weight: 600; color: #B93C0B">฿{formatNumber(cruise.price * cruisePax)}</span></td>
   <td style="padding: 14px 18px; text-align: right"><a class="btn" href="https://m.me/SIAMBURITRAVELTOUR" style="background: #1F1A17; color: #FFFFFF; min-height: 44px; padding: 0 16px; font-size: 14px; white-space: nowrap">{en ? 'Book this cruise' : 'จองลำนี้'}</a></td>
   </tr>
 ))}
@@ -65,6 +65,6 @@ const stepper = 'width: 44px; height: 44px; border-radius: 12px; border: 1px sol
 </div>
 <div style="display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 14px; font-size: 13px; color: #6E5F56">
 <span>{en ? 'Reference dinner-sailing prices as of Nov 2026 · Cruises last about 2 hours · Prices vary by date and sailing; please confirm with our team before booking' : 'ราคาอ้างอิงรอบดินเนอร์ ณ พ.ย. 2569 · ล่องประมาณ 2 ชม. · ราคาเปลี่ยนตามวันและรอบ ยืนยันกับทีมงานก่อนจอง'}</span>
-<a href="#custom" style="font-weight: 600">{en ? 'Groups of 30+ or a private charter → ask for a special price' : 'กรุ๊ป 30 คนขึ้นไป หรือเหมาลำจัดเลี้ยง → ขอราคาพิเศษ'}</a>
+<a href="#custom" style="font-weight: 600; display: inline-flex; align-items: center; min-height: 44px">{en ? 'Groups of 30+ or a private charter → ask for a special price' : 'กรุ๊ป 30 คนขึ้นไป หรือเหมาลำจัดเลี้ยง → ขอราคาพิเศษ'}</a>
 </div>
 </section>
