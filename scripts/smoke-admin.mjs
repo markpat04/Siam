@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 import { chromium } from 'playwright';
 import { createTestHarness } from 'wrangler';
-import { tourPath } from '../src/lib/tours.mjs';
+import { tourPath } from '../src/lib/tours.ts';
 
 const { SIAM_SUPABASE_URL, SIAM_SUPABASE_PUBLISHABLE_KEY, SIAM_SUPABASE_SECRET_KEY } = process.env;
 const evidence = process.env.SIAM_HOSTED_EVIDENCE_DIR;

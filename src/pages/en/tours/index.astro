@@ -3,7 +3,7 @@ import V5Public from '../../../layouts/V5Public.astro';
 import { destinationPath, destinations } from '../../../lib/destinations.mjs';
 import { publishedTours } from '../../../lib/publication.mjs';
 import { breadcrumbs, cardImageSizes, itemList } from '../../../lib/seo.mjs';
-import { tourImageSet, tourPath } from '../../../lib/tours.mjs';
+import { tourImageSet, tourPath } from '../../../lib/tours.ts';
 
 const structured = [breadcrumbs([{ name: 'Home', path: '/en/' }, { name: 'All tours', path: '/en/tours/' }]), itemList(publishedTours.map(tour => ({ name: tour.published.en.title, path: tourPath('en', tour.slug) })))];
 ---

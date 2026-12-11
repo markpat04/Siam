@@ -9,7 +9,7 @@ interface Props {
 const { locale = 'th' } = Astro.props;
 const en = locale === 'en';
 const { outings } = homeCopy[locale];
-const detail = en ? '/en/outing-detail' : 'outing-detail.html';
+const detail = en ? '/en/outing-detail' : '/outing-detail';
 const photos = await Promise.all(outings.map(outing => v5Image(outing.photo)));
 ---
 <section id="outing" style="margin-top: -31px; padding: 80px 0 88px; background: #FFF1E6">

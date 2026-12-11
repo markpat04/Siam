@@ -3,7 +3,7 @@ import V5Public from '../../../../layouts/V5Public.astro';
 import { destinationPath, destinations } from '../../../../lib/destinations.mjs';
 import { publishedTours } from '../../../../lib/publication.mjs';
 import { cardImageSizes, destinationSeo } from '../../../../lib/seo.mjs';
-import { tourImageSet, tourPath } from '../../../../lib/tours.mjs';
+import { tourImageSet, tourPath } from '../../../../lib/tours.ts';
 export function getStaticPaths(){return destinations(publishedTours).flatMap(group=>['en','th'].map(locale=>({params:{locale,key:group.key},props:{group,locale}})));}
 const {group,locale}=Astro.props;
 const th=locale==='th';

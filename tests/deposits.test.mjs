@@ -8,7 +8,7 @@ import {
   depositCapacity,
   depositPercent,
   depositQuote,
-} from '../src/lib/deposit.mjs';
+} from '../src/lib/deposit.ts';
 import { confirmationMessage } from '../workers/bookings.mjs';
 import { depositRoute, depositSelection } from '../workers/deposits.mjs';
 

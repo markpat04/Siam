@@ -1,6 +1,6 @@
 // The storefront top bar and phone tab bar (issue #82), as HTML strings so the Astro pages and the raw V5
 // templates (SiamburiV5.astro swaps every <header> in them) render exactly the same markup.
-import { languageSwitchHtml } from './i18n.mjs';
+import { languageSwitchHtml } from './i18n.ts';
 
 /** @typedef {'th' | 'en'} Locale */
 

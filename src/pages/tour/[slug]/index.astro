@@ -4,7 +4,7 @@ import V5Public from '../../../layouts/V5Public.astro';
 import { inquiryLink } from '../../../lib/destinations.mjs';
 import { publishedTours } from '../../../lib/publication.mjs';
 import { detailImageSizes, publishedTourSeo } from '../../../lib/seo.mjs';
-import { tourImageSet, tourPath } from '../../../lib/tours.mjs';
+import { tourImageSet, tourPath } from '../../../lib/tours.ts';
 export function getStaticPaths(){return publishedTours.map(tour=>({params:{slug:tour.slug},props:{tour}}));}
 const {tour}=Astro.props;
 const content=tour.published.th;
