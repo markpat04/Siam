@@ -7,7 +7,8 @@
         "http://localhost:4322/",
         "http://localhost:4322/en/",
         "http://localhost:4322/tours",
-        "http://localhost:4322/about"
+        "http://localhost:4322/about",
+        "http://localhost:4322/outing-detail"
       ],
       "numberOfRuns": 3,
       "settings": { "chromeFlags": "--headless=new --no-sandbox" }

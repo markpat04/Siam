@@ -51,6 +51,8 @@ for (const [name, path] of pages) {
 
     test('matches the visual baseline', async ({ page }) => {
       // Scroll-linked reveals depend on where the stitcher scrolls; show every element in its final state.
+      // Render content-visibility:auto sections up front so the full-page capture never sees their placeholders.
+      await page.addStyleTag({ content: '* { content-visibility: visible !important; }' });
       await expect(page).toHaveScreenshot(`${name}.png`, {
         fullPage: true,
         animations: 'disabled',
