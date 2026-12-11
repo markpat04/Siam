@@ -32,11 +32,6 @@ const robots = await readFile(join(dist, 'robots.txt'), 'utf8').catch(() => '');
 const siteOrigin = new URL(robots.match(/^Sitemap: (\S+)$/m)?.[1] ?? 'http://invalid').origin;
 // Pages must link to clean URLs (/tours, not tours.html): a *.html link costs crawlers and visitors a redirect.
 const htmlLinks = [];
-// Links another open ticket still has to clean up, as "page href". Remove an entry once its fix lands.
-const pendingHtmlLinks = new Set([
-  // Home hero button in src/components/home/Hero.astro, rewritten in the UX ticket (#93).
-  '/index.html tours.html',
-]);
 const internalHtmlLink = href => {
   const local = href.startsWith(siteOrigin) ? href.slice(siteOrigin.length) : href;
   if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(local)) return false;
@@ -49,7 +44,7 @@ for (const file of await htmlFiles(dist)) {
   const name = `/${relative(dist, file).split(sep).join('/')}`;
   for (const [, raw] of html.matchAll(/\shref="([^"]*)"/gi)) {
     const href = decode(raw);
-    if (internalHtmlLink(href) && !pendingHtmlLinks.has(`${name} ${href}`)) htmlLinks.push(`${name}: ${href}`);
+    if (internalHtmlLink(href)) htmlLinks.push(`${name}: ${href}`);
   }
   const head = (html.match(/<head>([\s\S]*?)<\/head>/i)?.[1] ?? html).replace(/<noscript>[\s\S]*?<\/noscript>/g, '');
   if (/http-equiv="refresh"/.test(head)) continue; // locale redirect stubs
