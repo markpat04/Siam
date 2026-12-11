@@ -1,12 +1,15 @@
 ---
-// Services, booking steps, client logos, footer and the floating chat button: fixed content, no state.
+// Services, booking steps and client logos (part="content", inside <main>), then the footer and the floating chat
+// button (part="footer", after </main>): fixed content, no state.
 import { homeCopy } from '../../lib/v5-home-content.mjs';
 import { v5Image } from '../../lib/v5-images';
 
 interface Props {
   locale?: 'th' | 'en';
+  /** The home page renders the sections inside <main> and the footer after it. */
+  part: 'content' | 'footer';
 }
-const { locale = 'th' } = Astro.props;
+const { locale = 'th', part } = Astro.props;
 const en = locale === 'en';
 const { services } = homeCopy[locale];
 const clients = await Promise.all([
@@ -30,8 +33,9 @@ const footLinks = en ? [
   ['ติดต่อ', [['086-318-7103', 'tel:0863187103'], ['Messenger', 'https://m.me/SIAMBURITRAVELTOUR'], ['siamburitour@hotmail.com', 'mailto:siamburitour@hotmail.com'], ['Facebook', 'https://www.facebook.com/SIAMBURITRAVELTOUR']]],
 ] as const;
 ---
+{part === 'content' && <>
 <section id="services" class="wrap" style="padding-top: 96px">
-<div style="font-size: 14px; font-weight: 700; color: #D9480F; letter-spacing: .06em">{en ? 'Everything in one place' : 'บริการครบในที่เดียว'}</div>
+<div style="font-size: 14px; font-weight: 700; color: #B93C0B; letter-spacing: .06em">{en ? 'Everything in one place' : 'บริการครบในที่เดียว'}</div>
 <h2 class="h" style="margin: 6px 0 28px; font-size: 46px; letter-spacing: -.02em">{en ? 'More than tours: we organise for whole organisations' : 'มากกว่าทัวร์ เราจัดให้ทั้งองค์กร'}</h2>
 <div class="svc">
 {services.map(service => (
@@ -60,7 +64,10 @@ const footLinks = en ? [
 <div style="display: flex; justify-content: center; align-items: center; gap: 56px; flex-wrap: wrap">
 {clients.map(client => <img loading="lazy" decoding="async" src={client.src} alt={client.name} style={`height: ${client.height}px; width: auto`}>)}
 </div>
-</section><footer style="background: #1F1A17; color: #FFE7D4; padding: 48px 0 32px">
+</section>
+</>}
+{part === 'footer' && <>
+<footer style="background: #1F1A17; color: #FFE7D4; padding: 48px 0 32px">
 <div class="wrap">
 <div class="foot">
 <div style="display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 1.7">
@@ -76,4 +83,16 @@ const footLinks = en ? [
 </div>
 </footer>
 
-<a href="https://m.me/SIAMBURITRAVELTOUR" aria-label={en ? 'Ask our team: chat with us on Messenger' : 'ถามทีมงาน: แชทกับเราทาง Messenger'} style="position: fixed; right: 24px; bottom: 24px; z-index: 9; background: #1269DC; color: #FFFFFF; font-weight: 700; text-decoration: none; border-radius: 999px; min-height: 56px; padding: 0 22px; display: flex; align-items: center; gap: 10px; box-shadow: 0 10px 24px rgba(0,0,0,.2)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" aria-hidden="true"><path d="M21 11.5c0 4.1-4 7.5-9 7.5-1 0-2-.1-2.9-.4L5 20l1-3.5C4.2 15.1 3 13.4 3 11.5 3 7.4 7 4 12 4s9 3.4 9 7.5z"></path></svg>{en ? 'Ask our team' : 'ถามทีมงาน'}</a>
+<!-- Appears once the hero has scrolled away (v5-home.ts adds .is-on), so it never covers the hero tour card. -->
+<a class="ask-float" href="https://m.me/SIAMBURITRAVELTOUR" aria-label={en ? 'Ask our team: chat with us on Messenger' : 'ถามทีมงาน: แชทกับเราทาง Messenger'}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFC24B" stroke-width="2" aria-hidden="true"><path d="M21 11.5c0 4.1-4 7.5-9 7.5-1 0-2-.1-2.9-.4L5 20l1-3.5C4.2 15.1 3 13.4 3 11.5 3 7.4 7 4 12 4s9 3.4 9 7.5z"></path></svg>{en ? 'Ask our team' : 'ถามทีมงาน'}</a>
+</>}
+<style is:global>
+  .ask-float{position:fixed;right:24px;bottom:24px;z-index:9;display:flex;align-items:center;gap:10px;min-height:56px;padding:0 22px 0 18px;border-radius:999px;
+    background:rgba(31,26,23,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,194,75,.35);color:#FFFFFF;font-weight:700;text-decoration:none;
+    box-shadow:0 14px 34px rgba(31,26,23,.28);opacity:0;visibility:hidden;transform:translateY(16px);transition:opacity .4s,transform .5s cubic-bezier(.16,1,.3,1),visibility 0s .5s,background-color .3s}
+  .ask-float.is-on{opacity:1;visibility:visible;transform:none;transition:opacity .4s,transform .5s cubic-bezier(.16,1,.3,1),visibility 0s,background-color .3s}
+  .ask-float:hover{background:#1F1A17}
+  /* Phones have Chat in the bottom tab bar. */
+  @media (max-width:860px){.ask-float{display:none}}
+  @media (prefers-reduced-motion:reduce){.ask-float{transform:none;transition:opacity .2s,visibility 0s}}
+</style>

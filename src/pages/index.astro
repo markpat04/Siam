@@ -43,15 +43,18 @@ const description = `ทัวร์เอเชีย ยุโรป แอฟ
   <body class="v5-index">
     <div id="app">
       <div style="font-family: 'Anuphan', sans-serif; color: #1F1A17; background: #FFF8F1; min-height: 100vh">
-        <Hero publishedLink={publishedTours.length > 0} />
-        <Search />
-        <Categories />
-        <Themes tours={themeTours} />
-        <Tours tours={tours} />
-        <Outing />
-        <Cruise />
-        <DealsCustom />
-        <Closing />
+        <main id="main" class="v5-main">
+          <Hero publishedLink={publishedTours.length > 0} />
+          <Search />
+          <Categories />
+          <Themes tours={themeTours} />
+          <Tours tours={tours} />
+          <Outing />
+          <Cruise />
+          <DealsCustom />
+          <Closing part="content" />
+        </main>
+        <Closing part="footer" />
       </div>
     </div>
     <QuickBar locale="th" />

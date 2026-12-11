@@ -135,7 +135,7 @@ const drawSaved = () => {
       'aria-label',
       english ? (on ? 'Remove from saved tours' : 'Save this tour') : on ? 'นำออกจากที่บันทึกไว้' : 'บันทึกทัวร์นี้',
     );
-    button.querySelector('svg')!.setAttribute('fill', on ? '#D9480F' : 'none');
+    button.querySelector('svg')!.setAttribute('fill', on ? '#B93C0B' : 'none');
   }
   const count = document.querySelector('[data-saved-count]');
   if (count) count.textContent = String(Object.values(saved).filter(Boolean).length);
@@ -205,3 +205,10 @@ document.querySelector('[data-next-deal]')?.addEventListener('click', () => {
 // Custom trip: who is travelling.
 const groupChips = all('[data-group]');
 groupChips.forEach(button => button.addEventListener('click', () => press(groupChips, button, groupChip)));
+
+// Floating "Ask our team" button: shown only once the hero and its tour card have scrolled out of view.
+const ask = document.querySelector<HTMLElement>('.ask-float');
+const heroArea = document.getElementById('hero');
+if (ask && heroArea) {
+  new IntersectionObserver(([entry]) => ask.classList.toggle('is-on', !entry.isIntersecting)).observe(heroArea);
+} else ask?.classList.add('is-on');

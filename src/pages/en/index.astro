@@ -38,15 +38,18 @@ const description = 'Tours across Thailand, Asia and Europe from Siamburi Travel
   <body class="v5-index">
     <div id="app">
       <div style="font-family: 'Anuphan', sans-serif; color: #1F1A17; background: #FFF8F1; min-height: 100vh">
-        <Hero locale="en" publishedLink={publishedTours.length > 0} />
-        <Search locale="en" />
-        <Categories locale="en" />
-        <Themes locale="en" tours={{}} />
-        <Tours locale="en" tours={[]} />
-        <Outing locale="en" />
-        <Cruise locale="en" />
-        <DealsCustom locale="en" />
-        <Closing locale="en" />
+        <main id="main" class="v5-main">
+          <Hero locale="en" publishedLink={publishedTours.length > 0} />
+          <Search locale="en" />
+          <Categories locale="en" />
+          <Themes locale="en" tours={{}} />
+          <Tours locale="en" tours={[]} />
+          <Outing locale="en" />
+          <Cruise locale="en" />
+          <DealsCustom locale="en" />
+          <Closing locale="en" part="content" />
+        </main>
+        <Closing locale="en" part="footer" />
       </div>
     </div>
     <QuickBar locale="en" />

@@ -85,6 +85,10 @@ const otherPath = paths[otherLocale];
 // becomes the shared glass bar (which carries the language switch).
 const luxeHeader = luxeHeaderHtml({ locale, paths: otherPath ? paths : { [locale]: ownPath } });
 body = body.replace(/<header\b[\s\S]*?<\/header>/gi, () => luxeHeader);
+// Landmarks: what sits between the shared header and the template's footer is the page's main content.
+body = body.replace(/(<\/header>)([\s\S]*?)(<footer\b)/gi, (_, open, content, close) =>
+  // Asides inside <main> stay labelled regions (a complementary landmark must be top-level).
+  `${open}<main id="main" class="v5-main">${content.replace(/<aside\b/g, '<aside role="region"')}</main>${close}`);
 const bodyParts = body.split('<!-- LIVE_CATALOG -->');
 ---
 <!doctype html>
