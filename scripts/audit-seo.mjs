@@ -64,6 +64,16 @@ for (const file of await htmlFiles(dist)) {
 }
 
 const indexable = pages.filter(page => !page.noindex);
+
+/** Every indexable page has exactly one <h1>; copies inside <template> (client-side re-render sources) do not count. */
+async function checkOneH1(list) {
+  for (const page of list) {
+    const html = await readFile(join(dist, ...page.name.slice(1).split('/')), 'utf8');
+    const count = (html.replace(/<template\b[\s\S]*?<\/template>/gi, '').match(/<h1[\s>]/gi) ?? []).length;
+    if (count !== 1) fail(page.name, `has ${count} <h1> elements (expected 1)`);
+  }
+}
+await checkOneH1(indexable);
 const byCanonical = new Map(indexable.map(page => [page.canonical, page]));
 const seen = { title: new Map(), description: new Map() };
 const types = new Set();
