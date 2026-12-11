@@ -33,14 +33,32 @@ if (picks.length) {
   const progress = document.querySelector<HTMLElement>('[data-hero-progress]')!;
   let current = 0;
   let timer: ReturnType<typeof setInterval> | undefined;
+  let prefetch: ReturnType<typeof setTimeout> | undefined;
+  const sizes = layers[0].querySelector('img')!.sizes;
+  // Later slides are rendered without an <img> (Hero.astro); add it once the slide is current or next.
+  const load = (index: number) => {
+    const layer = layers[index];
+    if (layer.querySelector('img')) return;
+    const { src, srcset, alt, pos } = layer.dataset;
+    const image = document.createElement('img');
+    image.alt = alt ?? '';
+    image.decoding = 'async';
+    image.dataset.pos = pos;
+    image.style.cssText = heroImage(pos, false);
+    image.sizes = sizes;
+    image.srcset = srcset ?? '';
+    image.src = src!;
+    layer.append(image);
+    void image.offsetWidth; // commit the zoomed-out start so the slow zoom-in runs when the slide is shown
+  };
   const show = (index: number) => {
     current = index;
+    load(index);
     layers.forEach((layer, i) => {
       const on = i === index;
-      const image = layer.querySelector('img')!;
       layer.style.cssText = heroLayer(on);
-      image.style.cssText = heroImage(image.dataset.pos, on);
-      if (on) image.loading = 'eager';
+      const image = layer.querySelector('img');
+      if (image) image.style.cssText = heroImage(image.dataset.pos, on);
     });
     words.forEach((word, i) => {
       word.style.cssText = heroWord(i === index);
@@ -65,18 +83,31 @@ if (picks.length) {
   let paused = false;
   const start = () => {
     clearInterval(timer);
-    if (!paused && !document.hidden) timer = setInterval(() => show((current + 1) % picks.length), delay);
+    clearTimeout(prefetch);
+    if (paused || document.hidden) return;
+    // Fetch the next slide 2.5 s before autoplay shows it.
+    const queueNext = () => {
+      prefetch = setTimeout(() => load((current + 1) % picks.length), delay - 2500);
+    };
+    timer = setInterval(() => {
+      show((current + 1) % picks.length);
+      queueNext();
+    }, delay);
+    queueNext();
   };
   const pause = (on: boolean) => {
     paused = on;
     start();
   };
-  picks.forEach((button, i) =>
+  picks.forEach((button, i) => {
     button.addEventListener('click', () => {
       show(i);
       start();
-    }),
-  );
+    });
+    // Pointing at or focusing a destination is a strong hint it is next.
+    button.addEventListener('pointerenter', () => load(i));
+    button.addEventListener('focus', () => load(i));
+  });
   // Pause while the visitor points at or tabs into the hero, and while the tab is hidden.
   hero.addEventListener('pointerenter', event => event.pointerType === 'mouse' && pause(true));
   hero.addEventListener('pointerleave', () => pause(false));
