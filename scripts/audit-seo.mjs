@@ -1,5 +1,6 @@
-// Audits the built storefront in dist/ for on-page SEO: unique titles and descriptions,
-// canonical + reciprocal hreflang, Open Graph/Twitter tags, valid JSON-LD, sitemap and robots.
+// Audits the built storefront in dist/ for on-page SEO: unique titles of at most 65 characters and descriptions,
+// canonical + reciprocal hreflang, Open Graph/Twitter tags, valid JSON-LD, dateModified matching sitemap lastmod,
+// no internal links to *.html, sitemap, robots (AI search crawlers allowed) and /llms.txt.
 // Usage: node scripts/audit-seo.mjs [distDir]
 import { readdir, readFile } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
@@ -25,10 +26,31 @@ const tags = (html, pattern) => [...html.matchAll(pattern)].map(match => match[0
 // &amp; last, so "&amp;quot;" decodes to "&quot;" rather than '"'.
 const decode = value => value?.replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&amp;', '&');
 
+// Longest title search results show in full; tour titles are clipped to fit (src/lib/seo.mjs).
+const titleMax = 65;
+const robots = await readFile(join(dist, 'robots.txt'), 'utf8').catch(() => '');
+const siteOrigin = new URL(robots.match(/^Sitemap: (\S+)$/m)?.[1] ?? 'http://invalid').origin;
+// Pages must link to clean URLs (/tours, not tours.html): a *.html link costs crawlers and visitors a redirect.
+const htmlLinks = [];
+// Links another open ticket still has to clean up, as "page href". Remove an entry once its fix lands.
+const pendingHtmlLinks = new Set([
+  // Home hero button in src/components/home/Hero.astro, rewritten in the UX ticket (#93).
+  '/index.html tours.html',
+]);
+const internalHtmlLink = href => {
+  const local = href.startsWith(siteOrigin) ? href.slice(siteOrigin.length) : href;
+  if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(local)) return false;
+  return /\.html$/i.test(local.split(/[?#]/)[0]);
+};
+
 const pages = [];
 for (const file of await htmlFiles(dist)) {
   const html = await readFile(file, 'utf8');
   const name = `/${relative(dist, file).split(sep).join('/')}`;
+  for (const [, raw] of html.matchAll(/\shref="([^"]*)"/gi)) {
+    const href = decode(raw);
+    if (internalHtmlLink(href) && !pendingHtmlLinks.has(`${name} ${href}`)) htmlLinks.push(`${name}: ${href}`);
+  }
   const head = (html.match(/<head>([\s\S]*?)<\/head>/i)?.[1] ?? html).replace(/<noscript>[\s\S]*?<\/noscript>/g, '');
   if (/http-equiv="refresh"/.test(head)) continue; // locale redirect stubs
   const robots = tags(head, /<meta name="robots"[^>]*>/g)
@@ -80,6 +102,7 @@ const types = new Set();
 
 for (const page of indexable) {
   if (!page.title) fail(page.name, 'missing <title>');
+  else if (page.title.length > titleMax) fail(page.name, `title is ${page.title.length} chars (max ${titleMax})`);
   if (!page.description) fail(page.name, 'missing meta description');
   for (const key of ['title', 'description']) {
     const value = page[key];
@@ -113,6 +136,7 @@ for (const page of indexable) {
     }
     for (const node of data['@graph'] ?? [data]) {
       [node['@type']].flat().forEach(type => types.add(type));
+      if (node.dateModified) page.dateModified = node.dateModified;
       if ([node['@type']].flat().includes('Product')) {
         const offer = node.offers;
         if (!offer?.priceCurrency || !(offer.lowPrice > 0) || !offer.availability)
@@ -134,13 +158,51 @@ for (const [, value] of sitemap.matchAll(/<lastmod>([^<]*)<\/lastmod>/g))
 for (const page of indexable) if (!sitemapUrls.has(page.canonical)) fail('/sitemap.xml', `missing ${page.canonical}`);
 for (const url of sitemapUrls)
   if (!byCanonical.has(url)) fail('/sitemap.xml', `lists ${url}, which is not an indexable page`);
-const robots = await readFile(join(dist, 'robots.txt'), 'utf8').catch(() => '');
+// A page's JSON-LD dateModified and its sitemap <lastmod> come from the same freshness data and must agree.
+const lastmods = new Map(
+  [...sitemap.matchAll(/<url><loc>([^<]+)<\/loc>(?:<lastmod>([^<]*)<\/lastmod>)?/g)].map(match => [
+    decode(match[1]),
+    match[2],
+  ]),
+);
+for (const page of indexable)
+  if (lastmods.get(page.canonical) !== page.dateModified)
+    fail(
+      page.name,
+      `JSON-LD dateModified ${page.dateModified} differs from sitemap lastmod ${lastmods.get(page.canonical)}`,
+    );
 if (!/^Sitemap: https?:\/\/\S+\/sitemap\.xml$/m.test(robots)) fail('/robots.txt', 'missing Sitemap line');
+// AI search crawlers each get a group that allows the site, so AI answers can cite and link to it.
+const robotGroups = robots.split(/\n\s*\n/).map(group => group.split('\n').filter(line => !line.startsWith('#')));
+for (const agent of ['*', 'OAI-SearchBot', 'ChatGPT-User', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot']) {
+  const group = robotGroups.find(lines => lines.includes(`User-agent: ${agent}`));
+  if (!group?.includes('Allow: /') || group.includes('Disallow: /'))
+    fail('/robots.txt', `no group allowing User-agent: ${agent}`);
+}
+
+// /llms.txt (llmstxt.org): an H1, a blockquote summary, and exactly the tour pages the sitemap lists.
+const llms = await readFile(join(dist, 'llms.txt'), 'utf8').catch(() => '');
+const isTourPage = url => /^\/(?:itravels|tour|en\/tours)\/[^/]+\/$/.test(new URL(url).pathname);
+const llmsTours = new Set(
+  [...(llms.split(/^## Tours$/m)[1] ?? '').matchAll(/\]\((https?:\/\/[^)\s]+)\)/g)].map(match => match[1]),
+);
+if (!llms.trim()) fail('/llms.txt', 'missing or empty');
+else {
+  if (!/^# \S/.test(llms)) fail('/llms.txt', 'does not start with an H1');
+  if (!/^> \S/m.test(llms)) fail('/llms.txt', 'missing blockquote summary');
+  for (const url of sitemapUrls) if (isTourPage(url) && !llmsTours.has(url)) fail('/llms.txt', `missing tour ${url}`);
+  for (const url of llmsTours)
+    if (!sitemapUrls.has(url)) fail('/llms.txt', `lists ${url}, which is not in the sitemap`);
+}
+for (const link of htmlLinks) fail(link, 'internal link to *.html; use the clean path');
 
 console.log(
   `Indexable pages: ${indexable.length}, noindex pages: ${pages.length - indexable.length}, sitemap URLs: ${sitemapUrls.size}`,
 );
 console.log(`JSON-LD types: ${[...types].sort().join(', ')}`);
+console.log(
+  `Longest title: ${Math.max(0, ...indexable.map(page => page.title?.length ?? 0))} chars, llms.txt tours: ${llmsTours.size}, internal *.html links: ${htmlLinks.length}`,
+);
 if (problems.length) {
   console.error(problems.map(problem => `✗ ${problem}`).join('\n'));
   process.exit(1);

@@ -14,7 +14,7 @@ import { luxeHeaderHtml } from '../lib/luxe-header.mjs';
 import { publishedTours } from '../lib/publication.mjs';
 import { breadcrumbs, itemList } from '../lib/seo.mjs';
 import type { storefrontPages } from '../lib/storefront-pages';
-import { tourPath } from '../lib/tours.mjs';
+import { tourPath } from '../lib/tours.ts';
 
 interface Props {
   page: typeof storefrontPages[number];
@@ -48,12 +48,17 @@ const structured: object[] = [
   ])] : []),
 ];
 const aboveFold = page.id !== 'booking-status';
-let imageCount = 0;
-let body = originalBody.replace(/<img\b[^>]*\bsrc="assets\/img\/[^"]+\.(?:jpg|png)"[^>]*>/gi, element => {
-  const first = imageCount++ === 0;
-  if (first && aboveFold) return element.replace('<img', '<img fetchpriority="high"');
-  return element.replace('<img', '<img loading="lazy" decoding="async"');
-});
+// The first photo gets fetchpriority=high and no lazy loading, in the page and in its dc-template copy: the runtime
+// morphs the page to the template, so a lazy copy there would turn the LCP image lazy again.
+const prioritise = (html: string) => {
+  let imageCount = 0;
+  return html.replace(/<img\b[^>]*\bsrc="assets\/img\/[^"]+\.(?:jpg|png)"[^>]*>/gi, element => {
+    const first = imageCount++ === 0;
+    if (first && aboveFold) return element.replace('<img', '<img fetchpriority="high"');
+    return element.replace('<img', '<img loading="lazy" decoding="async"');
+  });
+};
+let body = originalBody.split('<template id="dc-template">').map(prioritise).join('<template id="dc-template">');
 body = body.replaceAll('href="booking.html"', `href="${en ? '/en/tours/' : '/tours'}"`);
 if (page.id === 'tours') {
   body = body.replace(/<template id="dc-template">[\s\S]*$/, '');
@@ -61,6 +66,14 @@ if (page.id === 'tours') {
 }
 // The language switch is added after the first </header> (see LanguageSwitch below the body split).
 if (page.id === 'tours') body = body.replace('<b class="h" style="font-size: 22px">14</b>', `<b class="h" style="font-size: 22px">${publishedTours.length + importedTours.length}</b>`);
+// A template without {{ }} bindings renders nothing the server has not already rendered, so it ships without the
+// runtime: no template copy, no morphdom/dc-core/dc-boot, no empty Component class.
+if (!originalBody.includes('{{')) {
+  body = body
+    .replace(/<template id="dc-template">[\s\S]*?<\/template>\s*/, '')
+    .replace(/<script src="assets\/js\/(?:morphdom-umd\.min|dc-core|dc-boot)\.js"><\/script>\s*/g, '')
+    .replace(/<script>\s*class DCLogic\b[\s\S]*?<\/script>\s*/, '');
+}
 // The runtime only hydrates already-rendered HTML, so it must not hold back first paint.
 body = body.replace(/<script src="(assets\/js\/(?:morphdom-umd\.min|dc-core|dc-boot)\.js)"><\/script>/g, '<script defer src="$1"></script>');
 const localImages = import.meta.glob<{ default: ImageMetadata }>('../../siamburi-v5/assets/img/*.{jpg,png}', { eager: true });

@@ -38,3 +38,9 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 @media (max-width:1000px){.hero3{grid-template-columns:minmax(0,1fr)}.bento{grid-template-columns:1fr 1fr;grid-template-rows:auto}.bento>a:first-child{grid-row:auto;grid-column:span 2}.hero{grid-template-columns:minmax(0,1fr)}.search{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cats,.svc,.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.tours{grid-template-columns:repeat(2,minmax(0,1fr))}.themes{grid-template-columns:repeat(3,minmax(0,1fr))}.outing{grid-template-columns:repeat(2,minmax(0,1fr))}.themepanel{grid-template-columns:minmax(0,1fr)}.foot{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.navlinks{display:none}}
 @media (max-width:640px){.bento{grid-template-columns:minmax(0,1fr)}.bento>a:first-child{grid-column:auto}.themes{grid-template-columns:repeat(2,minmax(0,1fr))}.outing{grid-template-columns:minmax(0,1fr)}.search,.cats,.tours,.two,.svc,.steps,.foot{grid-template-columns:minmax(0,1fr)}.wrap{padding:0 18px}}
 [hidden]{display:none!important}
+/* Below the hero, skip style/layout/paint until a section nears the viewport (TBT). The placeholders are the measured
+   content heights (padding excluded, TH/EN average at 1440 and 412 px) so the scrollbar and anchor jumps stay put;
+   `auto` keeps the real height once a section has rendered. */
+#hero~section,#hero~footer{content-visibility:auto;contain-intrinsic-size:auto var(--civ,600px)}
+#hero+section{--civ:530px}#themes{--civ:750px}#tours{--civ:365px}#outing{--civ:590px}#cruise{--civ:985px}#cruise+section{--civ:485px}#services{--civ:470px}#steps{--civ:285px}#steps+section{--civ:99px}#hero~footer{--civ:213px}
+@media (max-width:640px){#hero+section{--civ:450px}#themes{--civ:1280px}#tours{--civ:430px}#outing{--civ:900px}#cruise{--civ:1265px}#cruise+section{--civ:1160px}#services{--civ:1470px}#steps{--civ:655px}#hero~footer{--civ:1030px}}

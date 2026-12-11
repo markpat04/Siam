@@ -20,3 +20,11 @@ export async function v5Image(file: string, maxWidth = 960): Promise<string> {
   const image = v5Source(file);
   return (await getImage({ src: image, width: Math.min(image.width, maxWidth), format: 'avif', quality: 55 })).src;
 }
+
+/** Responsive srcset for a template photo: a 640 px phone size plus the v5Image size. */
+export async function v5Srcset(file: string, maxWidth = 960): Promise<string> {
+  const image = v5Source(file);
+  const phoneWidth = Math.min(image.width, 640);
+  const phone = await getImage({ src: image, width: phoneWidth, format: 'avif', quality: 55 });
+  return `${phone.src} ${phoneWidth}w, ${await v5Image(file, maxWidth)} ${Math.min(image.width, maxWidth)}w`;
+}

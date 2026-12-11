@@ -244,7 +244,10 @@ export async function reconcileCheckouts(env) {
     }
 }
 // Read incrementally so chunked requests cannot bypass the checkout body limit.
-export async function checkoutInput(request) {
+// Largest party one booking may hold; /api/departures applies the same cap.
+export const MAX_PARTY = 50;
+// Reads a JSON object body, counting bytes as they stream in so a chunked body without Content-Length is capped too.
+export async function checkoutInput(request, limit = 4096) {
   const reader = request.body?.getReader();
   if (!reader) return { status: 400 };
   const chunks = [];
@@ -254,7 +257,7 @@ export async function checkoutInput(request) {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > 4096) {
+      if (size > limit) {
         await reader.cancel();
         return { status: 413 };
       }
@@ -349,7 +352,7 @@ export async function checkoutRoute(request, env, ctx) {
         input.adults < 0 ||
         input.children < 0 ||
         input.adults + input.children < 1 ||
-        input.adults + input.children > 10000
+        input.adults + input.children > MAX_PARTY
       )
         return new Response(null, { status: 400, headers });
       // Peak load: skip auth and the database for a departure this isolate just saw sold out.
