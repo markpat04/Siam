@@ -1,6 +1,6 @@
 import { availablePeriods, importedTourPath, importedTours, tourThemes, tripThemes } from './itravels.mjs';
 import { publishedTours } from './publication.mjs';
-import { tourPath } from './tours.mjs';
+import { tourPath } from './tours.ts';
 
 const money = new Intl.NumberFormat('en-US');
 const candidates = importedTours

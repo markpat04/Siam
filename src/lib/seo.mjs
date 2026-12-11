@@ -1,7 +1,7 @@
 import { destinationPath, destinations } from './destinations.mjs';
 import { importedTourPath } from './itravels.mjs';
 import { publishedTours, siteUrl } from './publication.mjs';
-import { tourImageSet, tourPath } from './tours.mjs';
+import { tourImageSet, tourPath } from './tours.ts';
 
 export const brand = { th: 'สยามบุรี ทราเวล ทัวร์', en: 'Siamburi Travel Tour' };
 
