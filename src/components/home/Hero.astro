@@ -27,7 +27,8 @@ const desktop = await getImage({ src: fuji, width: fuji.width, format: 'avif', q
 const firstSrcset = `${mobile.src} 640w, ${desktop.src} ${fuji.width}w`;
 const first = slides[0];
 const arrow = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>';
-const iconBox = 'width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; text-decoration: none; box-shadow: 0 4px 12px rgba(0,0,0,.18);';
+const shield = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFC24B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 3l7 3v6c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6z"></path><path d="m8.8 12.2 2.2 2.2 4.4-4.6"></path></svg>';
+const iconBox ='width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; text-decoration: none; box-shadow: 0 4px 12px rgba(0,0,0,.18);';
 const pill = 'font-size: 13px; padding: 5px 11px; border-radius: 999px; background: rgba(255,255,255,.14)';
 ---
 <section id="hero" aria-label={en ? 'Featured destinations' : 'ปลายทางแนะนำ'} style="position: relative; height: 100vh; min-height: 720px; max-height: 980px; overflow: hidden; background: #1F1A17; color: #FFFFFF">
@@ -50,10 +51,11 @@ const pill = 'font-size: 13px; padding: 5px 11px; border-radius: 999px; backgrou
 </div>
 
 <div style="position: absolute; left: 32px; right: 32px; bottom: 32px; z-index: 4; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap">
-<div style="max-width: 440px; display: flex; flex-direction: column; gap: 16px">
-<p style="margin: 0; font-size: 17px; line-height: 1.6; color: #FFFFFF; text-shadow: 0 1px 12px rgba(0,0,0,.35)">{en ? '· Licensed by the Tourism Authority of Thailand (TAT 11/08790)' : '· ใบอนุญาต ททท. 11/08790'}</p>
+<div style="max-width: 540px; display: flex; flex-direction: column; gap: 14px">
+<h1 class="h" style="margin: 0; font-size: clamp(36px, 3.4vw, 52px); font-weight: 700; line-height: 1.15; letter-spacing: -.015em; color: #FFFFFF; text-shadow: 0 2px 24px rgba(20,14,10,.45)">{en ? 'Overseas tours with clear prices and seats' : 'ทัวร์ต่างประเทศ ราคาชัด ที่นั่งชัด'}</h1>
+<p style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 16px; line-height: 1.5; color: #FFFFFF; text-shadow: 0 1px 12px rgba(0,0,0,.35)"><Fragment set:html={shield} />{en ? 'Licensed by the Tourism Authority of Thailand (TAT 11/08790)' : 'ใบอนุญาตนำเที่ยว ททท. 11/08790'}</p>
 <div style="display: flex; gap: 10px; flex-wrap: wrap">
-<a class="btn" href={en ? '/en/tours/' : 'tours.html'} style="background: #FF4D0D; color: #FFFFFF; min-height: 52px; border-radius: 14px">{en ? 'Find your tour' : 'หาทัวร์ของคุณ'} <Fragment set:html={arrow} /></a>
+<a class="btn" href={en ? '/en/tours/' : '/tours'} style="background: #B93C0B; color: #FFFFFF; min-height: 52px; border-radius: 14px">{en ? 'Find your tour' : 'หาทัวร์ของคุณ'} <Fragment set:html={arrow} /></a>
 <a class="btn" href="#steps" style="color: #FFFFFF; min-height: 52px; border-radius: 14px; background: rgba(24,18,15,.38); -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%); border: 1px solid rgba(255,255,255,.2)">{en ? 'How to book' : 'จองยังไง'}</a>
 </div>
 </div>
@@ -62,7 +64,7 @@ const pill = 'font-size: 13px; padding: 5px 11px; border-radius: 999px; backgrou
 <span style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: rgba(255,255,255,.8)"><span data-f="code">{first.code}</span><span data-f="seats" style="color: #FFB38A; font-weight: 700">{first.seats}</span></span>
 <span class="h" data-f="title" style="font-size: 20px; line-height: 1.35; color: #FFFFFF">{first.title}</span>
 <span style="font-size: 14px; color: rgba(255,255,255,.8)"><span data-f="country">{first.country}</span> · <span data-f="place">{first.tplace}</span></span>
-<span style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px"><span data-f="days" style={pill}>{first.days}</span><span data-f="air" style={pill}>{first.air}</span><span data-f="price" style="font-size: 13px; font-weight: 700; padding: 5px 11px; border-radius: 999px; background: #FF4D0D">{first.priceLabel}</span></span>
+<span style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px"><span data-f="days" style={pill}>{first.days}</span><span data-f="air" style={pill}>{first.air}</span><span data-f="price" style="font-size: 13px; font-weight: 700; padding: 5px 11px; border-radius: 999px; background: #B93C0B">{first.priceLabel}</span></span>
 </a>
 </div>
 <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.15); z-index: 4"><div data-hero-progress style={heroProgress(0)}></div></div>

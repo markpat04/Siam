@@ -43,55 +43,55 @@ const cards = [
 ---
 <template id="luxe-flyout" data-luxe-cards={JSON.stringify(cards)}></template>
 <style is:global>
-  :root{--lx-ease:cubic-bezier(.22,1,.36,1);--lx-spring:cubic-bezier(.34,1.4,.64,1);--lx-brand:#FF4E0D;--lx-ink:#1F1A17}
+  :root{--lx-ease:cubic-bezier(.22,1,.36,1);--lx-spring:cubic-bezier(.34,1.4,.64,1);--lx-brand:#FF4E0D;--lx-strong:#B93C0B;--lx-ink:#1F1A17}
   /* Slot: reserves the bar's height in the page flow; over a hero it takes no space. */
   header.lx{position:relative;z-index:50;height:92px;margin:0;padding:0;background:var(--lx-brand);border:0}
   header.lx.lx-overlay{position:absolute;top:0;left:0;right:0;height:0;background:none}
   .lx-pill{position:fixed;top:16px;left:50%;z-index:50;transform:translateX(-50%);display:flex;align-items:center;gap:14px;
     width:max-content;max-width:calc(100vw - 32px);padding:7px 7px 7px 22px;border-radius:999px;color:#fff;
-    background:rgba(255,255,255,.14);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);
+    background:rgba(31,26,23,.62);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);
     border:1px solid rgba(255,255,255,.3);box-shadow:0 18px 50px rgba(70,24,0,.18);
     font:500 15px/1 Anuphan,system-ui,sans-serif;
     transition:background .5s var(--lx-ease),color .5s var(--lx-ease),border-color .5s,box-shadow .5s,top .5s var(--lx-ease),padding .5s var(--lx-ease)}
   .lx-pill a{color:inherit;text-decoration:none}
   .lx-pill a:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:999px}
-  .lx-logo{display:flex;align-items:center;flex:none;padding-right:4px}
+  .lx-logo{display:flex;align-items:center;flex:none;min-height:44px;padding-right:4px}
   .lx-logo img{display:block;height:24px;width:auto;transition:filter .5s,height .5s var(--lx-ease)}
   .lx-menu,.lx-tabbar{position:relative;display:flex;align-items:center}
   .lx-menu>a{position:relative;z-index:1;display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border-radius:999px;white-space:nowrap;transition:color .35s var(--lx-ease)}
-  .lx-menu>a.luxe-on{color:var(--lx-brand)}
+  .lx-menu>a.luxe-on{color:var(--lx-strong)}
   .luxe-ind{position:absolute;z-index:0;top:0;bottom:0;left:0;width:0;border-radius:999px;background:#fff;box-shadow:0 6px 18px rgba(60,20,0,.16);opacity:0;
     transition:transform .55s var(--lx-spring),width .55s var(--lx-spring),opacity .3s,background .5s}
   .luxe-roll{display:block;height:1.5em;line-height:1.5em;overflow:hidden}
   .luxe-roll>span{display:block;transition:transform .45s var(--lx-ease)}
   .luxe-roll>span+span{color:#FFD7A8}
-  .lx-menu>a.luxe-on .luxe-roll>span+span{color:var(--lx-brand)}
+  .lx-menu>a.luxe-on .luxe-roll>span+span{color:var(--lx-strong)}
   .lx-menu>a:hover .luxe-roll>span,.lx-menu>a:focus-visible .luxe-roll>span{transform:translateY(-100%)}
   .lx-tools{display:flex;align-items:center;gap:2px}
-  .lx-tool{position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;transition:background .3s,transform .3s var(--lx-spring)}
+  .lx-tool{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;transition:background .3s,transform .3s var(--lx-spring)}
   .lx-tool:hover{background:rgba(255,255,255,.18);transform:translateY(-1px)}
-  .lx-tool.luxe-on{background:#fff;color:var(--lx-brand)}
-  .lx-count{position:absolute;top:3px;right:2px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:var(--lx-brand);color:#fff;
+  .lx-tool.luxe-on{background:#fff;color:var(--lx-strong)}
+  .lx-count{position:absolute;top:3px;right:2px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:var(--lx-strong);color:#fff;
     font:700 10.5px/17px 'Bricolage Grotesque',Anuphan,sans-serif;text-align:center;box-shadow:0 0 0 2px rgba(255,255,255,.85);transition:transform .4s var(--lx-spring)}
   .lx-count[data-empty]{transform:scale(0)}
-  .lx-cta{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 18px;border-radius:999px;background:#fff;color:var(--lx-brand)!important;font-weight:700;white-space:nowrap;
+  .lx-cta{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 18px;border-radius:999px;background:#fff;color:var(--lx-strong)!important;font-weight:700;white-space:nowrap;
     box-shadow:0 8px 20px rgba(120,30,0,.18);transition:transform .3s var(--lx-spring),box-shadow .3s,background .5s,color .5s}
   .lx-cta:hover{transform:translateY(-1px);box-shadow:0 12px 26px rgba(255,78,13,.42)}
   .lx-cta .lx-ic{transition:transform .3s var(--lx-ease)}.lx-cta:hover .lx-ic{transform:translateX(3px)}
   .lx-pill .langswitch{flex:none;box-shadow:none;background:rgba(0,0,0,.16);border-color:transparent}
   .lx-pill .langswitch svg{display:none}
   .lx-pill .langswitch a{min-width:38px;min-height:34px}
-  .lx-pill .langswitch a[aria-current='page']{background:#fff;color:var(--lx-brand)}
+  .lx-pill .langswitch a[aria-current='page']{background:#fff;color:var(--lx-strong)}
   /* Scrolled (or over a light page): frosted white capsule with dark text. */
   header.lx.lx-light .lx-pill{top:10px;background:rgba(255,255,255,.82);color:var(--lx-ink);border-color:rgba(31,26,23,.08);box-shadow:0 14px 40px rgba(60,30,10,.14)}
   header.lx.lx-light .lx-logo img{filter:brightness(0) saturate(100%) invert(9%) sepia(8%) saturate(1200%) hue-rotate(340deg)}
   header.lx.lx-light .luxe-ind{background:#FFF0E8;box-shadow:none}
-  header.lx.lx-light .luxe-roll>span+span{color:var(--lx-brand)}
-  header.lx.lx-light .lx-cta{background:var(--lx-brand);color:#fff!important}
+  header.lx.lx-light .luxe-roll>span+span{color:var(--lx-strong)}
+  header.lx.lx-light .lx-cta{background:var(--lx-strong);color:#fff!important}
   header.lx.lx-light .lx-tool:hover{background:rgba(31,26,23,.06)}
   header.lx.lx-light .lx-tool.luxe-on{background:#FFF0E8}
   header.lx.lx-light .langswitch{background:rgba(31,26,23,.06);color:var(--lx-ink)}
-  header.lx.lx-light .langswitch a[aria-current='page']{background:var(--lx-brand);color:#fff}
+  header.lx.lx-light .langswitch a[aria-current='page']{background:var(--lx-strong);color:#fff}
   @media (max-width:1240px){.lx-tool.lx-chat,.lx-tool.lx-facebook{display:none}.lx-menu>a{padding:0 12px}.lx-pill{gap:8px}}
   @media (max-width:1040px){.lx-cta{display:none}}
   /* Phone: compact capsule on top, menu moves to the bottom tab bar. */
@@ -103,7 +103,7 @@ const cards = [
     .lx-menu,.lx-cta,.lx-tool.lx-chat,.lx-tool.lx-facebook,.lx-tool.lx-phone{display:none}
     .lx-tools{margin-left:auto}
     .lx-logo img{height:21px}
-    .lx-pill .langswitch a{min-width:34px;min-height:32px}
+    .lx-pill .langswitch a{min-width:44px;min-height:44px}
     nav.quickbar.lx-tabbar{position:fixed;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));z-index:45;display:flex;gap:0;padding:6px;border-radius:24px;
       background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);
       border:1px solid rgba(31,26,23,.06);box-shadow:0 14px 40px rgba(40,20,5,.2)}
@@ -111,8 +111,15 @@ const cards = [
       border-radius:18px;color:#6c5f55;text-decoration:none;font:500 11px/1.2 Anuphan,sans-serif;transition:color .35s}
     .lx-tabbar .lx-tab span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
     .lx-tabbar .lx-tab.luxe-on{color:#fff}
-    .lx-tabbar .lx-tab.lx-call{flex:1.1;margin-left:4px;background:var(--lx-brand);color:#fff;font-weight:700}
+    .lx-tabbar .lx-tab.lx-call{flex:1.1;margin-left:4px;background:var(--lx-strong);color:#fff;font-weight:700}
     .lx-tab-ind{position:absolute;z-index:0;top:6px;bottom:6px;left:0;width:0;border-radius:18px;background:var(--lx-ink);opacity:0;transition:transform .5s var(--lx-spring),width .5s var(--lx-spring),opacity .3s}
+    .lx-pill{padding:4px 4px 4px 18px}
+    .lx-pill .langswitch{padding:2px}
+    /* A page's own sticky booking bar (.book-bar on tour pages) takes the bottom dock: the tab bar slides away
+       while the bar is up and comes back when the bar hides (e.g. with the booking card on screen). */
+    /* transform, not translate/opacity: site.css's entrance animation holds those two with fill-mode both. */
+    nav.quickbar.lx-tabbar{transition:transform .4s var(--lx-ease),visibility 0s}
+    body:has(.book-bar:not(.away)) nav.quickbar.lx-tabbar{transform:translateY(calc(100% + 24px));visibility:hidden;pointer-events:none;transition:transform .4s var(--lx-ease),visibility 0s .4s}
   }
   /* Tours flyout */
   .luxe-flyout{position:fixed;z-index:49;width:min(760px,calc(100vw - 32px));padding:14px;border-radius:26px;background:rgba(22,16,12,.92);color:#fff;
@@ -139,7 +146,7 @@ const cards = [
   .luxe-curtain i:nth-child(2){animation-delay:.035s}.luxe-curtain i:nth-child(3){animation-delay:.07s}.luxe-curtain i:nth-child(4){animation-delay:.105s}.luxe-curtain i:nth-child(5){animation-delay:.14s}.luxe-curtain i:nth-child(6){animation-delay:.175s}
   @keyframes luxe-in{to{transform:none}}@keyframes luxe-out{to{transform:translateY(101%)}}
   @media (prefers-reduced-motion:reduce){
-    .lx-pill,.luxe-ind,.lx-tab-ind,.luxe-roll>span,.luxe-flyout,.luxe-flyout a,.lx-menu>a,.lx-count,.lx-tool,.lx-cta{transition:none!important}
+    .lx-pill,.luxe-ind,.lx-tab-ind,.luxe-roll>span,.luxe-flyout,.luxe-flyout a,.lx-menu>a,.lx-count,.lx-tool,.lx-cta,nav.quickbar.lx-tabbar{transition:none!important}
     .lx-menu>a:hover .luxe-roll>span{transform:none}
   }
 </style>

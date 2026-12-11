@@ -54,7 +54,7 @@ try {
       }
       if (device === 'desktop') {
         await page.goto(site.href);
-        await page.locator('a[href="tours.html"]:visible').first().click();
+        await page.locator('a[href="/tours"]:visible').first().click();
         await page.waitForURL(url => /^\/tours(?:\.html)?\/?$/.test(url.pathname));
         const published = page.locator('#published-tours a[href^="/tour/"]:visible').first();
         if (await published.count()) {

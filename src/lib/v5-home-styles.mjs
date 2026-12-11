@@ -8,7 +8,7 @@ export const heroImage = (pos, on) =>
 export const heroWord = on =>
   `transition: opacity .9s ease, transform 1.2s cubic-bezier(.2,.8,.2,1); opacity: ${on ? 1 : 0}; transform: translateY(${on ? 0 : 24}px)`;
 export const heroButton = on =>
-  `display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0; background: none; border: 0; cursor: pointer; font-family: Anuphan, sans-serif; color: #FFFFFF; text-shadow: 0 1px 10px rgba(0,0,0,.45); transition: all .3s; font-size: ${on ? '24px; font-weight: 700' : '15px; font-weight: 500; opacity: .85'}`;
+  `display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0; background: none; border: 0; cursor: pointer; font-family: Anuphan, sans-serif; color: #FFFFFF; text-shadow: 0 1px 10px rgba(0,0,0,.45); transition: all .3s; font-size: ${on ? '24px; font-weight: 700' : '15px; font-weight: 500; opacity: .85'}`;
 export const heroDash = on =>
   `display: block; height: 3px; border-radius: 2px; transition: all .3s; background: ${on ? '#FF4D0D; width: 34px' : 'rgba(255,255,255,.8); width: 14px'}`;
 export const heroProgress = index =>
@@ -23,9 +23,9 @@ export const chip = on =>
   on
     ? 'background: #1F1A17; color: #FFFFFF; border: 1px solid #1F1A17'
     : 'background: #FFFFFF; color: #1F1A17; border: 1px solid #EBCFB5';
-export const groupChip = on => (on ? 'background: #D9480F; color: #FFFFFF; border: 1px solid #D9480F' : chip(false));
+export const groupChip = on => (on ? 'background: #B93C0B; color: #FFFFFF; border: 1px solid #B93C0B' : chip(false));
 export const outingNav = on =>
   on
     ? 'background: #FFFFFF; color: #1F1A17; border: 1.5px solid #FFC24B'
-    : 'background: transparent; color: #9C8678; border: 1.5px solid #F3E3D3; cursor: default';
+    : 'background: transparent; color: #7A675B; border: 1.5px solid #F3E3D3; cursor: default';
 export const outingTrack = index => `transform: translateX(calc(${-index} * (min(620px, 86vw) + 24px)))`;

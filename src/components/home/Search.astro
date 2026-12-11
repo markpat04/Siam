@@ -11,7 +11,7 @@ const months = [...new Set(importedTours.flatMap(tour => availablePeriods(tour).
 const monthLabel = (month: string) => new Intl.DateTimeFormat(en ? 'en-GB' : 'th-TH', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`));
 const label = 'display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; color: #6E5F56';
 const select = 'min-height: 52px; border: 1px solid #EBCFB5; border-radius: 12px; padding: 0 14px; background: #FFFBF7';
-const chip = 'text-decoration: none; background: #FFEBDB; border-radius: 999px; padding: 6px 12px';
+const chip = 'text-decoration: none; background: #FFEBDB; border-radius: 999px; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px';
 // Each quick link opens the tour catalogue with the filters it names. Filtering lives on the full catalogue (/tours),
 // whose filter values are the Thai country names, so the English form submits there too.
 const popular = en
@@ -40,7 +40,7 @@ const budgets = [['', 'Any budget'], ['15000', 'Up to ฿15,000'], ['30000', '�
 {en ? <label style={label}>Budget per person
 <select name="budget" style={select}>{budgets.map(([value, text]) => <option value={value}>{text}</option>)}</select></label> : <label style={label}>งบต่อท่าน
 <select name="budget" style={select}><option value="">ทุกช่วงราคา</option><option value="15000">ไม่เกิน ฿15,000</option><option value="30000">฿15,000–30,000</option><option value="60000">฿30,000–60,000</option><option value="60001">มากกว่า ฿60,000</option></select></label>}
-<button class="btn" type="submit" style="background: #FF6B1A; color: #ffffff; min-height: 52px; padding: 0 30px; border-radius: 999px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1F1A17" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="#ffffff"></circle><path d="M20 20l-4-4" stroke="#ffffff"></path></svg>{en ? 'Search tours' : 'ค้นหาทัวร์'}</button>
+<button class="btn" type="submit" style="background: #B93C0B; color: #ffffff; min-height: 52px; padding: 0 30px; border-radius: 999px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1F1A17" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="#ffffff"></circle><path d="M20 20l-4-4" stroke="#ffffff"></path></svg>{en ? 'Search tours' : 'ค้นหาทัวร์'}</button>
 </div>
 <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 16px; font-size: 14px; color: #6E5F56">
 <span>{en ? 'Popular:' : 'ยอดนิยม:'}</span>
