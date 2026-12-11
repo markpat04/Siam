@@ -1,11 +1,12 @@
 import { z } from 'zod';
 
 export const localeSchema = z.enum(['th', 'en']);
+export type TourLocale = z.infer<typeof localeSchema>;
 export const tourSlug = z
   .string()
   .max(80)
   .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
-export const tourFields = {
+export const tourFields: Record<keyof z.infer<typeof translation>, string> = {
   title: 'Tour name',
   destination: 'Destination',
   description: 'Summary',
@@ -42,6 +43,7 @@ export const tourContent = z.object({
   en: translation,
   photos: z.array(photo).min(1).max(6),
 });
+export type TourContent = z.infer<typeof tourContent>;
 export const releasedTours = z.array(
   z.object({
     id: z.uuid(),
@@ -51,11 +53,13 @@ export const releasedTours = z.array(
   }),
 );
 
-/** @param {{ url: string, smallUrl?: string }} photo */
-export function tourImageSet(photo) {
+export type ReleasedTour = z.infer<typeof releasedTours>[number];
+
+/** srcset for a tour photo, when a small rendition exists. */
+export function tourImageSet(photo: { url: string; smallUrl?: string }): string | undefined {
   return photo.smallUrl ? `${photo.smallUrl} 500w, ${photo.url} 1200w` : undefined;
 }
 
-export function tourPath(locale, slug) {
+export function tourPath(locale: TourLocale, slug: string): string {
   return locale === 'th' ? `/tour/${slug}/` : `/en/tours/${slug}/`;
 }

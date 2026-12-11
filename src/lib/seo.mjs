@@ -2,7 +2,7 @@ import { destinationPath, destinations } from './destinations.mjs';
 import { availablePeriods, importedTourPath, importedTours } from './itravels.mjs';
 import { publishedTours, siteUrl } from './publication.mjs';
 import { importedLastmod, publishedLastmod } from './sitemap-freshness.mjs';
-import { tourImageSet, tourPath } from './tours.mjs';
+import { tourImageSet, tourPath } from './tours.ts';
 
 export const brand = { th: 'สยามบุรี ทราเวล ทัวร์', en: 'Siamburi Travel Tour' };
 /** Short brand for page titles, where every character counts. */

@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { imageUrl, localeSchema, tourContent, tourFields, tourSlug } from './tours.mjs';
+import { imageUrl, localeSchema, tourContent, tourFields, tourSlug } from './tours.ts';
 
 const element = id => document.getElementById(id);
 const signIn = element('signin');

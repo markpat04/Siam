@@ -1,10 +1,10 @@
 // /llms.txt (https://llmstxt.org): a plain-Markdown brief for AI assistants. It lists the same tours the
 // sitemap does, from the same build data, so answers can cite a live tour page with its length and price.
-import { confirmHours, depositPercent } from '../lib/deposit.mjs';
+import { confirmHours, depositPercent } from '../lib/deposit.ts';
 import { availablePeriods, importedTourPath, importedTours } from '../lib/itravels.mjs';
 import { publishedTours } from '../lib/publication.mjs';
 import { absoluteUrl, brand, contact, foundingYear, organization, tatLicence } from '../lib/seo.mjs';
-import { tourPath } from '../lib/tours.mjs';
+import { tourPath } from '../lib/tours.ts';
 
 /** Link text cannot contain brackets or line breaks. */
 const text = (value: string) => value.replace(/[[\]]/g, '').replace(/\s+/g, ' ').trim();

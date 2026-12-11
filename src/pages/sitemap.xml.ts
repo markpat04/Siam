@@ -1,10 +1,10 @@
 import { destinationPath, destinations } from '../lib/destinations.mjs';
-import { xDefault } from '../lib/i18n.mjs';
+import { xDefault } from '../lib/i18n.ts';
 import { importedTourPath, importedTours } from '../lib/itravels.mjs';
 import { publishedTours, siteUrl } from '../lib/publication.mjs';
 import { importedLastmod, publishedLastmod } from '../lib/sitemap-freshness.mjs';
 import { storefrontPages } from '../lib/storefront-pages';
-import { tourPath } from '../lib/tours.mjs';
+import { tourPath } from '../lib/tours.ts';
 
 type Entry = { th?: string; en?: string; lastmod?: string };
 

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { releasedTours } from './tours.mjs';
+import { releasedTours } from './tours.ts';
 
 export const publishedTours = releasedTours.parse(
   process.env.SIAM_TOURS_FILE ? JSON.parse(readFileSync(process.env.SIAM_TOURS_FILE, 'utf8')) : [],

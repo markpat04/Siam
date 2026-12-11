@@ -1,5 +1,5 @@
 ---
-import { confirmHours, depositCapacity, depositPercent, depositQuote } from '../lib/deposit.mjs';
+import { confirmHours, depositCapacity, depositPercent, depositQuote } from '../lib/deposit.ts';
 import type { ImportedPeriod } from '../lib/itravels.mjs';
 
 interface Props { code: string; periods: ImportedPeriod[] }
@@ -49,7 +49,7 @@ const money = new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB
 </form>
 )}
 <script>
-  import { depositQuote } from '../lib/deposit.mjs';
+  import { depositQuote } from '../lib/deposit.ts';
   const form = document.getElementById('deposit') as HTMLFormElement | null;
   if (form) {
     type Option = { code: string; start: string; end: string; price: number; max: number };
