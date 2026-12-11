@@ -74,6 +74,19 @@ Raw reports: `booking-load-{100,200,500,1000}.json`. `booking-load-run1.json` is
 
 Static pages are served by Cloudflare Workers static assets and scale without Supabase.
 
+### After #47 (one `checkout_hold` RPC + 5 s edge sold-out cache)
+
+| Concurrent checkouts | Before p95 | After p95 | 200 | 503 | Timeouts | Oversold |
+|---|---|---|---|---|---|---|
+| 100 (50 × 2) | 10.3 s | **6.1 s** | 20 | 80 | 0 | 0 |
+| 1,000 (50 × 20) | 30 s (18 × 200) | 30 s (0 × 200) | 0 | 66 | 933 | 0 |
+
+`booking-load-100-single-rpc.json`, `booking-load-1000-single-rpc.json`. At 100 the cache answered 80 refusals in 0 ms server time.
+At 1,000 the result is worse: auth p95 24.6 s, hold p95 22 s, so Stripe never ran before the 30 s client timeout (20 seats still held, none oversold).
+Likely cause: inside one transaction the per-customer counter row stays locked for the whole hold, so each customer's 20 requests
+now queue behind the departure lock instead of only the counter update. That burst pattern (20 at once per customer) is the test's, not a real shopper's,
+but the limiter needs to stop holding its lock (e.g. append-only attempt log) before the single RPC is a clear win at peak.
+
 ## Capacity headroom and options (decision needed)
 
 The storefront meets the 1,000-concurrent-user peak. The checkout path does not, because of Supabase round trips, not overselling. Options, cheapest first:
