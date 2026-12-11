@@ -10,7 +10,7 @@
         "http://localhost:4322/about",
         "http://localhost:4322/outing-detail"
       ],
-      "numberOfRuns": 3,
+      "numberOfRuns": 5,
       "settings": { "chromeFlags": "--headless=new --no-sandbox" }
     },
     "assert": {
