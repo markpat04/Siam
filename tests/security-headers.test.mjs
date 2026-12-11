@@ -133,3 +133,10 @@ test('withPolicy replaces only the /* block CSP line in _headers', async () => {
   assert.equal(updated.split('\n').length, source.split(/\r?\n/).length);
   assert.throws(() => withPolicy('/x\n  A: b', policy), /no Content-Security-Policy/);
 });
+
+test('npm run build regenerates the CSP script hashes after astro build', async () => {
+  // Without this step the Worker ships hashes from the last commit, and any page whose inline script
+  // changes (for example the catalogue script, which embeds tour data) is blocked by the policy.
+  const { scripts } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.match(scripts.build, /^astro build && node scripts\/csp-hashes\.mjs\b/);
+});
