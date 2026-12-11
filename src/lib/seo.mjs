@@ -1,9 +1,24 @@
 import { destinationPath, destinations } from './destinations.mjs';
-import { importedTourPath } from './itravels.mjs';
+import { availablePeriods, importedTourPath, importedTours } from './itravels.mjs';
 import { publishedTours, siteUrl } from './publication.mjs';
+import { importedLastmod, publishedLastmod } from './sitemap-freshness.mjs';
 import { tourImageSet, tourPath } from './tours.ts';
 
 export const brand = { th: 'สยามบุรี ทราเวล ทัวร์', en: 'Siamburi Travel Tour' };
+/** Short brand for page titles, where every character counts. */
+export const shortBrand = 'สยามบุรี';
+/** Longest page title the SEO audit accepts; search results cut titles beyond roughly this length. */
+export const titleMax = 65;
+export const foundingYear = '2005';
+export const tatLicence = '11/08790';
+export const contact = {
+  telephone: '+66-86-318-7103',
+  email: 'siamburitour@hotmail.com',
+  facebook: 'https://www.facebook.com/SIAMBURITRAVELTOUR',
+  messenger: 'https://m.me/SIAMBURITRAVELTOUR',
+};
+/** 512 px PNG rendered from the favicon: Google needs a raster logo of at least 112 px. */
+export const logoPath = '/assets/img/siamburi-logo-512.png';
 
 /** @param {string} path */
 export const absoluteUrl = path => new URL(path, siteUrl).href;
@@ -13,16 +28,41 @@ export function jsonLd(value) {
   return JSON.stringify(value).replaceAll('<', '\\u003c');
 }
 
+/**
+ * Lowest to highest adult price of the imported departures on sale, e.g. "฿15,900–฿17,900".
+ * Without priced departures it falls back to a relative "฿฿".
+ * @param {import('./itravels.mjs').ImportedTour[]} tours
+ */
+export function priceRange(tours = importedTours) {
+  const prices = tours
+    .flatMap(tour => availablePeriods(tour).map(period => period.adultPrice))
+    .filter(price => Number.isFinite(price) && price > 0);
+  if (!prices.length) return '฿฿';
+  const baht = value => `฿${value.toLocaleString('en-US')}`;
+  const [low, high] = prices.reduce(
+    ([min, max], price) => [Math.min(min, price), Math.max(max, price)],
+    [Infinity, -Infinity],
+  );
+  return low === high ? baht(low) : `${baht(low)}–${baht(high)}`;
+}
+
+let storePriceRange;
+
 export function organization() {
+  storePriceRange ??= priceRange();
   return {
     '@type': 'TravelAgency',
     '@id': absoluteUrl('/#organization'),
     name: brand.th,
     alternateName: brand.en,
     url: absoluteUrl('/'),
-    logo: absoluteUrl('/assets/img/favicon.svg'),
-    telephone: '+66-86-318-7103',
-    email: 'siamburitour@hotmail.com',
+    logo: { '@type': 'ImageObject', url: absoluteUrl(logoPath), width: 512, height: 512 },
+    image: absoluteUrl(logoPath),
+    foundingDate: foundingYear,
+    areaServed: { '@type': 'Country', name: 'Thailand' },
+    priceRange: storePriceRange,
+    telephone: contact.telephone,
+    email: contact.email,
     address: {
       '@type': 'PostalAddress',
       streetAddress: '825/131 ถ.ประชาอุทิศ แขวงทุ่งครุ เขตทุ่งครุ',
@@ -30,8 +70,9 @@ export function organization() {
       postalCode: '10140',
       addressCountry: 'TH',
     },
-    sameAs: ['https://www.facebook.com/SIAMBURITRAVELTOUR', 'https://m.me/SIAMBURITRAVELTOUR'],
-    identifier: { '@type': 'PropertyValue', propertyID: 'TAT licence', value: '11/08790' },
+    // Only profiles that describe the business; Messenger is a contact channel, not a profile.
+    sameAs: [contact.facebook],
+    identifier: { '@type': 'PropertyValue', propertyID: 'TAT licence', value: tatLicence },
   };
 }
 
@@ -184,15 +225,85 @@ export function destinationSeo(group, locale) {
   };
 }
 
-/** Trim text to a meta-description length on a word boundary. */
+const wordSegments = new Intl.Segmenter('th', { granularity: 'word' });
+const graphemeSegments = new Intl.Segmenter('th', { granularity: 'grapheme' });
+
+/** The longest run of whole segments that fits in `room` UTF-16 units. */
+function fit(text, segmenter, room) {
+  let out = '';
+  for (const { segment } of segmenter.segment(text)) {
+    if (out.length + segment.length > room) break;
+    out += segment;
+  }
+  return out.trimEnd();
+}
+
+/**
+ * Trim text to at most `max` characters (as String#length counts them), ending in "…" when cut.
+ * Thai has no spaces between words, so it cuts on a dictionary word boundary, and never inside a
+ * grapheme, which would strand a vowel or tone mark.
+ */
 export function clip(text, max = 155) {
   const clean = String(text ?? '')
     .replace(/\s+/g, ' ')
     .trim();
   if (clean.length <= max) return clean;
-  const cut = clean.slice(0, max - 1);
-  const space = cut.lastIndexOf(' ');
-  return `${(space > max * 0.6 ? cut.slice(0, space) : cut).trim()}…`;
+  const room = max - 1;
+  const words = fit(clean, wordSegments, room);
+  return `${words.length > room * 0.6 ? words : fit(clean, graphemeSegments, room)}…`;
+}
+
+const lengthPhrase = /\s*\d+\s*วัน(?:\s*\d+\s*คืน)?/;
+
+/**
+ * Page title of an imported tour, at most titleMax characters: "<name> <days>วัน<nights>คืน | สยามบุรี".
+ * The trip length moves to the end so clipping a long supplier name never drops it.
+ * @param {import('./itravels.mjs').ImportedTour} tour
+ * @param {boolean} [withCode] add the tour code, to tell apart tours whose titles would otherwise match
+ */
+export function importedTourTitle(tour, withCode = false) {
+  const length = tour.days ? `${tour.days}วัน${tour.nights ? `${tour.nights}คืน` : ''}` : '';
+  const name = (tour.days ? tour.name.replace(lengthPhrase, ' ') : tour.name).replace(/\s+/g, ' ').trim();
+  const tail = `${length ? ` ${length}` : ''}${withCode ? ` ${tour.code}` : ''} | ${shortBrand}`;
+  return `${clip(name || tour.code, titleMax - tail.length)}${tail}`;
+}
+
+/**
+ * Unique titles for a set of imported tours: tours that would share a title carry their code.
+ * @param {import('./itravels.mjs').ImportedTour[]} tours
+ * @returns {Map<string, string>} tour code to title
+ */
+export function importedTourTitles(tours) {
+  const plain = new Map(tours.map(tour => [tour.code, importedTourTitle(tour)]));
+  const counts = new Map();
+  for (const title of plain.values()) counts.set(title, (counts.get(title) ?? 0) + 1);
+  return new Map(
+    tours.map(tour => {
+      const title = plain.get(tour.code);
+      return [tour.code, counts.get(title) > 1 ? importedTourTitle(tour, true) : title];
+    }),
+  );
+}
+
+let builtTitles;
+
+/**
+ * The page that carries a tour. Its change date lives here: Product and TouristTrip are not
+ * CreativeWorks, so schema.org gives them no dateModified.
+ * @param {{ path: string, name: string, locale: 'th' | 'en', dateModified?: string }} page
+ */
+export function tourPage({ path, name, locale, dateModified }) {
+  const url = absoluteUrl(path);
+  return {
+    '@type': 'ItemPage',
+    '@id': url,
+    url,
+    name,
+    inLanguage: locale,
+    isPartOf: { '@id': absoluteUrl(locale === 'th' ? '/#website' : '/en/#website') },
+    mainEntity: { '@id': `${url}#trip` },
+    ...(dateModified ? { dateModified } : {}),
+  };
 }
 
 /**
@@ -201,14 +312,23 @@ export function clip(text, max = 155) {
  * @param {string} [validUntil] start date of the last departure on sale; the offer expires after it
  * @param {number | null} [seats] seats left across the departures on sale
  * @param {{ code: string, start: string, price: number | null, seats: number | null }[]} [departures]
+ * @param {string} [dateModified] the date the page's data last changed; the same date as its sitemap lastmod
  */
-export function importedTourSeo(tour, prices, validUntil, seats = null, departures = []) {
+export function importedTourSeo(
+  tour,
+  prices,
+  validUntil,
+  seats = null,
+  departures = [],
+  dateModified = importedLastmod(importedTourPath(tour.code)),
+) {
   const path = importedTourPath(tour.code);
+  builtTitles ??= importedTourTitles(importedTours);
   const length = tour.days ? ` ${tour.days} วัน${tour.nights !== null ? ` ${tour.nights} คืน` : ''}` : '';
   const from = prices.length ? ` ราคาเริ่มต้น ${Math.min(...prices).toLocaleString('en-US')} บาท` : '';
   const facts = `ทัวร์${tour.countries.join(' ')}${length}${from} รหัส ${tour.code}`;
   return {
-    title: `${tour.name} | ${brand.th}`,
+    title: builtTitles.get(tour.code) ?? importedTourTitle(tour),
     description: clip(tour.highlight ? `${tour.highlight} · ${facts}` : `${facts} สอบถามรอบเดินทางกับ${brand.th}`),
     structured: [
       tourTrip({
@@ -225,6 +345,7 @@ export function importedTourSeo(tour, prices, validUntil, seats = null, departur
         destinations: tour.countries,
         itinerary: tour.itinerary.map(day => `วันที่ ${day.day}: ${day.highlight}`),
       }),
+      tourPage({ path, name: tour.name, locale: 'th', dateModified }),
       breadcrumbs([
         { name: 'หน้าแรก', path: '/' },
         { name: 'ทัวร์ทั้งหมด', path: '/tours' },
@@ -265,6 +386,7 @@ export function publishedTourSeo(tour, locale) {
         images: tour.published.photos.map(({ url }) => url),
         destinations: [content.destination],
       }),
+      tourPage({ path, name: content.title, locale, dateModified: publishedLastmod(tour) }),
       breadcrumbs([
         { name: labels.home, path: labels.homePath },
         { name: labels.all, path: labels.allPath },
