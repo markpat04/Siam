@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { alternatesFor, pagePairs, xDefault } from '../src/lib/i18n.mjs';
+import { alternatesFor, pagePairs, xDefault } from '../src/lib/i18n.ts';
 
 test('either language version of a fixed page finds both', () => {
   assert.deepEqual(alternatesFor('/about'), { th: '/about', en: '/en/about' });

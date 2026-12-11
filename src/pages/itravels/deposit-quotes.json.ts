@@ -1,4 +1,4 @@
-import { depositCatalog } from '../../lib/deposit.mjs';
+import { depositCatalog } from '../../lib/deposit.ts';
 import { importedTours } from '../../lib/itravels.mjs';
 
 // Read by the Worker through its ASSETS binding to price deposits server-side.
