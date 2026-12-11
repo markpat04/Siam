@@ -1,7 +1,8 @@
 import { analyticsRoute, purgeAnalytics } from './analytics.mjs';
 import { analyticsReportRoute } from './analytics-report.mjs';
 import { bookingRoute, deliverConfirmations } from './bookings.mjs';
-import { checkoutRoute, reconcileCheckouts } from './checkout.mjs';
+import { checkoutRoute, MAX_PARTY, reconcileCheckouts } from './checkout.mjs';
+import { contentSecurityPolicy, supabaseSources } from './csp.mjs';
 import { depositRoute } from './deposits.mjs';
 import { proposalRoute } from './proposals.mjs';
 import { reconcileRefunds, refundRoute } from './refunds.mjs';
@@ -13,17 +14,34 @@ const privatePage =
   /^\/(?:admin|booking|booking-status|booking-result|proposal|en\/booking-status|(?:th|en)\/my-bookings)(?:[/.]|$)/;
 
 const DEPARTURES_TTL_S = 5;
-// Applied to every Worker response; static assets get the same set from public/_headers.
+// Applied to every Worker response (HTML pages always come through the Worker: run_worker_first in wrangler.jsonc).
+// Static assets get the same set from public/_headers; scripts/csp-hashes.mjs writes the CSP there and in csp-hashes.mjs.
 const securityHeaders = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'X-Frame-Options': 'DENY',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
-  'Content-Security-Policy': "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+  'Strict-Transport-Security': 'max-age=63072000; includeSubDomains; preload',
+  // Stripe Checkout and Supabase sign-in are full-page redirects, not popups, so same-origin breaks neither.
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Resource-Policy': 'same-origin',
 };
-export function withSecurityHeaders(response) {
+function nonce() {
+  return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
+}
+/**
+ * @param {Response} response
+ * @param {{ supabaseUrl?: string, https?: boolean }} [options] The Supabase project is runtime config
+ *   (/api/customer/config), so connect-src names its exact origin rather than every *.supabase.co project.
+ */
+export function withSecurityHeaders(response, { supabaseUrl, https = true } = {}) {
   const secured = new Response(response.body, response);
   for (const [name, value] of Object.entries(securityHeaders)) secured.headers.set(name, value);
+  const html = secured.headers.get('content-type')?.startsWith('text/html');
+  secured.headers.set(
+    'Content-Security-Policy',
+    contentSecurityPolicy({ connect: supabaseSources(supabaseUrl), nonce: html ? nonce() : undefined, upgrade: https }),
+  );
   return secured;
 }
 
@@ -40,7 +58,10 @@ export default {
     );
   },
   async fetch(request, env, ctx) {
-    return withSecurityHeaders(await handle(request, env, ctx));
+    return withSecurityHeaders(await handle(request, env, ctx), {
+      supabaseUrl: env.SIAM_SUPABASE_URL,
+      https: new URL(request.url).protocol === 'https:',
+    });
   },
 };
 
@@ -93,7 +114,7 @@ async function handle(request, env, ctx) {
         !/^\d{1,5}$/.test(adults) ||
         !/^\d{1,5}$/.test(children) ||
         Number(adults) + Number(children) < 1 ||
-        Number(adults) + Number(children) > 10000
+        Number(adults) + Number(children) > MAX_PARTY
       ) {
         return new Response(null, { status: 400, headers: noStore });
       }

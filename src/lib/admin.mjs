@@ -1,3 +1,5 @@
+// First: zod decides whether to compile parsers with Function() when tours.mjs builds its schemas.
+import './zod-jitless.mjs';
 import { createClient } from '@supabase/supabase-js';
 import { imageUrl, localeSchema, tourContent, tourFields, tourSlug } from './tours.ts';
 
