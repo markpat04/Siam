@@ -1,0 +1,82 @@
+---
+// English home page: the same components as the Thai home (src/pages/index.astro), rendered with locale="en".
+// Imported iTravels tours are Thai-only, so tour sections show published tours with English content instead.
+// The page lives one folder down, so every asset path is root-relative.
+import AnalyticsConsent from '../../components/AnalyticsConsent.astro';
+import Fonts from '../../components/Fonts.astro';
+import Categories from '../../components/home/Categories.astro';
+import Closing from '../../components/home/Closing.astro';
+import Cruise from '../../components/home/Cruise.astro';
+import DealsCustom from '../../components/home/DealsCustom.astro';
+import Hero from '../../components/home/Hero.astro';
+import Outing from '../../components/home/Outing.astro';
+import Search from '../../components/home/Search.astro';
+import Themes from '../../components/home/Themes.astro';
+import Tours from '../../components/home/Tours.astro';
+import LuxeNav from '../../components/LuxeNav.astro';
+import QuickBar from '../../components/QuickBar.astro';
+import SeoMeta from '../../components/SeoMeta.astro';
+import { publishedTours } from '../../lib/publication.mjs';
+import { website } from '../../lib/seo.mjs';
+import baseCss from '../../styles/v5-home.css?raw';
+
+const title = 'Siamburi Travel | Thailand & international tours, clear prices';
+const description = 'Tours across Thailand, Asia and Europe from Siamburi Travel Tour, a licensed Thai tour operator (TAT 11/08790). Clear prices in THB, dates and seats.';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{title}</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
+    <style is:inline set:html={baseCss}></style>
+    <link rel="stylesheet" href="/assets/css/site.css">
+    <Fonts />
+    <SeoMeta locale="en" title={title} description={description} path="/en/" alternates={{ th: '/', en: '/en/' }} structured={[website('en')]} />
+  </head>
+  <body class="v5-index">
+    <div id="app">
+      <div style="font-family: 'Anuphan', sans-serif; color: #1F1A17; background: #FFF8F1; min-height: 100vh">
+        <main id="main" class="v5-main">
+          <Hero locale="en" publishedLink={publishedTours.length > 0} />
+          <Search locale="en" />
+          <Categories locale="en" />
+          <Themes locale="en" tours={{}} />
+          <Tours locale="en" tours={[]} />
+          <Outing locale="en" />
+          <Cruise locale="en" />
+          <DealsCustom locale="en" />
+          <Closing locale="en" part="content" />
+        </main>
+        <Closing locale="en" part="footer" />
+      </div>
+    </div>
+    <QuickBar locale="en" />
+    <LuxeNav locale="en" />
+    <AnalyticsConsent locale="en" preferencesButton />
+    <script src="../../scripts/v5-home.ts"></script>
+  </body>
+</html>
+<style is:global>
+  html:has(> .v5-index),.v5-index{overflow-x:clip}
+  @media(max-width:860px){
+    .v5-index a.card[href="/en/tours/#published-tours"]{max-width:100%;min-width:0;flex-wrap:wrap}
+    .v5-index a.card[href="/en/tours/#published-tours"]>span:first-child{width:88px!important;height:88px!important}
+    .v5-index a.card[href="/en/tours/#published-tours"]>span:last-child{max-width:100%;margin-left:auto}
+  }
+  @media(max-width:640px){
+    .v5-index .themepanel{padding:18px!important;gap:20px!important}
+    .v5-index .themepanel a.card{flex-wrap:wrap;align-items:flex-start!important;gap:12px 14px!important;padding:12px!important}
+    .v5-index .themepanel a.card>span:first-child{width:100%!important;height:auto!important;aspect-ratio:16/10;border-radius:14px!important;overflow:hidden}
+    .v5-index .themepanel a.card>span:first-child:not(:has(img)){display:none!important}
+    .v5-index .themepanel a.card>span:nth-child(2){flex:1 1 100%!important;gap:6px!important}
+    .v5-index .themepanel a.card>span:nth-child(2)>span:first-child{font-size:19px!important;line-height:1.35!important}
+    .v5-index .themepanel a.card>span:last-child{flex:1 1 100%!important;flex-direction:row!important;align-items:baseline!important;justify-content:space-between;gap:8px}
+    .v5-index .themepanel a.card>span:last-child>span:last-child{font-size:28px!important}
+    .v5-index .themepanel [aria-hidden="true"]{font-size:14px!important;padding:5px 12px 18px!important;top:-26px!important;right:12px!important}
+    .v5-index .themes>button{min-height:0!important;padding:14px!important}
+    .v5-index .themes>button>span:first-child{width:84px!important;height:84px!important;border-radius:20px!important}
+    .v5-index .themes>button>span:first-child img{width:84px!important;height:84px!important}
+  }
+</style>

@@ -1,56 +1,21 @@
 ---
-import Storefront from '../../../../layouts/Storefront.astro';
+import DepartureQuotes from '../../../../components/DepartureQuotes.astro';
+import V5Public from '../../../../layouts/V5Public.astro';
+import { inquiryLink } from '../../../../lib/destinations.mjs';
 import { publishedTours } from '../../../../lib/publication.mjs';
-import { localeSchema, tourImageSet, tourPath } from '../../../../lib/tours.mjs';
-
-export function getStaticPaths() {
-  return publishedTours.flatMap(({ id, slug, published }) =>
-    localeSchema.options.map(locale => ({ params: { locale, slug }, props: { id, published, locale, slug } })));
-}
-const { id, published, locale, slug } = Astro.props;
-const tour = published[locale];
-const paths = { th: tourPath('th', slug), en: tourPath('en', slug) };
-const headings = {
-  th: { itinerary: 'โปรแกรมทัวร์', pickup: 'จุดรับและส่ง', inclusions: 'สิ่งที่รวม', cancellation: 'เงื่อนไขการยกเลิก' },
-  en: { itinerary: 'Itinerary', pickup: 'Pickup and drop-off', inclusions: 'What is included', cancellation: 'Cancellation policy' },
-}[locale];
-const structured = JSON.stringify({
-  '@context': 'https://schema.org',
-  '@type': 'TouristTrip',
-  identifier: id,
-  name: tour.title,
-  description: tour.description,
-  url: new URL(paths[locale], Astro.site).href,
-  image: published.photos.map(({ url }) => url),
-}).replaceAll('<', '\\u003c');
+import { detailImageSizes, publishedTourSeo } from '../../../../lib/seo.mjs';
+import { tourImageSet, tourPath } from '../../../../lib/tours.ts';
+export function getStaticPaths(){return publishedTours.flatMap(tour => ['en','th'].map(locale => ({params:{locale,slug:tour.slug},props:{tour,locale}})));}
+const {tour,locale} = Astro.props;
+const th = locale === 'th';
+const path = tourPath(th ? 'th':'en',tour.slug);
+const content = tour.published[th ? 'th':'en'];
+const headings = th ? {itinerary:'โปรแกรมทัวร์',pickup:'จุดรับและส่ง',inclusions:'สิ่งที่รวม',cancellation:'เงื่อนไขการยกเลิก'} : {itinerary:'Itinerary',pickup:'Pickup and drop-off',inclusions:'What is included',cancellation:'Cancellation policy'};
+const seo = publishedTourSeo(tour,'en');
+const photo = seo.photo;
 ---
-<Storefront locale={locale} title={tour.seoTitle} description={tour.seoDescription} paths={paths}>
-  <script type="application/ld+json" set:html={structured} />
-  <section class="hero">
-    <div class="wrap hero-grid">
-      <div class="hero-copy hero-text">
-        <p>{tour.destination}</p>
-        <h1>{tour.title}</h1>
-        <p>{tour.description}</p>
-      </div>
-      <figure class="hero-photo">
-        <img src={published.photos[0].url} srcset={tourImageSet(published.photos[0])} sizes="(max-width: 650px) 90vw, 55vw" alt={published.photos[0].alt[locale]} width="900" height="600" fetchpriority="high" />
-      </figure>
-    </div>
-  </section>
-  <div class="wrap section tour-details">
-    {Object.entries(headings).map(([key, heading]) => (
-      <section>
-        <h2>{heading}</h2>
-        <p>{tour[key as keyof typeof headings]}</p>
-      </section>
-    ))}
-    {published.photos.length > 1 && <div class="tours">
-      {published.photos.slice(1).map(photo => <figure><img src={photo.url} srcset={tourImageSet(photo)} sizes="(max-width: 650px) 90vw, 33vw" alt={photo.alt[locale]} width="900" height="600" loading="lazy" /></figure>)}
-    </div>}
-  </div>
-</Storefront>
-<style>
-  .tour-details { display: grid; gap: 2rem; }
-  .tour-details p { margin-block-start: .75rem; white-space: pre-line; }
-</style>
+{th ? <html lang="th"><head><meta http-equiv="refresh" content={`0; url=${path}`} /><link rel="canonical" href={new URL(path,Astro.site).href} /><meta name="robots" content="noindex" /></head><body><a href={path}>{content.title}</a></body></html> :
+<V5Public locale="en" title={content.seoTitle} description={content.seoDescription} paths={{th:tourPath('th',tour.slug),en:path}} type="product" image={photo.url} imageAlt={photo.alt.en} structured={seo.structured} preload={seo.preload}>
+  <section class="hero"><div class="wrap"><p>{content.destination}</p><h1>{content.title}</h1><p>{content.description}</p></div></section>
+  <div class="section wrap detail"><div><img src={photo.url} srcset={tourImageSet(photo)} sizes={detailImageSizes} alt={photo.alt.en} fetchpriority="high" /><p>Tour reference: <code>{tour.id}</code></p>{Object.entries(headings).map(([key,heading])=><section><h2>{heading}</h2><p>{content[key as keyof typeof headings]}</p></section>)}</div><aside><DepartureQuotes id={tour.id} locale="en" /><a class="button" href={inquiryLink(tour.id)} data-analytics-event="messenger_click" data-tour-id={tour.id}>Ask on Messenger</a></aside></div>
+</V5Public>}

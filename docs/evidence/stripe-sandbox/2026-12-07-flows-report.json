@@ -1,0 +1,16 @@
+{
+  "startedAt": "2026-12-07T09:09:06.281Z",
+  "checks": [
+    "Unauthenticated checkout and invalid webhook signature rejected; insufficient capacity leaves inventory unchanged",
+    "Authenticated server-priced checkout, immutable snapshot and durable request-key retry reserve two seats once",
+    "Real sandbox card paid through hosted Stripe Checkout; original Stripe webhook durably processed; replay twice preserves seats and exactly one confirmation outbox",
+    "Real Stripe Session expiration webhook releases its reserved seat",
+    "#7 My Bookings lists only the owner's confirmed booking with paid THB 150; other customers get none; staff MFA search shows delivery and resend queues without duplicating the confirmation",
+    "#8 Staff-issued proposal is hidden from other customers, fixed at THB 120 with channel=messenger, holds one shared departure seat idempotently, and the recipient paid it through sandbox Stripe Checkout",
+    "#9 Owner requested cancellation (others denied); customers cannot approve refunds; MFA refund staff approved an organizer cancellation that defaulted to a full THB 150 Stripe refund exactly once"
+  ],
+  "stripeAccountId": "acct_1UfS93BfmWoNCZg6",
+  "proposalBookingId": "075b1fa5-c4f1-45e0-b751-33a4007c0c1e",
+  "refundId": "re_3Ujy06BfmWoNCZg60FfdXZ1t",
+  "finishedAt": "2026-12-07T09:21:09.145Z"
+}

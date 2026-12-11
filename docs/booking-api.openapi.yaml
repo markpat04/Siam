@@ -1,0 +1,99 @@
+openapi: 3.1.0
+info:
+  title: Siam booking API
+  version: 1.0.0
+servers:
+  - url: /
+components:
+  securitySchemes:
+    CustomerSession:
+      type: http
+      scheme: bearer
+      bearerFormat: Supabase access token
+  schemas:
+    CheckoutRequest:
+      type: object
+      required: [departure, adults, children, request_key]
+      properties:
+        departure: {type: string, format: uuid}
+        request_key: {type: string, format: uuid, description: Persist and reuse this key for every retry of the same selection.}
+        adults: {type: integer, minimum: 0, maximum: 10000}
+        children: {type: integer, minimum: 0, maximum: 10000}
+        locale: {type: string, enum: [th, en], default: en}
+      description: At least one passenger. The server resolves price, currency, terms, customer identity and capacity.
+    Checkout:
+      type: object
+      required: [booking_id, url, hold_until]
+      properties:
+        booking_id: {type: string, format: uuid}
+        url: {type: [string, 'null'], format: uri, description: Stripe redirect URL; null means display authoritative booking status.}
+        hold_until: {type: string, format: date-time}
+    Booking:
+      type: object
+      required: [id, state, hold_until, amount_satang, currency, quantity, snapshot]
+      properties:
+        id: {type: string, format: uuid}
+        state: {type: string, enum: [held, confirmed, expired, review]}
+        hold_until: {type: string, format: date-time}
+        amount_satang: {type: integer, minimum: 1}
+        currency: {type: string, const: thb}
+        quantity: {type: integer, minimum: 1}
+        departure_id: {type: string, format: uuid}
+        adults: {type: integer}
+        children: {type: integer}
+        snapshot: {type: object, description: Immutable tour, departure date, prices, locale, pickup, cancellation terms and publication revision.}
+paths:
+  /api/checkout:
+    post:
+      summary: Reserve seats and resume a Stripe Checkout attempt
+      security: [{CustomerSession: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CheckoutRequest'}
+      responses:
+        '200':
+          description: Same durable booking and Checkout request on retries; a browser redirect never confirms payment.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Checkout'}
+        '400': {description: Invalid selection or passenger count}
+        '401': {description: Missing or invalid customer session}
+        '503': {description: Unavailable departure, reused key with different selection, unconfigured service or ambiguous failure; retry the same key safely.}
+  /api/bookings/{id}:
+    get:
+      summary: Read the signed-in customer's authoritative booking status
+      security: [{CustomerSession: []}]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Owned booking
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Booking'}
+        '400': {description: Invalid booking ID}
+        '401': {description: Missing or invalid customer session}
+        '404': {description: Unknown booking or belongs to another customer}
+        '503': {description: Booking storage unavailable}
+  /api/stripe/webhook:
+    post:
+      summary: Durably accept a raw Stripe snapshot event after signature verification
+      parameters:
+        - in: header
+          name: Stripe-Signature
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+      responses:
+        '200': {description: Durable receipt recorded; processing is retried by the scheduled Worker.}
+        '400': {description: Invalid raw signature, timestamp or event}
+        '503': {description: Receipt could not be persisted; Stripe must retry}

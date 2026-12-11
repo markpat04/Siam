@@ -1,0 +1,204 @@
+{
+  "origin": "https://siam-staging.mark254741.workers.dev",
+  "at": "2026-12-07T12:14:06.136Z",
+  "rows": [
+    {
+      "page": "home-th",
+      "path": "/",
+      "formFactor": "mobile",
+      "runs": 3,
+      "score": 100,
+      "fcp_ms": 1264,
+      "lcp_ms": 1544,
+      "tbt_ms": 42,
+      "cls": 0.009
+    },
+    {
+      "page": "home-th",
+      "path": "/",
+      "formFactor": "desktop",
+      "runs": 3,
+      "score": 100,
+      "fcp_ms": 483,
+      "lcp_ms": 567,
+      "tbt_ms": 0,
+      "cls": 0.021
+    },
+    {
+      "page": "home-en",
+      "path": "/en/",
+      "formFactor": "mobile",
+      "runs": 3,
+      "score": 100,
+      "fcp_ms": 858,
+      "lcp_ms": 858,
+      "tbt_ms": 20,
+      "cls": 0.01
+    },
+    {
+      "page": "home-en",
+      "path": "/en/",
+      "formFactor": "desktop",
+      "runs": 3,
+      "score": 100,
+      "fcp_ms": 268,
+      "lcp_ms": 268,
+      "tbt_ms": 0,
+      "cls": 0.003
+    },
+    {
+      "page": "tours-th",
+      "path": "/tours",
+      "formFactor": "mobile",
+      "runs": 3,
+      "score": 100,
+      "fcp_ms": 1314,
+      "lcp_ms": 1342,
+      "tbt_ms": 35,
+      "cls": 0
+    },
+    {
+      "page": "tours-th",
+      "path": "/tours",
+      "formFactor": "desktop",
+      "runs": 3,
+      "score": 100,
+      "fcp_ms": 470,
+      "lcp_ms": 753,
+      "tbt_ms": 0,
+      "cls": 0.001
+    },
+    {
+      "page": "tours-en",
+      "path": "/en/tours/",
+      "formFactor": "mobile",
+      "runs": 3,
+      "score": 100,
+      "fcp_ms": 871,
+      "lcp_ms": 871,
+      "tbt_ms": 0,
+      "cls": 0.006
+    },
+    {
+      "page": "tours-en",
+      "path": "/en/tours/",
+      "formFactor": "desktop",
+      "runs": 3,
+      "score": 100,
+      "fcp_ms": 266,
+      "lcp_ms": 266,
+      "tbt_ms": 0,
+      "cls": 0.002
+    },
+    {
+      "page": "tour-detail-th",
+      "path": "/itravels/AEK190/",
+      "formFactor": "mobile",
+      "runs": 3,
+      "score": 88,
+      "fcp_ms": 2737,
+      "lcp_ms": 3358,
+      "tbt_ms": 0,
+      "cls": 0.001
+    },
+    {
+      "page": "tour-detail-th",
+      "path": "/itravels/AEK190/",
+      "formFactor": "desktop",
+      "runs": 3,
+      "score": 99,
+      "fcp_ms": 620,
+      "lcp_ms": 830,
+      "tbt_ms": 0,
+      "cls": 0.001
+    },
+    {
+      "page": "outing-detail-th",
+      "path": "/outing-detail",
+      "formFactor": "mobile",
+      "runs": 3,
+      "score": 100,
+      "fcp_ms": 1289,
+      "lcp_ms": 1783,
+      "tbt_ms": 19,
+      "cls": 0.001
+    },
+    {
+      "page": "outing-detail-th",
+      "path": "/outing-detail",
+      "formFactor": "desktop",
+      "runs": 3,
+      "score": 100,
+      "fcp_ms": 409,
+      "lcp_ms": 514,
+      "tbt_ms": 0,
+      "cls": 0.002
+    },
+    {
+      "page": "booking-th",
+      "path": "/booking",
+      "formFactor": "mobile",
+      "runs": 3,
+      "score": 100,
+      "fcp_ms": 1148,
+      "lcp_ms": 1148,
+      "tbt_ms": 0,
+      "cls": 0
+    },
+    {
+      "page": "booking-th",
+      "path": "/booking",
+      "formFactor": "desktop",
+      "runs": 3,
+      "score": 100,
+      "fcp_ms": 399,
+      "lcp_ms": 459,
+      "tbt_ms": 0,
+      "cls": 0.001
+    },
+    {
+      "page": "my-bookings-th",
+      "path": "/booking-status",
+      "formFactor": "mobile",
+      "runs": 3,
+      "score": 99,
+      "fcp_ms": 872,
+      "lcp_ms": 1666,
+      "tbt_ms": 0,
+      "cls": 0.065
+    },
+    {
+      "page": "my-bookings-th",
+      "path": "/booking-status",
+      "formFactor": "desktop",
+      "runs": 3,
+      "score": 97,
+      "fcp_ms": 283,
+      "lcp_ms": 582,
+      "tbt_ms": 0,
+      "cls": 0.101
+    },
+    {
+      "page": "my-bookings-en",
+      "path": "/en/booking-status/",
+      "formFactor": "mobile",
+      "runs": 3,
+      "score": 99,
+      "fcp_ms": 862,
+      "lcp_ms": 1674,
+      "tbt_ms": 0,
+      "cls": 0.059
+    },
+    {
+      "page": "my-bookings-en",
+      "path": "/en/booking-status/",
+      "formFactor": "desktop",
+      "runs": 3,
+      "score": 98,
+      "fcp_ms": 275,
+      "lcp_ms": 277,
+      "tbt_ms": 0,
+      "cls": 0.1
+    }
+  ]
+}

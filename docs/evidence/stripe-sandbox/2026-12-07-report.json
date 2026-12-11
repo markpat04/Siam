@@ -1,0 +1,16 @@
+{
+  "startedAt": "2026-12-07T08:43:09.280Z",
+  "checks": [
+    "Unauthenticated checkout and invalid webhook signature rejected; insufficient capacity leaves inventory unchanged",
+    "Authenticated server-priced checkout, immutable snapshot and durable request-key retry reserve two seats once",
+    "Real sandbox card paid through hosted Stripe Checkout; original Stripe webhook durably processed; replay twice preserves seats and exactly one confirmation outbox",
+    "Real Stripe Session expiration webhook releases its reserved seat"
+  ],
+  "stripeAccountId": "acct_1UfS93BfmWoNCZg6",
+  "bookingId": "438d4df9-3614-4e04-bb63-61194cf8ad78",
+  "sessionId": "cs_test_a0Ed85LIdncuDw1IXNPHab1zP3Pb20D4DX3sBIqtbbw7FPu1bdxpDBsZJZ",
+  "eventId": "evt_1UjxWfBfmWoNCZg6HvZh6Amv",
+  "paymentIntentId": "pi_3UjxWeBfmWoNCZg610m1PxRy",
+  "passed": true,
+  "finishedAt": "2026-12-07T08:44:18.979Z"
+}

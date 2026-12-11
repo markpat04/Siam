@@ -1,0 +1,45 @@
+{
+  "origin": "https://siam-staging.mark254741.workers.dev",
+  "path": "/",
+  "started_at": "2026-12-07T10:45:25.326Z",
+  "phases": [
+    {
+      "concurrent": 100,
+      "total_ms": 812,
+      "p50_ms": 710,
+      "p95_ms": 758,
+      "statuses": {
+        "200": 100
+      }
+    },
+    {
+      "concurrent": 250,
+      "total_ms": 616,
+      "p50_ms": 540,
+      "p95_ms": 568,
+      "statuses": {
+        "200": 250
+      }
+    },
+    {
+      "concurrent": 500,
+      "total_ms": 1832,
+      "p50_ms": 1728,
+      "p95_ms": 1765,
+      "statuses": {
+        "200": 500
+      }
+    },
+    {
+      "concurrent": 1000,
+      "total_ms": 3532,
+      "p50_ms": 3330,
+      "p95_ms": 3389,
+      "statuses": {
+        "200": 999,
+        "TypeError": 1
+      }
+    }
+  ],
+  "finished_at": "2026-12-07T10:45:32.120Z"
+}

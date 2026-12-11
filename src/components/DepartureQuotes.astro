@@ -1,0 +1,169 @@
+---
+import BookingAuth from './BookingAuth.astro';
+
+const { locale, id } = Astro.props;
+const th = locale === 'th';
+---
+<section class="quotes" data-tour={id} data-locale={locale}>
+  <h2>{th ? 'รอบเดินทางและราคา' : 'Departures and prices'}</h2>
+  <form>
+    <label>{th ? 'ผู้ใหญ่' : 'Adults'} <input name="adults" type="number" min="0" max="50" value="1" required /></label>
+    <label>{th ? 'เด็ก' : 'Children'} <input name="children" type="number" min="0" max="50" value="0" required /></label>
+    <button>{th ? 'เช็กราคา' : 'Check price'}</button>
+  </form>
+  <p role="status"></p>
+  <ul></ul><BookingAuth locale={locale} />
+</section>
+<script>
+  import { customerClient, customerConfig } from '../lib/customer.mjs';
+  import { turnstileToken } from '../lib/turnstile.mjs';
+  import { recordEvent } from '../lib/analytics-client.mjs';
+  for (const section of document.querySelectorAll<HTMLElement>('.quotes')) {
+    const th = section.dataset.locale === 'th';
+    const form = section.querySelector('form')!;
+    const status = section.querySelector('p')!;
+    const list = section.querySelector('ul')!;
+    const money = new Intl.NumberFormat(th ? 'th-TH' : 'en-GB', { style: 'currency', currency: 'THB', currencyDisplay: 'code' });
+    const panel = section.querySelector<HTMLElement>('.booking-auth')!;
+    const summary = panel.querySelector<HTMLElement>('[data-selection]')!;
+    const emailForm = panel.querySelector<HTMLFormElement>('[data-email]')!;
+    const codeForm = panel.querySelector<HTMLFormElement>('[data-code]')!;
+    const authStatus = panel.querySelector<HTMLElement>('[data-auth-status]')!;
+        const checkout = document.createElement('button');
+    checkout.type = 'button'; checkout.hidden = true;
+    checkout.textContent = th ? 'ชำระเงินผ่าน Stripe' : 'Pay with Stripe';
+    const terms = document.createElement('p');
+    terms.textContent = th ? 'ชำระเต็มจำนวน กรุณาอ่านเงื่อนไขการยกเลิกด้านบน ที่นั่งจะถูกพักไว้ 30 นาที' : 'Full payment. Please read the cancellation terms above. Seats are held for 30 minutes.';
+    const challenge = document.createElement('div');
+    panel.append(terms, challenge, checkout);
+    checkout.addEventListener('click', async () => {
+      checkout.disabled = true;
+      try {
+        const client = await customerClient();
+        const { data } = await client.auth.getSession();
+        if (!data.session) throw new Error('Sign in to continue');
+        const selection = {locale:th?'th':'en',departure:url.searchParams.get('departure'),adults:Number(url.searchParams.get('adults')),children:Number(url.searchParams.get('children'))};
+        const storageKey = 'siam-checkout:' + JSON.stringify(selection);
+        const request_key = localStorage.getItem(storageKey) || crypto.randomUUID();
+        localStorage.setItem(storageKey,request_key);
+        const response = await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({...selection,request_key,turnstile_token:await turnstileToken((await customerConfig()).turnstile,challenge)})});
+        if (!response.ok) throw new Error('Checkout unavailable. Retry to resume your booking.');
+        const result = await response.json();
+        location.assign(result.url || '/booking-result?booking='+result.booking_id);
+      } catch {
+        authStatus.textContent = th ? 'ชำระเงินไม่สำเร็จ กรุณาลองอีกครั้งเพื่อดำเนินการจองเดิม' : 'Checkout unavailable. Retry to resume your booking.';
+        checkout.disabled = false;
+      }
+    });
+    const emailKey = 'siam-otp:' + section.dataset.tour;
+    const url = new URL(location.href);
+    const counts = form.elements as HTMLFormControlsCollection;
+    for (const name of ['adults', 'children']) {
+      const value = url.searchParams.get(name);
+      if (value && /^\d{1,5}$/.test(value)) (counts.namedItem(name) as HTMLInputElement).value = value;
+    }
+    let version = 0;
+    function showStep(signedIn: boolean) {
+      checkout.hidden = !signedIn;
+      const pending = sessionStorage.getItem(emailKey);
+      emailForm.hidden = signedIn || Boolean(pending);
+      codeForm.hidden = signedIn || !pending;
+      authStatus.textContent = signedIn ? (th ? 'เข้าสู่ระบบแล้ว' : 'Signed in') : (pending ? (th ? 'ส่งอีเมลไปที่ ' : 'Email sent to ') + pending + (th ? ' · เปิดลิงก์ในอีเมล หรือกรอกรหัสหากมี' : ' · Open the email link, or enter a code if provided') : '');
+    }
+    async function select(id: string, date: string, adults: string, children: string) {
+      for (const [key, value] of Object.entries({ departure: id, adults, children })) url.searchParams.set(key, value);
+      history.replaceState(null, '', url);
+      panel.hidden = false;
+      summary.textContent = th ? date + ' · ผู้ใหญ่ ' + adults + ' · เด็ก ' + children :
+        date + ' · ' + adults + (adults === '1' ? ' adult' : ' adults') + ' · ' + children + (children === '1' ? ' child' : ' children');
+      try {
+        const client = await customerClient();
+        const { data } = await client.auth.getSession();
+        showStep(Boolean(data.session));
+      } catch {
+        showStep(false);
+        authStatus.textContent = th ? 'เข้าสู่ระบบไม่สำเร็จ กรุณาลองอีกครั้ง' : 'Sign-in unavailable. Please try again.';
+      }
+    }
+    for (const step of [emailForm, codeForm]) step.addEventListener('submit', async event => {
+      event.preventDefault();
+      panel.inert = true;
+      try {
+        const client = await customerClient();
+        const fields = new FormData(step);
+        if (step === emailForm) {
+          const email = String(fields.get('email')).trim();
+          const { error } = await client.auth.signInWithOtp({
+            email,
+            options: { emailRedirectTo: url.origin + url.pathname + url.search },
+          });
+          if (error) throw error;
+          sessionStorage.setItem(emailKey, email);
+          showStep(false);
+        } else {
+          const { error } = await client.auth.verifyOtp({ type: 'email', email: sessionStorage.getItem(emailKey)!, token: String(fields.get('code')).trim() });
+          if (error) throw error;
+          sessionStorage.removeItem(emailKey);
+          codeForm.reset();
+          showStep(true);
+        }
+      } catch {
+        authStatus.textContent = step === emailForm ? (th ? 'ส่งรหัสไม่สำเร็จ กรุณาลองอีกครั้ง' : 'Could not send code. Please try again.') :
+          (th ? 'รหัสไม่ถูกต้องหรือหมดอายุ กรุณาลองอีกครั้ง' : 'Invalid or expired code. Try again.');
+      } finally {
+        panel.inert = false;
+      }
+    });
+    panel.querySelector('[data-change]')!.addEventListener('click', () => { sessionStorage.removeItem(emailKey); showStep(false); });
+    async function refresh() {
+      const request = ++version;
+      const fields = new FormData(form);
+      const params = new URLSearchParams({tour: section.dataset.tour!, adults: String(fields.get('adults')), children: String(fields.get('children'))});
+      list.replaceChildren(); panel.hidden = true;
+      if (Number(params.get('adults')) + Number(params.get('children')) < 1) {
+        status.textContent = th ? 'กรุณาเลือกผู้เดินทางอย่างน้อยหนึ่งคน' : 'Choose at least one passenger.';
+        return;
+      }
+      status.textContent = th ? 'กำลังเช็กราคา…' : 'Checking prices…';
+      try {
+        const response = await fetch('/api/departures?' + params);
+        if (!response.ok) throw new Error();
+        const rows = await response.json();
+        if (request !== version) return;
+        recordEvent('availability', section.dataset.tour, { results: Math.min(rows.filter((row: { bookable: boolean }) => row.bookable).length, 1000) });
+        status.textContent = rows.length ? '' : (th ? 'ยังไม่มีรอบเปิดจอง' : 'No open departures.');
+        for (const row of rows) {
+          const item = document.createElement('li');
+          const amount = (satang: number) => money.format(satang / 100);
+          const seats = th ? 'ที่นั่งว่าง' : 'seats available';
+          const availability = row.bookable ? '' : (th ? ' · ที่นั่งไม่พอ' : ' · Insufficient seats');
+          item.dataset.departureId = row.id;
+          item.textContent = [row.travel_date, row.available_seats + ' ' + seats,
+            (th ? 'ผู้ใหญ่ ' : 'Adult ') + amount(row.adult_satang), (th ? 'เด็ก ' : 'Child ') + amount(row.child_satang),
+            (th ? 'รวม ' : 'Total ') + amount(row.total_satang) + availability].join(' · ');
+          if (row.bookable) {
+            const choose = document.createElement('button');
+            choose.type = 'button';
+            choose.textContent = th ? 'เลือกรอบเดินทาง' : 'Select departure';
+            const open = () => select(row.id, row.travel_date, params.get('adults')!, params.get('children')!);
+            choose.addEventListener('click', open);
+            item.append(' ', choose);
+            if (row.id === url.searchParams.get('departure')) void open();
+          }
+          list.append(item);
+        }
+      } catch {
+        if (request === version) status.textContent = th ? 'เช็กราคาไม่สำเร็จ กรุณาลองอีกครั้ง' : 'Prices are unavailable. Please try again.';
+      }
+    }
+    form.addEventListener('input', () => { version++; panel.hidden = true; list.replaceChildren(); status.textContent = ''; for (const key of ['departure', 'adults', 'children']) url.searchParams.delete(key); history.replaceState(null, '', url); });
+    form.addEventListener('submit', event => { event.preventDefault(); recordEvent('search', section.dataset.tour); void refresh(); });
+    void refresh();
+  }
+</script>
+<style>
+  .quotes form {display:flex; flex-wrap:wrap; gap:1rem; align-items:center; margin-block:1rem}
+  .quotes input {width:5rem}
+  .quotes input,.quotes button {font:inherit; padding:.5rem}
+  .quotes li {margin-block:.6rem}
+</style>

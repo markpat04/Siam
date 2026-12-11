@@ -1,12 +1,16 @@
 ---
+import { destinationPath, destinations } from '../lib/destinations.mjs';
 import { publishedTours } from '../lib/publication.mjs';
-import { tourImageSet, tourPath } from '../lib/tours.mjs';
+import { tourImageSet } from '../lib/tours.ts';
+
+const { compact = false } = Astro.props;
 ---
-<section aria-label="ทัวร์ที่เปิดให้บริการ" style="margin-bottom: 24px">
-  <h2 class="h" style="font-size: 22px; margin: 0 0 12px">ทัวร์ที่เปิดให้บริการ</h2>
+<section id="published-tours" aria-label="ทัวร์ที่เปิดให้บริการ" style={compact ? 'margin-bottom:22px' : 'position:relative;z-index:10;margin-bottom:24px'}>
+  {!compact && <h2 class="h" style="font-size: 22px; margin: 0 0 12px">ทัวร์ที่เปิดให้บริการ</h2>}
+  {!compact && publishedTours.length === 0 && <p role="status" style="background: #FFFFFF; border: 1px solid #F3E3D3; border-radius: 18px; padding: 22px">ขณะนี้ยังไม่มีทัวร์ที่เปิดจอง กรุณากลับมาตรวจสอบอีกครั้ง</p>}
   <div class="grid">
-    {publishedTours.map(({ slug, published }) => (
-      <a class="card" href={tourPath('th', slug)}
+    {publishedTours.map(({ id, slug, published }) => (
+      <a class="card" href={`/tour/${slug}/`} data-analytics-impression data-analytics-event="tour_click" data-tour-id={id}
         style="text-decoration: none; color: #1F1A17; background: #FFFFFF; border: 1px solid #F3E3D3; border-radius: 22px; overflow: hidden; display: flex; flex-direction: column">
         <span style="position: relative; display: block; height: 190px">
           <img src={published.photos[0].url} srcset={tourImageSet(published.photos[0])}
@@ -20,4 +24,7 @@ import { tourImageSet, tourPath } from '../lib/tours.mjs';
       </a>
     ))}
   </div>
+  {publishedTours.length > 0 && <nav aria-label="เลือกทัวร์ตามปลายทาง" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px">
+    {destinations(publishedTours).map(group => <a href={destinationPath('th', group.key)} style="color:#b93c0b;font-weight:700">{group.names.th}</a>)}
+  </nav>}
 </section>

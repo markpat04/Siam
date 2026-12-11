@@ -7,21 +7,34 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "astro build",
+    "build": "astro build && node scripts/csp-hashes.mjs",
     "check": "astro check",
     "test": "node --test",
-    "serve": "wrangler dev"
+    "serve": "wrangler dev",
+    "audit:seo": "node scripts/audit-seo.mjs",
+    "lint": "biome ci --error-on-warnings .",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-exclude=\"tests/**\" --test-coverage-lines=75 --test-coverage-branches=65 --test-coverage-functions=65",
+    "format": "biome check --write .",
+    "test:ui": "playwright test",
+    "test:lighthouse": "lhci autorun"
   },
   "dependencies": {
-    "@supabase/supabase-js": "2.119.2",
-    "astro": "7.4.13",
+    "@fontsource/anuphan": "5.3.1",
+    "@fontsource/bricolage-grotesque": "5.3.1",
+    "@supabase/supabase-js": "2.120.0",
+    "astro": "7.4.14",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
+    "@axe-core/playwright": "4.14.1",
+    "@biomejs/biome": "2.6.10",
     "@electric-sql/pglite": "0.6.1",
-    "playwright": "1.65.1",
+    "@lhci/cli": "0.16.1",
+    "@playwright/test": "1.65.2",
+    "parse5": "8.1.1",
+    "playwright": "1.65.2",
     "typescript": "5.9.3",
-    "wrangler": "4.169.0"
+    "wrangler": "4.171.0"
   }
 }

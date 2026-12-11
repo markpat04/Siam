@@ -111,6 +111,8 @@ details p{padding-bottom:.65rem}
 @media(max-width:900px){.compare-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.top-links{display:none}[data-design=gallery] .hero-grid{grid-template-columns:1fr 1.1fr}[data-design=gallery] .hero-extra{display:none}}
 @media(max-width:650px){.wrap{width:calc(100% - 2rem)}.top{min-height:65px;gap:.45rem}.picker span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.picker select{max-width:12.5rem}.hero{min-height:calc(100svh - 66px)}.hero-grid,.close-grid,.tours,[data-design] .hero-grid,[data-design=journal] .tours{grid-template-columns:minmax(0,1fr);gap:1rem}.hero-photo,[data-design] .hero-photo{height:clamp(15rem,42svh,23rem)}.hero-copy,[data-design] .hero-copy{padding:0;gap:.6rem}.hero-copy .button{min-width:min(100%,12rem)}[data-design=coast] .hero-copy{display:grid;grid-template-columns:1fr}[data-design=concierge] .hero-photo{grid-column:auto;grid-row:auto}[data-design=minimal] .hero-copy{padding:1rem}[data-design=journal] .hero-photo{max-width:none}.section{min-height:auto}.compare-grid{grid-template-columns:1fr}.compare h1{font-size:2.6rem}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+@media(max-width:900px){.top{flex-wrap:wrap;padding-block:.65rem}.top-links{display:flex;order:3;width:100%;min-height:44px}.tools{margin-left:auto}.foot{flex-wrap:wrap}}
+@media(max-width:650px){body{overflow-wrap:anywhere}.top{gap:.35rem .75rem}.brand{font-size:1.8rem}.tools{gap:.4rem}.tools a{font-size:.875rem;min-height:44px}.top-links a{min-height:44px}h1,[data-design=reference] h1{font-size:clamp(2.25rem,10vw,3.5rem)}h2{font-size:clamp(1.65rem,7vw,2.4rem)}input,select,textarea{font-size:16px}.hero-grid>* , .close-grid>* , .tours>*{min-width:0}}
 
 
 [data-design=reference]{--hero-panel:#f5d3b3}
@@ -139,3 +141,4 @@ summary::after{content:"+";margin-inline-start:.6em}
 details[open]>summary::after{content:"−"}
 .foot a{min-height:44px;display:inline-flex;align-items:center}
 @media(min-width:1000px){[data-design=classic] .close-grid,[data-design=classic] .hero-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}}
+@media(max-width:650px){[data-design=reference] h1{font-size:clamp(2.25rem,10vw,3.5rem);max-width:100%}#private-request{grid-template-columns:minmax(0,1fr)}#private-request label,#private-request label:first-child,#inquiry-preview{grid-column:1}#private-request button{width:100%}}

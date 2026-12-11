@@ -1,0 +1,60 @@
+---
+import { homeCopy } from '../../lib/v5-home-content.mjs';
+import { homeDeals } from '../../lib/v5-home-data.mjs';
+import { groupChip } from '../../lib/v5-home-styles.mjs';
+
+interface Props {
+  locale?: 'th' | 'en';
+}
+const { locale = 'th' } = Astro.props;
+const en = locale === 'en';
+const { groups } = homeCopy[locale];
+// Deals are imported departures with Thai-only names; the English page offers the same "ask our team" card the Thai
+// page falls back to when there are no departures.
+const deals = en
+  ? [{ tag: 'Ask our team', title: 'Message us to choose your trip', detail: 'Our team checks departure dates, prices and seats for you', price: '' }]
+  : homeDeals;
+const field = 'display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; color: #6E5F56';
+const input = 'min-height: 48px; border: 1px solid #EBCFB5; border-radius: 12px; padding: 0 14px; background: #FFFBF7';
+---
+<section class="wrap" style="padding-top: 96px">
+<div class="two">
+<div style="background: linear-gradient(145deg, #FF4D0D 0%, #FF8A3D 55%, #FFC08A 100%); color: #1F1A17; border-radius: 32px; padding: 36px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<span class="eyebrow" style="font-size: 13px; font-weight: 700; color: #1F1A17">{en ? 'Secret Deal' : 'Secret Deal · ดีลลับ'}</span>
+<span style="font-size: 14px; font-weight: 600; color: #1F1A17">{en ? 'Deal ' : 'ดีลที่ '}<span data-deal-no>1</span> / {deals.length}</span>
+</div>
+{deals.map((deal, i) => (
+  <div data-deal hidden={i !== 0} style="background: #FFFFFF; color: #1F1A17; border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 10px; min-height: 170px">
+  <span style="align-self: flex-start; background: #FFEBDB; color: #B93C0B; font-weight: 700; font-size: 14px; padding: 4px 10px; border-radius: 8px">{deal.tag}</span>
+  <div class="h" style="font-size: 24px; font-weight: 600; line-height: 1.35">{deal.title}</div>
+  <div style="font-size: 15px; color: #6E5F56">{deal.detail}</div>
+  {deal.price && <div style="display: flex; align-items: baseline; gap: 10px"><span class="h" style="font-size: 28px; font-weight: 700">฿{deal.price}</span></div>}
+  </div>
+))}
+<div style="display: flex; gap: 12px; flex-wrap: wrap">
+{!en && <button class="btn" type="button" data-next-deal style="background: #1F1A17; color: #FFFFFF; border-radius: 999px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"></path><path d="M20 4v5h-5"></path></svg>{en ? 'Next deal' : 'เปิดดีลถัดไป'}</button>}
+<a class="btn" href="https://m.me/SIAMBURITRAVELTOUR" style="background: rgba(255,255,255,.35); color: #1F1A17; border: 1.5px solid #1F1A17; border-radius: 999px">{en ? 'Get new deals on Messenger every Friday' : 'รับดีลใหม่ทาง Messenger ทุกวันศุกร์'}</a>
+</div>
+</div>
+
+<div id="custom" style="background: #FFFFFF; border: 1px solid #F3E3D3; border-radius: 32px; padding: 36px; display: flex; flex-direction: column; gap: 18px">
+<span style="font-size: 14px; font-weight: 700; color: #B93C0B; letter-spacing: .06em">{en ? 'Can’t find the right tour?' : 'ไม่เจอโปรแกรมที่ใช่?'}</span>
+<h2 class="h" style="margin: 0; font-size: 28px; font-weight: 600; line-height: 1.35">{en ? 'Let us design a trip around your budget' : 'ให้เราออกแบบทริปตามงบของคุณ'}</h2>
+<p style="margin: 0; color: #6E5F56; font-size: 15px; line-height: 1.6">{en ? 'Family tours, company groups, seminars, CSR and study trips. Tell us three things and our team will send back a plan with prices.' : 'ทัวร์ครอบครัว กรุ๊ปบริษัท สัมมนา CSR ทัศนศึกษา — บอกแค่ 3 อย่าง ทีมงานจะส่งแผนพร้อมราคากลับไปให้'}</p>
+<div>
+<div style="font-size: 14px; font-weight: 600; color: #6E5F56; margin-bottom: 8px">{en ? '1. Who is travelling?' : '1. เดินทางกับใคร'}</div>
+<div role="group" aria-label={en ? 'Group type' : 'ประเภทกลุ่ม'} style="display: flex; gap: 8px; flex-wrap: wrap">
+{groups.map(([key, label], i) => <button class="chip" type="button" data-group={key} aria-pressed={i === 0 ? 'true' : 'false'} style={groupChip(i === 0)}>{label}</button>)}
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<label style={field}>{en ? '2. Number of people' : '2. จำนวนคน'}
+<input type="number" placeholder={en ? 'e.g. 4' : 'เช่น 4'} min="1" style={input}></label>
+<label style={field}>{en ? '3. Budget per person (THB)' : '3. งบต่อท่าน (บาท)'}
+<input type="text" placeholder={en ? 'e.g. 20,000' : 'เช่น 20,000'} style={input}></label>
+</div>
+<button class="btn" type="button" style="background: #B93C0B; color: #FFFFFF">{en ? 'Request a travel plan' : 'ขอแผนการเดินทาง'}</button>
+</div>
+</div>
+</section>

@@ -1,0 +1,13 @@
+---
+import V5Public from '../../../layouts/V5Public.astro';
+import { destinationPath, destinations } from '../../../lib/destinations.mjs';
+import { publishedTours } from '../../../lib/publication.mjs';
+import { breadcrumbs, cardImageSizes, itemList } from '../../../lib/seo.mjs';
+import { tourImageSet, tourPath } from '../../../lib/tours.ts';
+
+const structured = [breadcrumbs([{ name: 'Home', path: '/en/' }, { name: 'All tours', path: '/en/tours/' }]), itemList(publishedTours.map(tour => ({ name: tour.published.en.title, path: tourPath('en', tour.slug) })))];
+---
+<V5Public locale="en" title="All tours | Siamburi Travel Tour" description="Browse every Siamburi Travel Tour itinerary in English: Thailand and international tours with clear dates, prices and Messenger support." paths={{th:'/tours',en:'/en/tours/'}} structured={structured}>
+  <section class="hero"><div class="wrap"><h1>Find your next tour</h1><p>Browse available journeys and ask us about the trip that catches your eye.</p></div></section>
+  <section class="section wrap"><div class="grid">{publishedTours.map(({id,slug,published})=><a class="card" href={tourPath('en',slug)} data-analytics-impression data-analytics-event="tour_click" data-tour-id={id}><img src={published.photos[0].url} srcset={tourImageSet(published.photos[0])} sizes={cardImageSizes} alt={published.photos[0].alt.en} width="600" height="400" loading="lazy" decoding="async" /><div class="card-content"><h2>{published.en.title}</h2><p>{published.en.destination}</p></div></a>)}</div>{publishedTours.length===0 && <p>No tours are available yet.</p>}{publishedTours.length > 0 && <nav aria-label="Browse by destination">{destinations(publishedTours).map(group=><a class="button" href={destinationPath('en',group.key)}>{group.names.en}</a>)}</nav>}</section>
+</V5Public>

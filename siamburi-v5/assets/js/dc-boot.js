@@ -10,6 +10,10 @@
     var holder = document.createElement('div');
     holder.appendChild(tpl.content.cloneNode(true));
     window.DCCore.proc(holder, inst.renderVals(), handlers);
+    // Template loops leave adjacent text nodes; merge them so morphdom pairs elements with their server-rendered twins
+    // instead of shifting every later sibling (which reloads images and moves layout).
+    holder.normalize();
+    app.normalize();
     morphdom(app, holder, {
       childrenOnly: true,
       onBeforeElUpdated: function (from, to) {

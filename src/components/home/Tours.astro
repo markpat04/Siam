@@ -1,0 +1,89 @@
+---
+import { importedTours } from '../../lib/itravels.mjs';
+import { publishedTours } from '../../lib/publication.mjs';
+import { tourImageSet, tourPath } from '../../lib/tours.ts';
+import { destinationChips } from '../../lib/v5-home-content.mjs';
+import { chip } from '../../lib/v5-home-styles.mjs';
+
+interface Props {
+  tours: { id: string, key: string, code: string, country: string, title: string, days: string, air: string, period: string, price: string, badge: string, place: string, bg: string, image: string | null, path: string }[];
+  locale?: 'th' | 'en';
+}
+const { tours, locale = 'th' } = Astro.props;
+// Imported iTravels tours have Thai-only names, so English visitors see the published tours that have English content.
+const en = locale === 'en';
+const flame = '<svg width="13" height="15" viewBox="0 0 14 16" aria-hidden="true"><path d="M7 0C8 4 13 6 13 10.5A6 6 0 0 1 1 10.5C1 8 3 7 3.5 5C5 7 5.5 7.5 6 7.5C6 5 5.5 3 7 0Z" fill="currentColor"></path></svg>';
+const icon = 'display: inline-flex; gap: 6px; align-items: center';
+---
+<section id="tours" class="wrap" style="padding-top: 0; padding-bottom: 88px; height: auto">
+{en ? (
+<section class="wrap" style="padding-top: 88px">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap">
+<div>
+<div style="font-size: 14px; font-weight: 700; color: #6b3a1f; letter-spacing: .06em">Tours in English</div>
+<h2 class="h" style="margin: 6px 0 0; font-size: 36px; font-weight: 600; color: #b93c0b">Featured tours</h2>
+</div>
+<a href="/en/tours/" style="font-weight: 700; font-size: 16px; text-decoration: none; display: inline-flex; align-items: center; gap: 10px; min-height: 44px">Browse all tours <svg width="34" height="16" viewBox="0 0 34 16" aria-hidden="true" style="vertical-align: middle"><path d="M1 1l7 7-7 7" fill="none" stroke="#FFB547" stroke-width="3.4" stroke-linejoin="round"></path><path d="M12 1l7 7-7 7" fill="none" stroke="#F26A21" stroke-width="3.4" stroke-linejoin="round"></path><path d="M23 1l7 7-7 7" fill="none" stroke="#B23A0A" stroke-width="3.4" stroke-linejoin="round"></path></svg></a>
+</div>
+<div class="tours" style="margin-top: 28px">
+{publishedTours.slice(0, 6).map(({ id, slug, published }) => (
+  <article class="card" style="background: #FFFFFF; border-radius: 20px; overflow: hidden; border: 1px solid #F2D9C2; display: flex; flex-direction: column">
+  <div style="position: relative; height: 220px; overflow: hidden; background: linear-gradient(200deg, #FFF1E4 0%, #FFD3AE 100%)">
+  <img loading="lazy" decoding="async" src={published.photos[0].url} srcset={tourImageSet(published.photos[0])} sizes="(max-width: 860px) 100vw, 400px" alt={published.photos[0].alt.en} style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block">
+  </div>
+  <div style="padding: 20px; display: flex; flex-direction: column; gap: 12px; flex: 1">
+  <div style="font-size: 13px; color: #B23A0A; font-weight: 600">{published.en.destination}</div>
+  <h3 class="h" style="margin: 0; font-size: 20px; line-height: 1.4; font-weight: 600">{published.en.title}</h3>
+  <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: auto; padding-top: 14px; border-top: 1px dashed #F2D9C2">
+  <span style="font-size: 14px; color: #6B3A1F">See dates and details</span>
+  <a href={tourPath('en', slug)} aria-label={`View tour: ${published.en.title}`} data-analytics-event="tour_click" data-tour-id={id} style="flex: none; width: 44px; height: 44px; border-radius: 22px; border: 1.5px solid #2A1205; color: #2A1205; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 18px; font-weight: 700">↗</a>
+  </div>
+  </div>
+  </article>
+))}
+</div>
+{publishedTours.length === 0 && <p style="text-align: center; color: #6B3A1F; padding: 40px 0">English tour pages are on their way. <a href="/en/tours/">Browse all tours</a> or <a href="https://m.me/SIAMBURITRAVELTOUR">message our team on Messenger</a> and we will help you choose.</p>}
+</section>
+) : (
+
+<section class="wrap" style="padding-top: 88px">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap">
+<div>
+<div style="font-size: 14px; font-weight: 700; color: #6b3a1f; letter-spacing: .06em">ออกเดินทางเร็ว ๆ นี้</div>
+<h2 class="h" style="margin: 6px 0 0; font-size: 36px; font-weight: 600; color: #b93c0b">ทัวร์แนะนำ&nbsp;</h2>
+</div>
+<a href="/tours#itravels-tours" style="font-weight: 700; font-size: 16px; text-decoration: none; display: inline-flex; align-items: center; gap: 10px; min-height: 44px">ดูทั้งหมด {importedTours.length} โปรแกรม <svg width="34" height="16" viewBox="0 0 34 16" aria-hidden="true" style="vertical-align: middle"><path d="M1 1l7 7-7 7" fill="none" stroke="#FFB547" stroke-width="3.4" stroke-linejoin="round"></path><path d="M12 1l7 7-7 7" fill="none" stroke="#F26A21" stroke-width="3.4" stroke-linejoin="round"></path><path d="M23 1l7 7-7 7" fill="none" stroke="#B23A0A" stroke-width="3.4" stroke-linejoin="round"></path></svg></a>
+</div>
+<div role="group" aria-label="กรองตามประเทศ" style="display: flex; gap: 10px; flex-wrap: wrap; margin: 24px 0 28px">
+{destinationChips.map(([key, label], i) => <button class="chip" type="button" data-dest={key} aria-pressed={i === 0 ? 'true' : 'false'} style={chip(i === 0)}>{label}</button>)}
+</div>
+<div class="tours">
+{tours.map(tour => (
+  <article class="card" data-key={tour.key} style="background: #FFFFFF; border-radius: 20px; overflow: hidden; border: 1px solid #F2D9C2; display: flex; flex-direction: column">
+  <div style={`position: relative; height: 220px; overflow: hidden; background: linear-gradient(200deg, #FFF1E4 0%, ${tour.bg} 100%)`}>
+  {tour.image && <img loading="lazy" decoding="async" src={tour.image} alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block">}
+  {tour.badge.startsWith('เหลือ') && <span style="position: absolute; left: 14px; top: 14px; display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 15px; border-radius: 12px; font-size: 16px; font-weight: 800; letter-spacing: -.01em; line-height: 1; background: linear-gradient(135deg, #1F1A17 0%, #5A2A10 100%); color: #FFFFFF; box-shadow: 0 8px 20px rgba(20,14,10,.4), 0 1px 3px rgba(20,14,10,.18)"><span style="color: #FF7A1A; display: inline-flex"><Fragment set:html={flame} /></span>{tour.badge}</span>}
+  <button type="button" data-save={tour.id} aria-label="บันทึกทัวร์นี้" aria-pressed="false" style="position: absolute; right: 12px; top: 10px; width: 44px; height: 44px; border-radius: 22px; border: 0; background: #FFFFFF; cursor: pointer; display: flex; align-items: center; justify-content: center">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B23A0A" stroke-width="2" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.3C1.2 8.6 3.3 5 6.8 5c2 0 3.6 1.1 4.4 2.6h1.6C13.6 6.1 15.2 5 17.2 5c3.5 0 5.6 3.6 4.3 6.7C19.5 16.4 12 21 12 21z"></path></svg>
+  </button>
+  {!tour.image && <span style="position: absolute; left: 14px; bottom: 12px; font-size: 12px; color: #4A2612">ภาพ: {tour.place}</span>}
+  </div>
+  <div style="padding: 20px; display: flex; flex-direction: column; gap: 12px; flex: 1">
+  <div style="font-size: 13px; color: #B23A0A; font-weight: 600">{tour.code} · {tour.country}</div>
+  <h3 class="h" style="margin: 0; font-size: 20px; line-height: 1.4; font-weight: 600">{tour.title}</h3>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; font-size: 14px; color: #4A2612">
+  <span style={icon}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B3A1F" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>{tour.days}</span>
+  <span style={icon}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B3A1F" stroke-width="2" aria-hidden="true"><path d="M2 16l20-6-3-3-6 2-6-5-2 1 4 6-4 1-2-2-2 1z"></path></svg>{tour.air}</span>
+  <span style={`${icon}; grid-column: span 2`}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B3A1F" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>เดินทาง {tour.period}</span>
+  </div>
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-top: auto; padding-top: 14px; border-top: 1px dashed #F2D9C2">
+  <div><div style="font-size: 13px; color: #6B3A1F">ราคาเริ่มต้น / ท่าน</div><div class="h" style="font-size: 30px; font-weight: 700; letter-spacing: -.02em; color: #2A1205; line-height: 1.2">฿{tour.price}</div></div>
+  <a href={tour.path} aria-label="ดูรายละเอียดทัวร์" style="flex: none; width: 44px; height: 44px; border-radius: 22px; border: 1.5px solid #2A1205; color: #2A1205; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 18px; font-weight: 700">↗</a>
+  </div>
+  </div>
+  </article>
+))}
+</div>
+<p data-no-tours hidden={tours.length > 0} style="text-align: center; color: #6B3A1F; padding: 40px 0">ยังไม่มีโปรแกรมในหมวดนี้ — ทักไลน์ให้ทีมจัดทริปให้ได้เลย</p>
+</section>
+)}</section>

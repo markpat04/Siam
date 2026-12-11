@@ -1,6 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 import { createClient } from '@supabase/supabase-js';
-import { releasedTours } from '../src/lib/tours.mjs';
+import { releasedTours } from '../src/lib/tours.ts';
 
 const { SIAM_SUPABASE_URL, SIAM_SUPABASE_SECRET_KEY, SIAM_TOURS_FILE } = process.env;
 if (!SIAM_SUPABASE_URL || !SIAM_SUPABASE_SECRET_KEY || !SIAM_TOURS_FILE) {

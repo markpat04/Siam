@@ -1,0 +1,46 @@
+/* Home page base styles, moved from siamburi-v5/index.html's <head>. Inlined before assets/css/site.css. */
+body{margin:0;background:#FFF8F1}
+a{color:#1F1A17}a:hover{color:#B93C0B}
+.h{font-family:'Anuphan',sans-serif;font-weight:700!important;letter-spacing:-.01em}
+.eyebrow{font-family:'Bricolage Grotesque','Anuphan',sans-serif;letter-spacing:.18em;text-transform:uppercase}
+.wrap{max-width:1240px;margin:0 auto;padding:0 32px;box-sizing:border-box}
+.navlinks{display:flex;gap:26px;flex-wrap:wrap}
+.bigword{position:absolute;left:0;right:0;top:9%;text-align:center;font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:clamp(84px,15vw,236px);line-height:.9;letter-spacing:-.04em;color:rgba(255,255,255,.82);pointer-events:none;z-index:2}
+@keyframes wheel{0%{transform:translateY(0);opacity:1}100%{transform:translateY(10px);opacity:0}}
+.wheel{animation:wheel 1.6s ease-in-out infinite}
+@media (max-width:900px){.destlist,.scrollhint{display:none!important}.tourglass{width:100%!important}}
+@media (prefers-reduced-motion:reduce){.wheel{animation:none}}
+@media (max-width:1180px){.pols{display:none}.note{display:none!important}}
+@media (max-width:1000px){.navpill{width:100%;justify-content:space-between}}
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,0.85fr);gap:48px;align-items:center}
+.search{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:12px;align-items:end}
+.cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.themes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.outing{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.themepanel{display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);gap:36px}
+.tours{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.svc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.foot{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));gap:32px}
+.chip{font:500 15px 'Anuphan',sans-serif;min-height:44px;padding:0 18px;border-radius:999px;cursor:pointer}
+.btn{font:600 16px 'Anuphan',sans-serif;min-height:48px;padding:0 22px;border-radius:12px;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.card{transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(31,26,23,.12)}
+select,input{font:500 16px 'Anuphan',sans-serif;color:#1F1A17}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #FF6B1A;outline-offset:2px}
+.hero3{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:48px;align-items:center}
+.bento{display:grid;grid-template-columns:1.4fr 1fr;grid-template-rows:200px 200px;gap:16px}
+.bento>a:first-child{grid-row:span 2}
+.otrack{display:flex;gap:24px;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.ocard{flex:none;width:620px;max-width:86vw}
+.navbtn{font:600 15px 'Anuphan',sans-serif;min-height:44px;padding:0 18px;border-radius:12px;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+@media (max-width:1000px){.hero3{grid-template-columns:minmax(0,1fr)}.bento{grid-template-columns:1fr 1fr;grid-template-rows:auto}.bento>a:first-child{grid-row:auto;grid-column:span 2}.hero{grid-template-columns:minmax(0,1fr)}.search{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cats,.svc,.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.tours{grid-template-columns:repeat(2,minmax(0,1fr))}.themes{grid-template-columns:repeat(3,minmax(0,1fr))}.outing{grid-template-columns:repeat(2,minmax(0,1fr))}.themepanel{grid-template-columns:minmax(0,1fr)}.foot{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.navlinks{display:none}}
+@media (max-width:640px){.bento{grid-template-columns:minmax(0,1fr)}.bento>a:first-child{grid-column:auto}.themes{grid-template-columns:repeat(2,minmax(0,1fr))}.outing{grid-template-columns:minmax(0,1fr)}.search,.cats,.tours,.two,.svc,.steps,.foot{grid-template-columns:minmax(0,1fr)}.wrap{padding:0 18px}}
+[hidden]{display:none!important}
+/* Below the hero, skip style/layout/paint until a section nears the viewport (TBT). The placeholders are the measured
+   content heights (padding excluded, TH/EN average at 1440 and 412 px) so the scrollbar and anchor jumps stay put;
+   `auto` keeps the real height once a section has rendered. */
+#hero~section,main~footer{content-visibility:auto;contain-intrinsic-size:auto var(--civ,600px)}
+#hero+section{--civ:530px}#themes{--civ:750px}#tours{--civ:365px}#outing{--civ:590px}#cruise{--civ:985px}#cruise+section{--civ:485px}#services{--civ:470px}#steps{--civ:285px}#steps+section{--civ:99px}main~footer{--civ:213px}
+@media (max-width:640px){#hero+section{--civ:450px}#themes{--civ:1280px}#tours{--civ:430px}#outing{--civ:900px}#cruise{--civ:1265px}#cruise+section{--civ:1160px}#services{--civ:1470px}#steps{--civ:655px}main~footer{--civ:1030px}}

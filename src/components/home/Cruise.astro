@@ -1,0 +1,70 @@
+---
+import { cruisePax, formatNumber, homeCopy } from '../../lib/v5-home-content.mjs';
+import { chip } from '../../lib/v5-home-styles.mjs';
+
+interface Props {
+  locale?: 'th' | 'en';
+}
+const { locale = 'th' } = Astro.props;
+const en = locale === 'en';
+const { cruises, cruiseChips } = homeCopy[locale];
+const th = 'padding: 14px 12px; font-weight: 600';
+const td = 'padding: 16px 12px; color: #3D332D';
+const stepper = 'width: 44px; height: 44px; border-radius: 12px; border: 1px solid #EBCFB5; background: #FFFFFF; font-size: 20px; cursor: pointer; color: #1F1A17';
+---
+<section id="cruise" class="wrap" style="padding-top: 96px">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 20px">
+<div>
+<div style="font-size: 14px; font-weight: 700; color: #B93C0B; letter-spacing: .06em"><svg width="28" height="28" viewBox="0 0 48 48" aria-hidden="true" style="vertical-align: middle; margin-right: 6px"><path d="M3 30 H40 C38 38 31 42 21 42 H12 C8 42 5 37 3 30 Z M38 31 L45 16 L42 31 Z M12 20 H30 V24 H12 Z M13 24 H16 V30 H13 Z M26 24 H29 V30 H26 Z" fill="#FF6B1A"></path></svg>{en ? 'Our signature service' : 'บริการเด่นของเรา'}</div>
+<h2 class="h" style="margin: 6px 0 0; font-size: 46px; letter-spacing: -.02em; color: #b93c0b">{en ? 'Compare Chao Phraya dinner cruises and pick your boat' : 'เทียบดินเนอร์ล่องเรือเจ้าพระยา เลือกลำที่ใช่ !'}</h2>
+<p style="margin: 8px 0 0; font-size: 16px; color: #6E5F56">{en ? 'Pier, food, atmosphere and price in one table. Enter your group size and the group total updates instantly.' : 'ท่าเรือ อาหาร บรรยากาศ และราคา ในตารางเดียว — ใส่จำนวนคน ระบบคิดราคากรุ๊ปให้ทันที'}</p>
+</div>
+<div style="display: flex; align-items: center; gap: 10px; background: #FFFFFF; border: 1px solid #F3E3D3; border-radius: 14px; padding: 8px 12px">
+<span style="font-size: 14px; font-weight: 600">{en ? 'Travellers' : 'จำนวนผู้เดินทาง'}</span>
+<button type="button" data-pax-step="-1" aria-label={en ? 'Fewer travellers' : 'ลดจำนวน'} style={stepper}>−</button>
+<span class="h" aria-live="polite" data-pax style="min-width: 36px; text-align: center; font-size: 20px; font-weight: 600">{cruisePax}</span>
+<button type="button" data-pax-step="1" aria-label={en ? 'More travellers' : 'เพิ่มจำนวน'} style={stepper}>+</button>
+</div>
+</div>
+<div role="group" aria-label={en ? 'Filter cruises' : 'กรองเรือ'} style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px">
+{cruiseChips.map(([key, label], i) => <button class="chip" type="button" data-cruise-filter={key} aria-pressed={i === 0 ? 'true' : 'false'} style={chip(i === 0)}>{label}</button>)}
+</div>
+<div style="background: #FFFFFF; border: 1px solid #F3E3D3; border-radius: 20px; overflow-x: auto">
+<table style="width: 100%; min-width: 980px; border-collapse: collapse; font-size: 15px">
+<thead>
+<tr style="background: linear-gradient(90deg, #FF7A2E 0%, #FFB27A 60%, #FFE7D4 100%); text-align: left">
+<th scope="col" style="padding: 14px 18px; font-weight: 600">{en ? 'Cruise' : 'เรือ'}</th>
+<th scope="col" style={th}>{en ? 'Pier' : 'ท่าเรือ'}</th>
+<th scope="col" style={th}>{en ? 'Food' : 'อาหาร'}</th>
+<th scope="col" style={th}>{en ? 'Atmosphere' : 'บรรยากาศ'}</th>
+<th scope="col" style={th}>{en ? 'Best for' : 'เหมาะกับ'}</th>
+<th scope="col" style={`${th}; text-align: right`}>{en ? 'From / person' : 'ราคาเริ่ม / ท่าน'}</th>
+<th scope="col" style={`${th}; text-align: right`}>{en ? 'Total for ' : 'รวม '}<span data-pax>{cruisePax}</span>{en ? ' people' : ' ท่าน'}</th>
+<th scope="col" aria-label={en ? 'Book' : 'จอง'} style="padding: 14px 18px"></th>
+</tr>
+</thead>
+<tbody>
+{cruises.map(cruise => (
+  <tr data-tags={cruise.tags.join(' ')} style="border-top: 1px solid #F3E3D3; vertical-align: top">
+  <td style="padding: 16px 18px">
+  <div class="h" style="font-size: 17px; font-weight: 600">{cruise.name}</div>
+  <div style="font-size: 13px; color: #6E5F56; margin-top: 2px">{cruise.rounds}</div>
+  {cruise.badge && <span style="display: inline-block; margin-top: 6px; background: #FFEBDB; color: #B93C0B; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 6px">{cruise.badge}</span>}
+  </td>
+  <td style={td}>{cruise.pier}</td>
+  <td style={td}>{cruise.food}</td>
+  <td style={td}>{cruise.vibe}</td>
+  <td style={td}>{cruise.suits}</td>
+  <td style="padding: 16px 12px; text-align: right"><span class="h" style="font-size: 19px; font-weight: 700">฿{formatNumber(cruise.price)}</span><div style="font-size: 12px; color: #6E5F56">{cruise.sunset}</div></td>
+  <td style="padding: 16px 12px; text-align: right"><span class="h" data-cruise-price={cruise.price} style="font-size: 17px; font-weight: 600; color: #B93C0B">฿{formatNumber(cruise.price * cruisePax)}</span></td>
+  <td style="padding: 14px 18px; text-align: right"><a class="btn" href="https://m.me/SIAMBURITRAVELTOUR" style="background: #1F1A17; color: #FFFFFF; min-height: 44px; padding: 0 16px; font-size: 14px; white-space: nowrap">{en ? 'Book this cruise' : 'จองลำนี้'}</a></td>
+  </tr>
+))}
+</tbody>
+</table>
+</div>
+<div style="display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 14px; font-size: 13px; color: #6E5F56">
+<span>{en ? 'Reference dinner-sailing prices as of Nov 2026 · Cruises last about 2 hours · Prices vary by date and sailing; please confirm with our team before booking' : 'ราคาอ้างอิงรอบดินเนอร์ ณ พ.ย. 2569 · ล่องประมาณ 2 ชม. · ราคาเปลี่ยนตามวันและรอบ ยืนยันกับทีมงานก่อนจอง'}</span>
+<a href="#custom" style="font-weight: 600; display: inline-flex; align-items: center; min-height: 44px">{en ? 'Groups of 30+ or a private charter → ask for a special price' : 'กรุ๊ป 30 คนขึ้นไป หรือเหมาลำจัดเลี้ยง → ขอราคาพิเศษ'}</a>
+</div>
+</section>

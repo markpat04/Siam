@@ -1,0 +1,202 @@
+name: Tour production
+
+# Production deploys run only when started by hand from the release branch
+# (the repository's default branch) and approved in the `production` environment.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Lint (Biome)
+        run: npm run lint
+      - run: npm run check
+      - name: Unit tests with coverage gate
+        run: npm run test:coverage
+      - run: npm run build
+      - run: node scripts/smoke-storefront.mjs
+
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
+        with:
+          version: '3.4.0'
+      - run: npx playwright install --with-deps chromium
+      - name: Apply migrations to local Supabase
+        run: supabase start
+      - name: Smoke test Admin and storefront
+        run: |
+          set -euo pipefail
+          settings="$(supabase status -o json)"
+          SIAM_SUPABASE_URL="$(jq -r .API_URL <<< "$settings")"
+          export SIAM_SUPABASE_URL
+          SIAM_SUPABASE_PUBLISHABLE_KEY="$(jq -r .PUBLISHABLE_KEY <<< "$settings")"
+          export SIAM_SUPABASE_PUBLISHABLE_KEY
+          SIAM_SUPABASE_SECRET_KEY="$(jq -r .SECRET_KEY <<< "$settings")"
+          export SIAM_SUPABASE_SECRET_KEY
+          node scripts/smoke-admin.mjs
+      - name: Database guardrails (pgTAP RLS tests)
+        run: supabase test db
+
+  production:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    permissions:
+      contents: write # only to move the production-approved tag after a successful release
+    concurrency:
+      group: siam-tour-production
+      cancel-in-progress: false
+    env:
+      SIAM_SITE_URL: ${{ vars.SIAM_PRODUCTION_URL }}
+      SIAM_RELEASE_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
+        with:
+          version: '3.4.0'
+      - run: npm ci
+      - name: Validate production settings
+        env:
+          SIAM_SUPABASE_URL: ${{ vars.SIAM_SUPABASE_URL }}
+          SIAM_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SIAM_SUPABASE_PUBLISHABLE_KEY }}
+          SIAM_RELEASE_REF: ${{ vars.SIAM_RELEASE_REF }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          SIAM_RELEASE_TOKEN: ${{ secrets.SIAM_RELEASE_TOKEN }}
+          SIAM_SUPABASE_SECRET_KEY: ${{ secrets.SIAM_SUPABASE_SECRET_KEY }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          SIAM_EMAIL_PROVIDER: ${{ vars.SIAM_EMAIL_PROVIDER }}
+          SIAM_EMAIL_FROM: ${{ vars.SIAM_EMAIL_FROM }}
+          SIAM_EMAIL_API_KEY: ${{ secrets.SIAM_EMAIL_API_KEY }}
+          ITRAVELS_API_TOKEN: ${{ secrets.ITRAVELS_API_TOKEN }}
+        run: |
+          echo "SIAM_TOURS_FILE=$RUNNER_TEMP/siam-tours.json" >> "$GITHUB_ENV"
+          test -n "$SIAM_SITE_URL"
+          test "$SIAM_RELEASE_REF" = "$DEFAULT_BRANCH"
+          [[ "$SIAM_SITE_URL" == https://* && "$SIAM_SITE_URL" != *siam-staging* ]]
+          [[ "$SIAM_SUPABASE_URL" != *ovqejzknhfffnytkxkcx.supabase.co* ]]
+          [[ "$STRIPE_SECRET_KEY" == sk_live_* || "$STRIPE_SECRET_KEY" == rk_live_* ]]
+          test -n "$STRIPE_WEBHOOK_SECRET"
+          test -n "$SIAM_SUPABASE_SECRET_KEY"
+          test -n "$SIAM_EMAIL_PROVIDER"
+          test -n "$SIAM_EMAIL_FROM"
+          test -n "$SIAM_EMAIL_API_KEY"
+          test -n "$ITRAVELS_API_TOKEN"
+          echo "SIAM_ITRAVELS_FILE=$RUNNER_TEMP/siam-itravels.json" >> "$GITHUB_ENV"
+          node scripts/worker-secrets.mjs "$RUNNER_TEMP/siam-worker-secrets.json"
+      - name: Apply production migrations
+        env:
+          SIAM_SUPABASE_DB_URL: ${{ secrets.SIAM_SUPABASE_DB_URL }}
+        run: |
+          test -n "$SIAM_SUPABASE_DB_URL"
+          [[ "$SIAM_SUPABASE_DB_URL" != *ovqejzknhfffnytkxkcx* ]]
+          supabase db push --remote="$SIAM_SUPABASE_DB_URL" --include-all --yes
+      - name: Export published tour snapshot
+        env:
+          SIAM_SUPABASE_URL: ${{ vars.SIAM_SUPABASE_URL }}
+          SIAM_SUPABASE_SECRET_KEY: ${{ secrets.SIAM_SUPABASE_SECRET_KEY }}
+        run: node scripts/export-tours.mjs
+      - name: Export iTravels public catalog
+        env:
+          ITRAVELS_API_TOKEN: ${{ secrets.ITRAVELS_API_TOKEN }}
+        run: node scripts/export-itravels.mjs
+      - name: Fetch the previously deployed freshness ledger and sitemap
+        # Keeps sitemap lastmod stable for pages whose data did not change (src/lib/freshness.mjs).
+        run: |
+          echo "SIAM_FRESHNESS_FILE=$RUNNER_TEMP/previous-freshness.json" >> "$GITHUB_ENV"
+          curl --silent --fail --max-time 20 --retry 2 --output "$RUNNER_TEMP/previous-freshness.json" "${SIAM_SITE_URL%/}/freshness.json" || echo "::notice::No previous freshness ledger; lastmod is omitted for imported tours this build."
+          curl --silent --fail --max-time 20 --retry 2 --output "$RUNNER_TEMP/previous-sitemap.xml" "${SIAM_SITE_URL%/}/sitemap.xml" || true
+      - name: Write the IndexNow key file
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        run: node scripts/indexnow.mjs write-key
+      - run: npm run build
+      - run: node scripts/smoke-storefront.mjs
+      - name: Deploy production
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          test -n "$CLOUDFLARE_API_TOKEN"
+          deployments="$RUNNER_TEMP/siam-deployments.json"
+          status="$(curl --silent --show-error --max-time 20 --retry 2 \
+            --output "$deployments" --write-out '%{http_code}' \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/siam-production/deployments")"
+          case "$status" in
+            200)
+              previous="$(jq -r '
+                .result.deployments | sort_by(.created_on) | last
+                | if . == null then ""
+                  elif (.versions | length) == 1 and .versions[0].percentage == 100 then .versions[0].version_id
+                  else error("Expected one active production version")
+                  end
+              ' "$deployments")"
+              echo "previous=$previous" >> "$GITHUB_OUTPUT"
+              ;;
+            404) ;;
+            *) echo "Could not inspect the production deployment (HTTP $status)."; exit 1 ;;
+          esac
+          npx wrangler deploy -c wrangler.production.jsonc --secrets-file "$RUNNER_TEMP/siam-worker-secrets.json"
+      - name: Smoke test production
+        id: live-smoke
+        run: |
+          for _ in 1 2 3; do
+            if node scripts/smoke-storefront.mjs --live; then exit 0; fi
+            sleep 5
+          done
+          exit 1
+      - name: Record the approved release for daily data refreshes
+        # tour-production-data.yml redeploys exactly this commit with fresh iTravels data.
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/production-approved" > /dev/null 2>&1; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/production-approved" -f sha="$GITHUB_SHA" -F force=true > /dev/null
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/tags/production-approved -f sha="$GITHUB_SHA" > /dev/null
+          fi
+          echo "production-approved -> $GITHUB_SHA"
+      - name: Notify IndexNow of new or changed URLs
+        # Production only, after the approved deploy passed its smoke test; never fails the release.
+        if: success() && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        continue-on-error: true
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        run: node scripts/indexnow.mjs submit "$RUNNER_TEMP/previous-sitemap.xml"
+      - name: Restore the previous production version
+        if: failure() && steps.live-smoke.outcome == 'failure' && steps.deploy.outputs.previous != ''
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          PREVIOUS_VERSION: ${{ steps.deploy.outputs.previous }}
+        run: npx wrangler rollback "$PREVIOUS_VERSION" -c wrangler.production.jsonc --yes --message "Restore production after failed storefront smoke test."
+      - name: Remove temporary deployment settings
+        if: always()
+        run: rm -f "$RUNNER_TEMP/siam-worker-secrets.json"
+

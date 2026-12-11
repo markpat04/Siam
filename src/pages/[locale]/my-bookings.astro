@@ -1,0 +1,12 @@
+---
+export function getStaticPaths(){return ['en','th'].map(locale=>({params:{locale}}));}
+const {locale}=Astro.params;const th=locale==='th';
+---
+<!doctype html><html lang={locale}><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width"/><meta name="robots" content="noindex"/><title>{th?'การจองของฉัน':'My bookings'} · Siam</title><link rel="stylesheet" href="/assets/css/site.css" /></head>
+<body><main data-locale={locale}><a href={`/${locale}/`}>Siam</a><a href={`/${th?'en':'th'}/my-bookings/`}>{th?'English':'ไทย'}</a><h1>{th?'การจองของฉัน':'My bookings'}</h1>
+<noscript>{th?'กรุณาเปิด JavaScript เพื่อเข้าสู่ระบบอย่างปลอดภัย':'Enable JavaScript to sign in securely.'}</noscript>
+<form id="email-form" method="post" hidden aria-label={th?'เข้าสู่ระบบ':'Sign in'}><label for="email">{th?'อีเมล (จำเป็น)':'Email (required)'}</label><input id="email" name="email" type="email" required autocomplete="email"/><button>{th?'ส่งรหัสเข้าสู่ระบบ':'Send sign-in code'}</button></form>
+<form id="code-form" method="post" hidden aria-label={th?'ยืนยันอีเมล':'Verify email'}><label for="code">{th?'รหัสจากอีเมล (จำเป็น)':'Email code (required)'}</label><input id="code" name="code" inputmode="numeric" pattern="[0-9]{6,10}" required autocomplete="one-time-code"/><button>{th?'ยืนยันอีเมล':'Verify email'}</button><button id="change" type="button">{th?'เปลี่ยนอีเมล / ขอรหัสใหม่':'Change email / request a new code'}</button></form>
+<p id="status" role="status"></p><button id="refresh" type="button" hidden>{th?'ตรวจสอบอีกครั้ง':'Refresh bookings'}</button><button id="signout" type="button" hidden>{th?'ออกจากระบบ':'Sign out'}</button><ol id="bookings"></ol></main></body></html>
+<script>import '../../lib/my-bookings.mjs';</script>
+<style>body{margin:0;background:#fff5e9;color:#241e1a;font:1rem/1.6 system-ui}main{max-width:52rem;margin:auto;padding:1.5rem}a{color:#8e2c0b}main>a{margin-inline-end:1rem;display:inline-flex;align-items:center;min-height:44px}form{max-width:28rem}label,input{display:block}input,button{font:inherit;padding:.75rem;min-height:48px;box-sizing:border-box}input{width:100%;margin-block:.25rem 1rem;border:1px solid #767676}button{cursor:pointer;margin:.25rem;border:1px solid #8e2c0b;background:white;color:#732509;border-radius:.4rem}li{padding:1rem;border:1px solid #bbb;margin-block:1rem;overflow-wrap:break-word}ol{padding-inline-start:1.25rem}:focus-visible{outline:3px solid #165caf;outline-offset:3px}</style>

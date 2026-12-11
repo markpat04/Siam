@@ -39,3 +39,11 @@ Use the trusted release branch to run **Tour staging** once from Actions. The de
 With Node 24 and Docker, run `npm ci`, `npm run check`, `npm test`, and `npm run build`. Start Supabase with `npx supabase@3.4.0 start` and set `SIAM_SUPABASE_URL`, `SIAM_SUPABASE_PUBLISHABLE_KEY`, and `SIAM_SUPABASE_SECRET_KEY` in your shell from its local output. Set the first two also in a local `.dev.vars` file for Wrangler. Run `npm run serve -- --ip 127.0.0.1` and use `http://127.0.0.1:8787/admin/`.
 
 To run the real Admin browser smoke test, install Chromium with `npx playwright install chromium` or set `SIAM_BROWSER_CHANNEL` to `chrome` for an installed Chrome. With Supabase running locally and the default storefront build present, run `node scripts/smoke-admin.mjs`. The test starts its own local Worker instances. The test provisions its own staff user, enrolls a TOTP factor and signs in through Admin. The test rebuilds the local storefront directly after each publication change because dispatch only runs in staging. The local error message confirms changes saved even when no deploy was queued.
+
+## Customer email codes
+
+Enable email sign-in and allow new customer signups in the hosted project's Supabase Auth settings. Configure a delivery-capable SMTP provider. In **Authentication → Email Templates**, set both **Confirm signup** and **Magic Link** to the contents of `supabase/templates/customer-code.html`. Those templates must display `{{ .Token }}` so first-time and returning customers can enter the code on the tour page. Apply these settings separately in every hosted environment.
+
+The local CLI reads the same templates from `supabase/config.jsonc` at stack startup. The local Admin browser smoke also selects a departure for two adults and one child, retrieves its real OTP from Mailpit, retries an incorrect code and verifies the selection and sign-in after reload. For a local stack on custom ports, set `SIAM_MAILPIT_URL` to its Mailpit HTTP origin.
+
+The hosted evidence workflow verifies customer code rejection, successful verification and selection restoration after reload with an Admin-generated code for a disposable `example.com` account. It intercepts the send-code request and sends no email. This evidence does not verify SMTP delivery or hosted email templates; confirm those separately before marking customer email sign-in ready.

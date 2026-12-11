@@ -1,17 +1,57 @@
+import { destinationPath, destinations } from '../lib/destinations.mjs';
+import { xDefault } from '../lib/i18n.ts';
+import { importedTourPath, importedTours } from '../lib/itravels.mjs';
 import { publishedTours, siteUrl } from '../lib/publication.mjs';
-import { localeSchema, tourPath } from '../lib/tours.mjs';
+import { importedLastmod, publishedLastmod } from '../lib/sitemap-freshness.mjs';
 import { storefrontPages } from '../lib/storefront-pages';
+import { tourPath } from '../lib/tours.ts';
+
+type Entry = { th?: string; en?: string; lastmod?: string };
+
+const escapeXml = (value: string) => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+const absolute = (path: string) => escapeXml(new URL(path, siteUrl).href);
+
+/** Every indexable page, grouped with its other-language version so each URL can list its hreflang alternates. */
+export function sitemapEntries(): Entry[] {
+  return [
+    ...storefrontPages.filter(page => page.indexable).map(page => ({ th: page.path, en: page.en })),
+    ...importedTours.map(tour => {
+      const path = importedTourPath(tour.code);
+      return { th: path, lastmod: importedLastmod(path) };
+    }),
+    ...destinations(publishedTours).map(group => ({
+      th: destinationPath('th', group.key),
+      en: destinationPath('en', group.key),
+    })),
+    ...publishedTours.map(tour => ({
+      th: tourPath('th', tour.slug),
+      en: tourPath('en', tour.slug),
+      lastmod: publishedLastmod(tour),
+    })),
+  ];
+}
 
 export function GET() {
-  const paths = [
-    ...storefrontPages.filter(page => page.indexable).map(page => page.path),
-    ...localeSchema.options.flatMap(locale => [
-      `/${locale}/`,
-      ...publishedTours.map(tour => tourPath(locale, tour.slug)),
-    ]),
-  ];
-  const urls = paths.map(path => `<url><loc>${new URL(path, siteUrl).href}</loc></url>`);
-  return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>`, {
-    headers: { 'Content-Type': 'application/xml' },
+  const urls = sitemapEntries().flatMap(entry => {
+    const languages = (['th', 'en'] as const).filter(code => entry[code]);
+    const links =
+      languages.length > 1
+        ? [
+            ...languages.map(
+              code => `<xhtml:link rel="alternate" hreflang="${code}" href="${absolute(entry[code]!)}"/>`,
+            ),
+            `<xhtml:link rel="alternate" hreflang="x-default" href="${absolute(xDefault(entry)!)}"/>`,
+          ].join('')
+        : '';
+    return languages.map(
+      code =>
+        `<url><loc>${absolute(entry[code]!)}</loc>${entry.lastmod ? `<lastmod>${entry.lastmod}</lastmod>` : ''}${links}</url>`,
+    );
   });
+  return new Response(
+    `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${urls.join('')}</urlset>`,
+    {
+      headers: { 'Content-Type': 'application/xml' },
+    },
+  );
 }
