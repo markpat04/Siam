@@ -143,12 +143,20 @@ test('npm run build regenerates the CSP script hashes after astro build', async 
 
 test('Google Analytics origins are in the policy only for a GA4 build', () => {
   const without = contentSecurityPolicy({ hashes: [], ga4: false });
-  assert.ok(!without.includes('google'), 'no Google origin without a Measurement ID');
+  assert.ok(!/google/.test(without), 'no Google origin without a Measurement ID');
   const policy = contentSecurityPolicy({ hashes: [], ga4: true });
-  const directive = name => policy.split('; ').find(d => d.startsWith(`${name} `));
-  assert.ok(directive('script-src').includes('https://www.googletagmanager.com'));
+  // Compare whole sources, not substrings: a host can only be allowed by an exact source token.
+  const sources = name =>
+    new Set(
+      policy
+        .split('; ')
+        .find(d => d.startsWith(`${name} `))
+        .split(' ')
+        .slice(1),
+    );
+  assert.ok(sources('script-src').has('https://www.googletagmanager.com'));
   for (const origin of ['https://*.google-analytics.com', 'https://*.analytics.google.com'])
-    assert.ok(directive('connect-src').includes(origin), origin);
+    assert.ok(sources('connect-src').has(origin), origin);
   assert.match(hashesModule([], true), /export const ga4Enabled = true;/);
   assert.match(hashesModule([]), /export const ga4Enabled = false;/);
 });
