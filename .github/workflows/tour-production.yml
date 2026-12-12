@@ -62,6 +62,8 @@ jobs:
       cancel-in-progress: false
     env:
       SIAM_SITE_URL: ${{ vars.SIAM_PRODUCTION_URL }}
+      # GA4 web stream Measurement ID (G-...). Empty: the storefront loads no Google Analytics.
+      PUBLIC_GA4_MEASUREMENT_ID: ${{ vars.SIAM_GA4_MEASUREMENT_ID }}
       SIAM_RELEASE_ID: ${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
