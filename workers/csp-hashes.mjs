@@ -12,3 +12,5 @@ export const scriptHashes = [
   'sha256-jMdhrkS9TQ1g2wv3p1NIjEJ3EUCFo79QVfVu1L6Eca0=',
   'sha256-w7Yy4TNqk/n6i1R6B6JDaDg7VLmr+SLB8E2mGEmtp9g=',
 ];
+// Whether the build had a GA4 Measurement ID (PUBLIC_GA4_MEASUREMENT_ID), so the policy allows Google Analytics.
+export const ga4Enabled = false;

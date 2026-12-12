@@ -1,3 +1,5 @@
+import { ga4Event, ga4MeasurementId, startGa4, stopGa4 } from './ga4.mjs';
+
 const key = 'siam-analytics-consent';
 const visitorKey = 'siam-analytics-visitor';
 const endpoint = '/api/analytics/events';
@@ -9,7 +11,9 @@ export function consented() {
 }
 export function setAnalyticsConsent(value) {
   localStorage.setItem(key, value ? 'yes' : 'no');
-  if (!value) {
+  if (value) startGa4(ga4MeasurementId);
+  else {
+    stopGa4(ga4MeasurementId);
     const id = localStorage.getItem(visitorKey);
     if (id)
       void fetch(endpoint, {
@@ -56,6 +60,9 @@ export function recordEvent(event_type, tour_id = null, detail = {}) {
     source: safeCampaign ? 'campaign' : 'site',
     campaign: safeCampaign,
   });
+  // Impressions stay first-party only: they are many per page and GA4 counts page views itself.
+  if (event_type !== 'impression')
+    ga4Event(event_type, { tour_id, position: detail.position, results: detail.results });
   // sendBeacon is fire-and-forget, survives navigation and never blocks input handling.
   if (navigator.sendBeacon?.(endpoint, new Blob([body], { type: 'application/json' }))) return;
   void fetch(endpoint, {
@@ -69,6 +76,7 @@ export function recordEvent(event_type, tour_id = null, detail = {}) {
 if (typeof document !== 'undefined') {
   const banner = document.getElementById('analytics-consent');
   if (banner && !localStorage.getItem(key)) banner.hidden = false;
+  if (consented()) startGa4(ga4MeasurementId);
   document.getElementById('analytics-preferences')?.addEventListener('click', () => {
     if (banner) banner.hidden = false;
   });
