@@ -20,21 +20,21 @@
   },
   "dependencies": {
     "@fontsource/anuphan": "5.3.1",
-    "@fontsource/bricolage-grotesque": "5.3.1",
-    "@supabase/supabase-js": "2.120.0",
-    "astro": "7.4.14",
+    "@fontsource/bricolage-grotesque": "5.3.2",
+    "@supabase/supabase-js": "2.120.1",
+    "astro": "7.5.2",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@axe-core/playwright": "4.14.1",
-    "@biomejs/biome": "2.6.10",
-    "@electric-sql/pglite": "0.6.1",
-    "@lhci/cli": "0.16.1",
-    "@playwright/test": "1.65.2",
+    "@biomejs/biome": "2.6.11",
+    "@electric-sql/pglite": "0.6.3",
+    "@lhci/cli": "0.18.0",
+    "@playwright/test": "1.66.1",
     "parse5": "8.1.1",
-    "playwright": "1.65.2",
+    "playwright": "1.66.1",
     "typescript": "5.9.3",
-    "wrangler": "4.171.0"
+    "wrangler": "4.176.0"
   }
 }
